@@ -346,6 +346,12 @@ async function exportStatic() {
       },
     });
     fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
+    // Die proprietäre Lizenz gehört auch in den statischen Export (und in den ZIP-Upload).
+    const licenseFile = path.join(ROOT, 'LICENSE.md');
+    if (!fs.existsSync(licenseFile)) {
+      throw new Error('LICENSE.md fehlt im Projektwurzelverzeichnis.');
+    }
+    fs.copyFileSync(licenseFile, path.join(OUT_DIR, 'LICENSE.md'));
     // Theme-CSS und Bilder aus der Datenbank mitschreiben, damit die Links im Export auflösen.
     fs.mkdirSync(path.join(OUT_DIR, 'branding'), { recursive: true });
     fs.writeFileSync(path.join(OUT_DIR, 'branding', 'theme.css'), themeCss, 'utf8');

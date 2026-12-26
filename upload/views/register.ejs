@@ -1,0 +1,142 @@
+<%- include('partials/head') %>
+
+<div class="auth-shell">
+  <header class="auth-top">
+    <div class="container auth-top-inner">
+      <a class="brand-link" href="/" aria-label="NitroNode – zur Startseite"><%- include('partials/logo') %></a>
+      <a class="auth-back" href="/">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M16.5 10h-12M9 5.5L4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+        Zur Startseite
+      </a>
+    </div>
+  </header>
+
+  <main id="inhalt" class="auth-main">
+    <div class="container">
+      <div class="auth-frame">
+        <aside class="auth-aside">
+          <div class="auth-aside-inner">
+            <p class="kicker"><span class="kicker-mark"></span>NitroNode Konto</p>
+            <h1>Dein Konto.<br>Dein Zugang.</h1>
+            <p class="auth-aside-lead">Erstelle dein Konto in wenigen Schritten und behalte deine Angaben, den Status und den Support im Blick.</p>
+            <ul class="auth-points" role="list">
+              <li>
+                <span class="auth-point-no">01</span>
+                <div><strong>Ein Konto, klare Daten</strong><span>Anzeigename und E-Mail-Adresse – mehr braucht es für den Start nicht.</span></div>
+              </li>
+              <li>
+                <span class="auth-point-no">02</span>
+                <div><strong>Sicher gespeichert</strong><span>Dein Passwort wird mit bcrypt gehasht und niemals im Klartext abgelegt.</span></div>
+              </li>
+              <li>
+                <span class="auth-point-no">03</span>
+                <div><strong>Du behältst die Kontrolle</strong><span>Passwort jederzeit änderbar. Löschung deines Kontos einfach per Kontaktanfrage.</span></div>
+              </li>
+            </ul>
+            <svg class="auth-aside-art" viewBox="0 0 420 170" aria-hidden="true" fill="none">
+              <g stroke="currentColor" stroke-width="1.4">
+                <rect x="94" y="24" width="230" height="116"/>
+                <path d="M94 50h230M124 24v116M294 24v116"/>
+                <path d="M10 92h84M324 92h86"/>
+              </g>
+              <rect x="128" y="64" width="40" height="40" fill="#060914"/>
+              <rect x="142" y="78" width="12" height="12" fill="#35e0dc"/>
+              <path d="M190 74h84M190 90h56" stroke="currentColor" stroke-width="1.4"/>
+              <text x="10" y="166" font-family="JetBrains Mono, monospace" font-size="9" letter-spacing="1.5" fill="currentColor">NN / ACCOUNT SETUP</text>
+            </svg>
+          </div>
+        </aside>
+
+        <section class="auth-panel">
+          <div class="auth-panel-inner">
+            <p class="mono-label">Registrierung</p>
+            <h2>Konto erstellen</h2>
+            <p class="auth-panel-lead">
+              Du hast schon ein Konto? <a href="/login">Jetzt anmelden</a>
+            </p>
+
+            <% if (formError) { %>
+              <div class="form-alert" role="alert">
+                <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                <%= formError %>
+              </div>
+            <% } %>
+
+            <% if (!registrationOpen) { %>
+              <div class="auth-closed">
+                <p>Die Registrierung neuer Konten ist derzeit geschlossen. Bestehende Konten kannst du weiterhin nutzen.</p>
+                <a class="btn btn-secondary btn-block" href="/login">Zur Anmeldung <%- include('partials/arrow') %></a>
+              </div>
+            <% } else { %>
+              <% if (Object.keys(errors).length) { %>
+                <div class="form-alert" role="alert">
+                  <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                  Bitte prüfe die markierten Felder.
+                </div>
+              <% } %>
+
+              <form class="form" method="post" action="/register">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="hp-field" aria-hidden="true">
+                  <label for="register-website">Website</label>
+                  <input id="register-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="field<%= errors.name ? ' has-error' : '' %>">
+                  <label for="register-name">Anzeigename <span class="req" aria-hidden="true">*</span></label>
+                  <input id="register-name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="40" autocomplete="nickname"<%= errors.name ? ' aria-invalid="true" aria-describedby="register-name-error"' : '' %>>
+                  <% if (errors.name) { %><p class="field-error" id="register-name-error"><%= errors.name %></p><% } %>
+                </div>
+
+                <div class="field<%= errors.email ? ' has-error' : '' %>">
+                  <label for="register-email">E-Mail-Adresse <span class="req" aria-hidden="true">*</span></label>
+                  <input id="register-email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="email"<%= errors.email ? ' aria-invalid="true" aria-describedby="register-email-error"' : '' %>>
+                  <% if (errors.email) { %><p class="field-error" id="register-email-error"><%= errors.email %></p><% } %>
+                </div>
+
+                <div class="form-row">
+                  <div class="field<%= errors.password ? ' has-error' : '' %>">
+                    <label for="register-password">Passwort <span class="req" aria-hidden="true">*</span></label>
+                    <input id="register-password" name="password" type="password" required minlength="10" maxlength="72" autocomplete="new-password"<%= errors.password ? ' aria-invalid="true" aria-describedby="register-password-error"' : '' %>>
+                    <% if (errors.password) { %>
+                      <p class="field-error" id="register-password-error"><%= errors.password %></p>
+                    <% } else { %>
+                      <p class="field-hint">Mindestens 10 Zeichen.</p>
+                    <% } %>
+                  </div>
+
+                  <div class="field<%= errors.password_confirm ? ' has-error' : '' %>">
+                    <label for="register-password-confirm">Passwort wiederholen <span class="req" aria-hidden="true">*</span></label>
+                    <input id="register-password-confirm" name="password_confirm" type="password" required minlength="10" maxlength="72" autocomplete="new-password"<%= errors.password_confirm ? ' aria-invalid="true" aria-describedby="register-password-confirm-error"' : '' %>>
+                    <% if (errors.password_confirm) { %><p class="field-error" id="register-password-confirm-error"><%= errors.password_confirm %></p><% } %>
+                  </div>
+                </div>
+
+                <div class="field<%= errors.privacy ? ' has-error' : '' %>">
+                  <label class="check">
+                    <input type="checkbox" name="privacy" value="1" required<%= errors.privacy ? ' aria-invalid="true" aria-describedby="register-privacy-error"' : '' %>>
+                    <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben für das Nutzerkonto zu.&nbsp;<span class="req" aria-hidden="true">*</span></span>
+                  </label>
+                  <% if (errors.privacy) { %><p class="field-error" id="register-privacy-error"><%= errors.privacy %></p><% } %>
+                </div>
+
+                <button class="btn btn-primary btn-block" type="submit">Konto erstellen <%- include('partials/arrow') %></button>
+              </form>
+            <% } %>
+
+            <p class="auth-help">Fragen zur Registrierung? Schreib an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="auth-footer">
+    <div class="container auth-footer-inner">
+      <span>© <%= currentYear %> NitroNode</span>
+      <%- include('partials/made-by') %>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

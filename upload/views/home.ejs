@@ -1,0 +1,265 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/flash') %>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy-col">
+        <p class="kicker"><span class="kicker-mark"></span>NitroNode · Hosting-Plattform</p>
+        <h1 class="hero-title">Hosting,<br>das <span class="text-blue">Klarheit</span><br>schafft.</h1>
+        <p class="hero-lead"><%= site.description %></p>
+        <div class="hero-actions">
+          <% if (registrationOpen) { %>
+            <a class="btn btn-primary" href="/register">Konto erstellen <%- include('partials/arrow') %></a>
+          <% } else { %>
+            <a class="btn btn-primary" href="/login">Jetzt anmelden <%- include('partials/arrow') %></a>
+          <% } %>
+          <a class="btn btn-secondary" href="/status">Status ansehen <%- include('partials/arrow') %></a>
+        </div>
+        <ul class="hero-facts" role="list">
+          <li>Übersichtliche Plattform</li>
+          <li>Erreichbarer Support</li>
+          <li>Stetige Weiterentwicklung</li>
+        </ul>
+      </div>
+
+      <aside class="hero-console" aria-label="Live-Systemübersicht">
+        <span class="console-scan" aria-hidden="true"></span>
+        <div class="console-top">
+          <span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="mono-label">NitroNode Control</span>
+          <span class="console-live"><i class="status-marker status-marker--<%= systemStatus.tone %>"></i>Live</span>
+        </div>
+        <div class="console-body">
+          <div class="console-head">
+            <div>
+              <p class="mono-label">Systemübersicht</p>
+              <h2 class="console-title"><%= systemStatus.label %></h2>
+            </div>
+            <span class="status-chip status-chip--<%= systemStatus.tone %>"><i></i><span data-count="<%= serviceCount %>"><%= serviceCount %></span> <%= serviceCount === 1 ? 'Dienst' : 'Dienste' %></span>
+          </div>
+          <ol class="console-list">
+            <% if (!services.length) { %>
+              <li class="console-empty">Noch keine Dienste eingetragen.</li>
+            <% } %>
+            <% services.forEach((service, index) => { const meta = statusMeta(service.status); %>
+              <li class="console-row">
+                <span class="console-index"><%= String(index + 1).padStart(2, '0') %></span>
+                <div class="console-service">
+                  <strong><%= service.name %></strong>
+                  <span><%= service.category %></span>
+                </div>
+                <span class="service-state service-state--<%= meta.tone %>"><i></i><%= meta.label %></span>
+              </li>
+            <% }) %>
+          </ol>
+        </div>
+        <div class="console-foot">
+          <div>
+            <span class="mono-label">Stand</span>
+            <strong><%= latestServiceUpdate ? formatDateTime(latestServiceUpdate) : '–' %></strong>
+          </div>
+          <div>
+            <span class="mono-label">Offene Meldungen</span>
+            <strong data-count="<%= activeIncidentCount %>"><%= activeIncidentCount %></strong>
+          </div>
+          <a class="console-link" href="/status">Alle Dienste <%- include('partials/arrow') %></a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="container">
+      <dl class="principle-band">
+        <% principles.forEach((principle) => { %>
+          <div class="principle">
+            <span class="principle-no"><%= principle.no %></span>
+            <div>
+              <dt><%= principle.title %></dt>
+              <dd><%= principle.text %></dd>
+            </div>
+          </div>
+        <% }) %>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section features-section" id="features">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <p class="kicker"><span class="kicker-mark"></span>Warum NitroNode</p>
+          <h2>Mehr als nur <span class="text-blue">Hosting.</span></h2>
+        </div>
+        <p class="section-lead">Eine Plattform, die auf eine moderne Nutzererfahrung, klare Strukturen und zuverlässigen Service ausgerichtet ist.</p>
+      </div>
+
+      <div class="feature-grid">
+        <% features.forEach((feature) => { %>
+          <article class="feature" data-reveal>
+            <div class="feature-top">
+              <span class="feature-no"><%= feature.no %></span>
+              <span class="feature-icon"><%- include('partials/feature-icon', { icon: feature.icon }) %></span>
+            </div>
+            <h3><%= feature.title %></h3>
+            <p><%= feature.text %></p>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section about-section" id="ueber-uns">
+    <div class="container about-grid">
+      <div class="about-visual" data-reveal>
+        <p class="kicker"><span class="kicker-mark"></span>Über NitroNode</p>
+        <h2>Eine Vision.<br><span class="text-blue">Ein Projekt.</span></h2>
+
+        <div class="topology">
+          <div class="topology-top">
+            <span class="mono-label">Systembild</span>
+            <span class="mono-label">Schematisch</span>
+          </div>
+          <svg class="topology-svg" viewBox="0 0 520 300" role="img" aria-label="Schematische Darstellung der NitroNode-Bausteine: Kern, Netzwerk, Support und Plattform.">
+            <g stroke="rgba(145,160,184,.12)" stroke-width="1" fill="none">
+              <path d="M65 0v300M130 0v300M195 0v300M260 0v300M325 0v300M390 0v300M455 0v300"/>
+              <path d="M0 50h520M0 100h520M0 150h520M0 200h520M0 250h520"/>
+            </g>
+            <g fill="none" stroke-width="1.5">
+              <path d="M100 72H158V58H214" stroke="#438cff"/>
+              <path d="M100 100V164H244V206" stroke="rgba(145,160,184,.55)"/>
+              <path d="M318 60H354V74H386" stroke="#438cff"/>
+              <path d="M414 102V154H356V206" stroke="rgba(145,160,184,.55)"/>
+              <path d="M318 102V132H438V154" stroke="#35e0dc"/>
+            </g>
+            <g fill="#35e0dc">
+              <rect x="156" y="56" width="4" height="4"/>
+              <rect x="352" y="58" width="4" height="4"/>
+              <rect x="242" y="162" width="4" height="4"/>
+              <rect x="436" y="130" width="4" height="4"/>
+            </g>
+
+            <g fill="none" stroke="#f5f8ff" stroke-width="1.5">
+              <rect x="44" y="44" width="58" height="58"/>
+              <rect x="214" y="30" width="104" height="58"/>
+              <circle cx="414" cy="74" r="28"/>
+              <rect x="244" y="206" width="112" height="56"/>
+            </g>
+            <rect x="61" y="61" width="24" height="24" fill="#438cff"/>
+            <path d="M62 61h22v22" fill="none" stroke="#f5f8ff" stroke-width="1.5"/>
+
+            <g fill="none" stroke="rgba(245,248,255,.45)" stroke-width="1.2">
+              <path d="M228 44h76M228 54h54M228 68h76M228 76h38"/>
+            </g>
+            <rect x="234" y="62" width="5" height="5" fill="#438cff"/>
+            <rect x="243" y="62" width="5" height="5" fill="#35e0dc"/>
+
+            <circle cx="414" cy="74" r="14" fill="none" stroke="#35e0dc" stroke-width="1.5"/>
+            <rect x="408" y="68" width="12" height="12" fill="#35e0dc"/>
+
+            <g fill="none" stroke="rgba(245,248,255,.35)" stroke-width="1.2">
+              <path d="M282 206v56M320 206v56M244 234h112"/>
+            </g>
+            <rect x="292" y="220" width="16" height="16" fill="#438cff"/>
+            <rect x="255" y="223" width="10" height="10" fill="none" stroke="#35e0dc" stroke-width="1.5"/>
+            <rect x="331" y="223" width="10" height="10" fill="none" stroke="#35e0dc" stroke-width="1.5"/>
+
+            <g fill="#91a0b8" font-family="JetBrains Mono, monospace" font-size="9" letter-spacing="1.4">
+              <text x="44" y="122">01 / KERN</text>
+              <text x="214" y="110">02 / NETZ</text>
+              <text x="386" y="122">03 / SUPPORT</text>
+              <text x="244" y="284">04 / PLATTFORM</text>
+            </g>
+            <g fill="#35e0dc">
+              <rect x="44" y="32" width="9" height="1.5"/>
+              <rect x="43" y="28" width="1.5" height="9"/>
+              <rect x="467" y="32" width="9" height="1.5"/>
+              <rect x="471" y="28" width="1.5" height="9"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="about-copy" data-reveal>
+        <p class="about-lead">NitroNode steht für modernes Hosting und eine Plattform, die sich stetig weiterentwickeln soll.</p>
+        <p>Unser Anspruch ist es, eine übersichtliche Nutzererfahrung mit zuverlässiger Technik und erreichbarem Support zu verbinden.</p>
+        <p>Wir arbeiten daran, Hosting verständlich, leistungsfähig und angenehm zu gestalten.</p>
+
+        <dl class="about-facts">
+          <div>
+            <dt>Anspruch</dt>
+            <dd>Übersichtliche Nutzererfahrung</dd>
+          </div>
+          <div>
+            <dt>Technik</dt>
+            <dd>Zuverlässige Grundlage</dd>
+          </div>
+          <div>
+            <dt>Team</dt>
+            <dd>Erreichbarer Support</dd>
+          </div>
+        </dl>
+
+        <a class="btn btn-secondary" href="/team">Unser Team kennenlernen <%- include('partials/arrow') %></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section status-band-section">
+    <div class="container">
+      <div class="status-band" data-reveal>
+        <div class="status-band-main">
+          <p class="kicker"><span class="kicker-mark"></span>Transparenz im Betrieb</p>
+          <h2>Alle Systeme<br>im Blick.</h2>
+          <p>Auf der Statusseite siehst du, welche Dienste verfügbar sind und woran wir gerade arbeiten.</p>
+          <a class="btn btn-dark" href="/status">Zur Statusseite <%- include('partials/arrow') %></a>
+        </div>
+        <div class="status-band-panel">
+          <p class="mono-label">Aktueller Stand</p>
+          <div class="status-band-state">
+            <span class="status-marker status-marker--<%= systemStatus.tone %>"></span>
+            <strong><%= systemStatus.label %></strong>
+          </div>
+          <p class="status-band-note"><%= systemStatus.message %></p>
+          <dl class="status-band-stats">
+            <div>
+              <dt>Dienste</dt>
+              <dd data-count="<%= serviceCount %>"><%= serviceCount %></dd>
+            </div>
+            <div>
+              <dt>Offene Meldungen</dt>
+              <dd data-count="<%= activeIncidentCount %>"><%= activeIncidentCount %></dd>
+            </div>
+            <div>
+              <dt>Letzte Aktualisierung</dt>
+              <dd class="status-band-date"><%= latestServiceUpdate ? formatDateTime(latestServiceUpdate) : '–' %></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="container">
+      <div class="cta-panel" data-reveal>
+        <div>
+          <p class="kicker"><span class="kicker-mark"></span>Wir sind für dich da</p>
+          <h2>Bereit für <span class="text-blue">NitroNode?</span></h2>
+        </div>
+        <div class="cta-side">
+          <p>Du hast Fragen oder möchtest mehr über NitroNode erfahren? Wir freuen uns auf deine Nachricht.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="/kontakt">Kontakt aufnehmen <%- include('partials/arrow') %></a>
+            <% if (registrationOpen) { %>
+              <a class="btn btn-secondary" href="/register">Konto erstellen <%- include('partials/arrow') %></a>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

@@ -598,6 +598,103 @@ test('Updater: Versionen, Quellen, Prüfung, Installation, Rollback und Admin-Se
 
   });
 
+  await t.test('Admin-Seite „Updates“ in der heruntergeladenen Upload-Kopie ohne .git mit lokalem Fake-Release', async () => {
+    const uploadDir = path.join(ROOT, 'upload');
+    assert.ok(fs.existsSync(uploadDir), 'upload/ muss im Repository liegen');
+    const copyDir = makeTempDir('nitronode-upd-upload-copy-');
+    fs.cpSync(uploadDir, copyDir, { recursive: true });
+    assert.equal(fs.existsSync(path.join(copyDir, '.git')), false, 'Die Upload-Kopie hat kein .git');
+    assert.equal(fs.existsSync(path.join(copyDir, 'node_modules')), false, 'Die Upload-Kopie hat kein node_modules');
+    // Abhängigkeiten für den Test leihen (auf dem Server installiert sie npm ci).
+    fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(copyDir, 'node_modules'), 'dir');
+
+    const workDir = makeTempDir('nitronode-upd-upload-release-');
+    const archive = buildArchive(workDir, RELEASE_VERSION);
+    const routes = new Map();
+    const mock = await startMockServer(routes);
+    const release = releaseFor(mock.base, archive, { digest: updater.sha256Hex(archive.buffer) });
+    routes.set(`/assets/${archive.name}`, { body: archive.buffer });
+    routes.set('/releases/latest', {
+      contentType: 'application/json',
+      body: JSON.stringify(releasePayloadFor(release)),
+    });
+
+    // Lokale Daten und .env dürfen durch das Update nicht verloren gehen.
+    fs.mkdirSync(path.join(copyDir, 'data'), { recursive: true });
+    fs.writeFileSync(path.join(copyDir, 'data', 'keep.txt'), 'lokale Daten');
+    fs.writeFileSync(path.join(copyDir, '.env'), 'SESSION_SECRET=lokal-bleibt\nADMIN_EMAIL=lokal@example.test\n');
+    const dbPath = path.join(copyDir, 'data', 'nitronode.db');
+
+    // Module bewusst aus der Kopie laden, nicht aus dem Repo.
+    const copyConfig = require(path.join(copyDir, 'src', 'config.js'));
+    const copyDb = require(path.join(copyDir, 'src', 'db.js'));
+    const copySeed = require(path.join(copyDir, 'src', 'seed.js'));
+    const copyApp = require(path.join(copyDir, 'src', 'app.js'));
+
+    const config = copyConfig.loadConfig({
+      NODE_ENV: 'test',
+      DATABASE_PATH: dbPath,
+      ADMIN_EMAIL,
+      ADMIN_PASSWORD,
+      BCRYPT_ROUNDS: '4',
+      SESSION_SECRET: 'test-geheimnis-fuer-upload-update-mit-ausreichender-laenge-1234567890',
+      UPDATE_SOURCE: 'Vxlancity/nitronode-website',
+      UPDATE_API_BASE: mock.base,
+      UPDATE_SKIP_INSTALL: '1',
+      UPDATE_APP_ROOT: copyDir,
+    });
+    const db = copyDb.openDatabase(dbPath);
+    try {
+      copySeed.seedDefaults(db);
+      copySeed.ensureAdmin(db, config);
+      const app = copyApp.createApp({ db, config });
+      const agent = request.agent(app);
+      const loginPage = await agent.get('/login');
+      const login = await agent.post('/login').type('form').send({
+        _csrf: tokenFrom(loginPage),
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
+      });
+      assert.equal(login.status, 302);
+
+      // Seite „Updates“ in der Kopie: findet das lokale Fake-Release.
+      const page = await agent.get('/admin/updates');
+      assert.equal(page.status, 200);
+      assert.match(page.text, /Neue Version/);
+      assert.match(page.text, new RegExp(`v${RELEASE_VERSION.replace(/\./g, '\\.')}`));
+      assert.match(page.text, /nitronode-9\.9\.9\.tar\.gz/);
+
+      // Update installieren: Archiv laden, SHA-256 prüfen, Dateien tauschen.
+      const install = await agent.post('/admin/updates/install').type('form').send({ _csrf: tokenFrom(page) });
+      assert.equal(install.status, 302);
+      assert.equal(install.headers.location, '/admin/updates');
+
+      assert.equal(JSON.parse(fs.readFileSync(path.join(copyDir, 'package.json'), 'utf8')).version, RELEASE_VERSION);
+      assert.equal(fs.readFileSync(path.join(copyDir, 'NEW_VERSION.txt'), 'utf8').trim(), RELEASE_VERSION);
+      assert.equal(fs.readFileSync(path.join(copyDir, '.env'), 'utf8'), 'SESSION_SECRET=lokal-bleibt\nADMIN_EMAIL=lokal@example.test\n');
+      assert.equal(fs.readFileSync(path.join(copyDir, 'data', 'keep.txt'), 'utf8'), 'lokale Daten');
+      assert.equal(fs.existsSync(path.join(copyDir, 'data', 'evil.txt')), false, 'data/ aus dem Archiv darf nicht übernommen werden');
+      assert.equal(fs.existsSync(path.join(copyDir, 'node_modules', 'evil.js')), false, 'node_modules/ aus dem Archiv darf nicht übernommen werden');
+      assert.equal(fs.existsSync(path.join(copyDir, '.git')), false, 'Update darf kein .git anlegen oder brauchen');
+      assert.equal(fs.readFileSync(path.join(copyDir, 'migrated.txt'), 'utf8'), `${path.resolve(dbPath)}|development`);
+
+      const backupDir = updater.backupDirectory(config);
+      const backups = fs.readdirSync(backupDir);
+      assert.ok(backups.some((name) => /^nitronode-.*\.db$/.test(name)), 'Datenbank-Backup muss existieren');
+      assert.ok(backups.some((name) => /^app-/.test(name)), 'App-Backup muss existieren');
+      const audit = db.prepare("SELECT * FROM audit_log WHERE action = 'admin.update.install' ORDER BY id DESC").get();
+      assert.ok(audit, 'Update muss im Protokoll stehen');
+      assert.match(audit.details, /SHA-256/);
+      const lastResult = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'update_last_result'").get().value);
+      assert.equal(lastResult.version, RELEASE_VERSION);
+      assert.equal(lastResult.previousVersion, '1.0.0');
+      assert.ok(lastResult.backupPath);
+      assert.match(lastResult.verification, /SHA-256/);
+    } finally {
+      db.close();
+    }
+  });
+
   await t.test('Migrationsskript des Projekts legt Schema und Version an', () => {
     const dir = makeTempDir('nitronode-migrate-');
     const dbPath = path.join(dir, 'test.db');

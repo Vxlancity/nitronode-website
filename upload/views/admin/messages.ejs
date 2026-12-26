@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Nachrichten</p>
+    <h1>Kontaktanfragen</h1>
+    <p class="admin-page-lead">Nachrichten aus dem Kontaktformular. Markiere erledigte Anfragen, antworte per E-Mail oder lösche Nachrichten, die nicht mehr benötigt werden.</p>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <p class="mono-label">Postfach</p>
+      <h2>Nachrichten</h2>
+    </div>
+    <div class="filter-tabs" role="navigation" aria-label="Nachrichten filtern">
+      <a class="filter-tab<%= filter === 'all' ? ' is-active' : '' %>" href="/admin/nachrichten">Alle <span><%= counts.all %></span></a>
+      <a class="filter-tab<%= filter === 'new' ? ' is-active' : '' %>" href="/admin/nachrichten?status=new">Neu <span><%= counts.new %></span></a>
+      <a class="filter-tab<%= filter === 'done' ? ' is-active' : '' %>" href="/admin/nachrichten?status=done">Erledigt <span><%= counts.done %></span></a>
+    </div>
+  </div>
+
+  <% if (!messages.length) { %>
+    <p class="admin-empty">
+      <% if (filter === 'new') { %>Keine neuen Nachrichten. Alles bearbeitet.
+      <% } else if (filter === 'done') { %>Noch keine erledigten Nachrichten.
+      <% } else { %>Noch keine Kontaktanfragen eingegangen. Neue Nachrichten erscheinen hier automatisch.
+      <% } %>
+    </p>
+  <% } else { %>
+    <div class="message-list">
+      <% messages.forEach((message) => { %>
+        <article class="message-card <%= message.status === 'new' ? 'message-card--new' : 'message-card--done' %>">
+          <div class="message-head">
+            <div class="message-tags">
+              <span class="tag tag--<%= message.status === 'new' ? 'info' : 'ok' %>"><%= message.status === 'new' ? 'Neu' : 'Erledigt' %></span>
+              <h3><%= message.subject %></h3>
+            </div>
+            <time datetime="<%= message.created_at %>"><%= formatDateTime(message.created_at) %></time>
+          </div>
+          <div class="message-from">
+            <strong><%= message.name %></strong>
+            <a href="mailto:<%= message.email %>"><%= message.email %></a>
+          </div>
+          <p class="message-body"><%= message.message %></p>
+          <div class="message-actions">
+            <a class="btn btn-secondary btn-xs" href="mailto:<%= message.email %>?subject=<%= encodeURIComponent('Re: ' + message.subject) %>">Per E-Mail antworten</a>
+            <form method="post" action="/admin/nachrichten/<%= message.id %>/status">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="return_to" value="<%= currentUrl %>">
+              <input type="hidden" name="action" value="<%= message.status === 'new' ? 'done' : 'reopen' %>">
+              <button class="btn btn-quiet btn-xs" type="submit"><%= message.status === 'new' ? 'Als erledigt markieren' : 'Wieder öffnen' %></button>
+            </form>
+            <form method="post" action="/admin/nachrichten/<%= message.id %>/delete" data-confirm="Nachricht „<%= message.subject %>“ von <%= message.name %> wirklich löschen?">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="return_to" value="<%= currentUrl %>">
+              <button class="btn btn-danger-quiet btn-xs" type="submit">Löschen</button>
+            </form>
+            <% if (message.handled_at) { %>
+              <span class="message-handled">Erledigt am <%= formatDateTime(message.handled_at) %></span>
+            <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/end') %>

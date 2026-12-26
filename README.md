@@ -116,6 +116,24 @@ Das erste Admin-Konto wird im Schritt **Admin-Konto** des Assistenten angelegt (
 
 ---
 
+## Fertiger Server-Ordner (`upload/`)
+
+Für einen schnellen Upload ohne Git-Kenntnisse liegt im Repository der fertige Ordner [`upload/`](upload/). Er enthält die komplette, lauffähige NitroNode-Website samt Server-Teil – also alles für Setup, Login, Konto, Adminbereich und Updater – und kann direkt heruntergeladen und auf einen Server mit Node.js 22 kopiert werden:
+
+1. Den Ordner `upload/` aus dem Repository herunterladen (z. B. *Code → Download ZIP* und daraus den Ordner `upload/` entnehmen).
+2. Den **Inhalt** des Ordners auf dem Server in den Zielordner kopieren (z. B. `/opt/nitronode`).
+3. `sudo bash install.sh` ausführen (Debian/Ubuntu: richtet Node 22, `.env`, Abhängigkeiten, Datenbank, systemd, nginx und Let's Encrypt ein) **oder** ohne Installer: `.env.example` nach `.env` kopieren, ein sicheres `SESSION_SECRET` setzen und `npm ci && npm start` ausführen.
+4. `https://<domain>/setup` öffnen und das Setup abschließen; danach unter `https://<domain>/login` anmelden und den Adminbereich unter `https://<domain>/admin` nutzen.
+
+**Im Ordner:** `ANLEITUNG.md` (Kurzanleitung), `LICENSE.md`, `README.md`, `.env.example`, `.nvmrc`, `server.js`, `package.json`, `package-lock.json`, `install.sh`, `update.sh`, `uninstall.sh`, `src/`, `views/`, `public/`, `scripts/` und `deploy/`.
+**Nicht im Ordner:** `node_modules/`, `data/` (Datenbank und Backups), `.env`, `.git/`, `dist/`, `nitronode-static.zip`, `.github/` und die Tests. Datenbank und `.env` entstehen erst auf dem Server: `install.sh` legt beides an, bei `npm ci && npm start` ohne Installer erzeugt die App die Datenbank im Ordner `data/`.
+
+Der Ordner wird mit `npm run build:upload` aus dem Projekt erzeugt und ist im Repo eingecheckt; die Tests prüfen, dass er vollständig, frei von Geheimnissen/Datenbank ist und mit dem Build-Skript übereinstimmt. **Der Ordner ist nicht Teil der statischen Demo:** Er liegt nicht in `dist/`, wird nicht im GitHub-Pages-Workflow hochgeladen, ist von keiner Demo-Seite verlinkt und unter der Pages-URL nicht erreichbar.
+
+**Lizenz und Updater in dieser Kopie:** `LICENSE.md` (NitroNode Lizenz, Copyright 2026 Vxlancity) liegt zusätzlich im Ordner und im statischen Export (`dist/` und `nitronode-static.zip`). Die Watermark „Made By Vxlancity“ mit Link auf https://github.com/Vxlancity bleibt unverändert. Der Admin-Updater „Updates“ braucht **kein Git**: Er vergleicht die Version aus `package.json` mit dem neuesten GitHub-Release, lädt das Release-Archiv `nitronode-<version>.tar.gz`, prüft die SHA-256-Prüfsumme (optional Ed25519-Signatur), ersetzt die App-Dateien und behält `data/`, `.env` und `node_modules/`. Ein lokaler Fake-Release-Test prüft den Ablauf in genau dieser `upload/`-Kopie ohne `.git`.
+
+---
+
 ## Installation per SSH (Debian/Ubuntu)
 
 Für einen frischen Linux-Server liegen drei Skripte im Repo-Wurzelverzeichnis:
@@ -277,6 +295,8 @@ Die Seite `/admin/updates` ist ausschließlich für die Rolle `admin` zugänglic
 
 Angezeigt werden: installierte Version, Update-Quelle, erkannte Betriebsart (systemd, PM2, Pterodactyl oder direkter Start), Art der Prüfung (SHA-256 bzw. SHA-256 + Signatur) und das Ergebnis der letzten Prüfung (wird 10 Minuten zwischengespeichert). „Jetzt prüfen“ ruft die Update-Quelle ab; gibt es ein neueres Release, erscheinen Version, Veröffentlichungsdatum, Link, die Änderungen (als Text, HTML-escaped) und – falls vorhanden – das Update-Archiv.
 
+Der Updater arbeitet direkt über das GitHub-Release-Archiv und braucht **kein Git-Repository**: Auch eine heruntergeladene und ohne `.git` hochgeladene Kopie (z. B. `upload/`) aktualisiert sich selbst, solange der App-Benutzer Schreibrechte auf das App-Verzeichnis hat und `npm` im `PATH` liegt.
+
 Ein Update läuft so ab:
 
 1. **Prüfung:** Das Release muss eine höhere Version als die installierte haben und ein Archiv `nitronode-<version>.tar.gz` enthalten (GitHub-Release-Asset). Ohne Archiv ist kein Update möglich.
@@ -329,20 +349,22 @@ Ein Update läuft so ab:
 npm test
 ```
 
-48 Tests in fünf Dateien (Stand 26.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
+51 Tests in sechs Dateien (Stand 26.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
 
 | Datei | Inhalt |
 | --- | --- |
 | `tests/app.test.js` | Integration: Konfigurations- und Seed-Schutz, öffentliche Seiten und Rechtstexte, Auth, Rollen, Statusdienste, Meldungen, Kontakt, Einstellungen, Protokoll |
 | `tests/security.test.js` | Produktions-Defaults, Header/HSTS/Body-Limit, Session-Rotation/Logout/Sperre, CSRF, XSS, SQLi und strikte IDs, Rechte bei direkten POSTs, Lockout, Passwortregeln, Rate-Limits, Export-Pfadschutz |
-| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links, Assets, `_headers`, `.nojekyll`, genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`; Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo/Favicon, Team-Avatar, Statusdienst); Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
-| `tests/updater.test.js` | Updater: Versionsvergleich, Quellen, Laufzeit-Erkennung, Admin-Seite (XSS-sicher, nur Admin), Installation mit Backup/Migration/Protokoll/Neustart, Prüfsumme, `checksums.txt`, Ed25519, Rollback bei Migrationsfehler, Parallel-Lock, echtes `scripts/migrate.js` |
+| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links, Assets, `_headers`, `.nojekyll`, `LICENSE.md` (identisch mit Repo-Lizenz), genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`, kein `upload/` im Export und unter der Demo-URL (404-Selbsttest), Pages-Workflow deployt nur `dist/`; Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo/Favicon, Team-Avatar, Statusdienst); Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
+| `tests/updater.test.js` | Updater: Versionsvergleich, Quellen, Laufzeit-Erkennung, Admin-Seite (XSS-sicher, nur Admin), Installation mit Backup/Migration/Protokoll/Neustart, Prüfsumme, `checksums.txt`, Ed25519, Rollback bei Migrationsfehler, Parallel-Lock, echtes `scripts/migrate.js`, Admin-Updates in der Upload-Kopie ohne `.git` mit lokalem Fake-Release (Archiv laden, SHA-256 prüfen, `data/` und `.env` behalten) |
+| `tests/upload-folder.test.js` | Fertiger Server-Ordner `upload/`: Pflichtdateien, keine `node_modules`/Datenbank/`.env`/`.git`/`dist`, Lizenz identisch mit Repo, Anleitung, Sync mit `scripts/build-upload.js`, ausführbare Skripte; Upload-Kopie startet ohne `.git` mit Setup, Login und Adminbereich |
 | `tests/setup.test.js` | Setup-Assistent: frischer Start leitet auf `/setup`, Demo-Seiten mit Hinweisbalken, CSRF-Schutz auf allen Setup-Routen, ungültige Eingaben (Admin, Website, Bilder, Inhalte), kompletter Durchlauf inklusive Abbruch/Fortsetzen, Sperre danach (`403`), Admin-Login direkt nach Setup, Admin-Einstellungen ändern Website/Team/Rechtstexte |
 
 Weitere Prüfungen:
 
 ```bash
 npm run export                 # Statischer Export nach dist/ + nitronode-static.zip
+npm run build:upload           # Fertigen Server-Ordner upload/ erzeugen
 bash -n install.sh update.sh uninstall.sh scripts/deploy-ftp.sh
 bash install.sh --dry-run      # Trockenlauf Installer
 bash scripts/deploy-ftp.sh --dry-run   # zeigt Dateien und lftp-Ziel, verbindet nicht
@@ -362,11 +384,13 @@ server.js                    Startpunkt (lädt .env, öffnet DB, startet App, sa
 install.sh                   SSH-Installer (Debian/Ubuntu, TUI, systemd, nginx, Let's Encrypt)
 update.sh                    SSH-Update (Backups, GitHub-Stand, npm ci, Migrationen, Neustart)
 uninstall.sh                 Deinstallation (optional --purge)
-LICENSE.md                   Proprietäre Lizenz (Copyright 2026 Vxlancity)
+upload/                      Fertiger Server-Ordner zum Herunterladen (ohne node_modules, DB, .env, .git; per npm run build:upload)
+LICENSE.md                   Proprietäre Lizenz (Copyright 2026 Vxlancity; auch in upload/ und dist/)
 scripts/
   seed.js                    Seed: Demo-Daten (Einstellungen, Team, Statusdienste); Admin nur mit SEED_ADMIN=1
   migrate.js                 Schema-Version/Migrationen (auch vom Updater genutzt)
-  export-static.js           Statischer Export nach dist/ (inkl. 404.html, Branding aus DB) + nitronode-static.zip
+  export-static.js           Statischer Export nach dist/ (inkl. 404.html, Branding aus DB, LICENSE.md) + nitronode-static.zip
+  build-upload.js            Baut den fertigen Server-Ordner upload/ (npm run build:upload)
   deploy-ftp.sh              Upload von dist/ per FTP/FTPS/SFTP (lftp, --dry-run, Zugangsdaten per ENV/Abfrage)
 src/
   app.js                     Express-App, Sicherheitsheader, Sessions, CSRF, Rate-Limits
@@ -387,7 +411,7 @@ netlify.toml                 Netlify: Build (npm run export), Publish dist/, Nod
 wrangler.toml                Cloudflare Pages: name, pages_build_output_dir = "./dist", compatibility_date
 vercel.json                  Vercel: Build (npm run export), Output dist/, Framework Other, 404-Route
 .nvmrc                       Node 22 (Cloudflare Pages, Netlify, lokale nvm-Nutzung)
-tests/                       app.test.js, security.test.js, static-export.test.js, updater.test.js, setup.test.js
+tests/                       app.test.js, security.test.js, static-export.test.js, updater.test.js, setup.test.js, upload-folder.test.js
 deploy/
   CNAME.example              Vorlage für die Custom Domain nitronode.de
   pterodactyl/               egg-nitronode.json, start.sh, README.md
@@ -401,7 +425,7 @@ nitronode-static.zip         Upload-Archiv mit dem Inhalt von dist/ (gitignored,
 
 ## Statisches Hosting – Übersicht
 
-Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlichen, auf dem man Dateien ablegt oder ein Repository verbindet (Netlify, Cloudflare Pages, Vercel, GitHub Pages und klassischer Webspace per FTP/SFTP oder Dateimanager). Der Upload-Ordner `dist/` enthält **nur** die Website: die statischen Seiten, CSS/JS, Schriften, Favicon, `robots.txt`, `404.html`, `_headers` und die Branding-Dateien aus der Datenbank. Weder Server-Code (`server.js`, `views/`, `src/`, `scripts/`) noch Setup (`/setup`, `setup.css`, `setup.js`) noch Datenbank, `.env` oder Zugangsdaten liegen darin.
+Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlichen, auf dem man Dateien ablegt oder ein Repository verbindet (Netlify, Cloudflare Pages, Vercel, GitHub Pages und klassischer Webspace per FTP/SFTP oder Dateimanager). Der Upload-Ordner `dist/` enthält **nur** die Website: die statischen Seiten, CSS/JS, Schriften, Favicon, `robots.txt`, `404.html`, `_headers`, `LICENSE.md` und die Branding-Dateien aus der Datenbank. Weder Server-Code (`server.js`, `views/`, `src/`, `scripts/`) noch der Server-Ordner `upload/`, Setup (`/setup`, `setup.css`, `setup.js`), Datenbank, `.env` oder Zugangsdaten liegen darin.
 
 **Wichtig:** Auf einem statischen Host gibt es **kein Setup, kein Login, keinen Adminbereich, keine Registrierung, kein Kontaktformular und keinen Updater**. Die Seiten zeigen den Demo-Inhalt und tragen im Export immer den Hinweisbalken „Demo-Vorschau – statische Seite ohne Setup, Login und Adminbereich“. Wer Setup, Login, Adminbereich, Kontaktformular und Updater braucht, nimmt den Server-Weg per SSH oder Pterodactyl.
 
@@ -516,7 +540,7 @@ Dabei passiert Folgendes:
 - Jede exportierte Seite (auch `404.html`) trägt den Demo-Hinweisbalken ohne Setup-Link, die Watermark „Made By Vxlancity“ mit Link auf https://github.com/Vxlancity und nur relative interne Links.
 - `/login`, `/register`, `/konto` und `/admin` zeigen auf die statische Info-Seite `login/`. Dort steht klar, dass Anmeldung, Registrierung, Adminbereich und Setup nur auf dem Node-Server verfügbar sind. Es gibt auf den statischen Seiten **kein** `<form>`-Element.
 - Auf `/kontakt` ersetzt ein Hinweispanel das Formular; als Ausweg bleibt ein `mailto:`-Link zur Support-Adresse.
-- `public/` wird mitkopiert (CSS/JS der Website, Fonts, Favicon, `robots.txt`, `_headers`); die Assets für Admin und Setup (`css/admin.css`, `css/setup.css`, `js/setup.js`) werden bewusst **nicht** exportiert. Die CSS-Schriften werden relativ über `../fonts/…` geladen, `.nojekyll` wird angelegt.
+- `public/` wird mitkopiert (CSS/JS der Website, Fonts, Favicon, `robots.txt`, `_headers`), außerdem `LICENSE.md` (NitroNode Lizenz) und `.nojekyll`; die Assets für Admin und Setup (`css/admin.css`, `css/setup.css`, `js/setup.js`) werden bewusst **nicht** exportiert. Die CSS-Schriften werden relativ über `../fonts/…` geladen.
 - `dist/` wird nicht committet; `nitronode-static.zip` liegt daneben im Projektwurzelverzeichnis und ist ebenfalls gitignored. Beide sind reine Build-Ergebnisse.
 - `EXPORT_OUT_DIR` und `EXPORT_ZIP_PATH` können für Tests überschrieben werden; gefährliche Ziele werden abgelehnt. Ein vorhandenes `public/CNAME` würde mitkopiert; im Repo liegt bewusst keines, damit die Custom Domain nicht hart erzwungen wird.
 
@@ -586,7 +610,7 @@ Dieses Projekt ist **proprietär**. Es gilt die Lizenz in [LICENSE.md](LICENSE.m
 - Die Wasserzeichen („Made By Vxlancity“ / „Made By Vxlancity · github.com/Vxlancity“) müssen sichtbar bleiben und dürfen nicht entfernt werden.
 - Bei einem Verstoß behält sich Vxlancity alle Rechte vor.
 
-In `package.json` ist die Lizenz als `"SEE LICENSE IN LICENSE.md"` eingetragen. Maßgeblich ist ausschließlich der vollständige Text in [LICENSE.md](LICENSE.md).
+In `package.json` ist die Lizenz als `"SEE LICENSE IN LICENSE.md"` eingetragen. Maßgeblich ist ausschließlich der vollständige Text in [LICENSE.md](LICENSE.md). Die Lizenz liegt zusätzlich im herunterladbaren Server-Ordner `upload/` und im statischen Export (`dist/` sowie `nitronode-static.zip`) und gilt damit auch für heruntergeladene bzw. hochgeladene Kopien.
 
 ---
 

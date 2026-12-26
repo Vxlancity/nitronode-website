@@ -1,0 +1,91 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/page-intro', {
+    no: '02',
+    kicker: 'Zusammenarbeit',
+    title: 'Partner.',
+    accent: '',
+    lead: 'Gute Zusammenarbeit braucht klare Rollen und gemeinsame Ansprüche. Hier erfährst du, wie Partnerschaften mit NitroNode entstehen.',
+    sideLabel: 'NitroNode · Netzwerk'
+  }) %>
+
+  <%- include('partials/flash') %>
+
+  <section class="section partner-statement-section">
+    <div class="container partner-statement">
+      <p class="statement-lead" data-reveal>Wir wachsen nicht durch möglichst viele Logos, sondern durch Partnerschaften, die zu unserem Anspruch passen.</p>
+      <div class="statement-side" data-reveal>
+        <p>Unser Partnernetzwerk bauen wir Schritt für Schritt auf. Wir stellen Partnerschaften erst dann öffentlich vor, wenn sie verbindlich vereinbart sind. So bleibt jede Nennung auf dieser Seite belastbar.</p>
+        <a class="text-link" href="/kontakt?topic=partner">Partnerschaft anfragen <%- include('partials/arrow') %></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section partner-models-section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <p class="kicker"><span class="kicker-mark"></span>Möglichkeiten</p>
+          <h2>Wie wir <span class="text-blue">zusammenarbeiten.</span></h2>
+        </div>
+        <p class="section-lead">Ob Technik, Community oder Empfehlung – im Zentrum steht immer eine Zusammenarbeit, von der beide Seiten und unsere Nutzer profitieren.</p>
+      </div>
+
+      <div class="partner-models">
+        <% partnerModels.forEach((model) => { %>
+          <article class="partner-model" data-reveal>
+            <span class="partner-model-no"><%= model.no %></span>
+            <h3><%= model.title %></h3>
+            <p><%= model.text %></p>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section partner-process-section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <p class="kicker"><span class="kicker-mark"></span>Ablauf</p>
+          <h2>Vom ersten <span class="text-blue">Gespräch.</span></h2>
+        </div>
+        <p class="section-lead">Vier klare Schritte. So wissen beide Seiten von Anfang an, woran sie sind.</p>
+      </div>
+
+      <ol class="process-list">
+        <% partnerSteps.forEach((step) => { %>
+          <li class="process-step" data-reveal>
+            <span class="process-no"><%= step.no %></span>
+            <div class="process-step-body">
+              <h3><%= step.title %></h3>
+              <p><%= step.text %></p>
+            </div>
+          </li>
+        <% }) %>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="container">
+      <div class="cta-panel" data-reveal>
+        <div>
+          <p class="kicker"><span class="kicker-mark"></span>Partner werden</p>
+          <h2>Lass uns <span class="text-blue">sprechen.</span></h2>
+        </div>
+        <div class="cta-side">
+          <p>Erzähl uns kurz, wer du bist und was du gemeinsam mit NitroNode aufbauen möchtest. Wir melden uns persönlich bei dir.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="/kontakt?topic=partner">Partnerschaft anfragen <%- include('partials/arrow') %></a>
+            <a class="btn btn-secondary" href="/team">Team kennenlernen <%- include('partials/arrow') %></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

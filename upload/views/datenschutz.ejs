@@ -1,0 +1,172 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/page-intro', {
+    no: '06',
+    kicker: 'Rechtliches',
+    title: 'Datenschutz.',
+    accent: '',
+    lead: 'Informationen zur Verarbeitung personenbezogener Daten bei der Nutzung unserer Website und unserer Nutzerkonten.',
+    sideLabel: 'NitroNode · Recht'
+  }) %>
+
+  <%- include('partials/flash') %>
+
+  <section class="section legal-section">
+    <div class="container legal-layout">
+      <aside class="legal-toc" aria-label="Inhalt dieser Seite">
+        <p class="mono-label">Inhalt</p>
+        <nav class="legal-toc-nav">
+          <a href="#verantwortlicher"><span>01</span>Einleitung und Verantwortlicher</a>
+          <a href="#server-logfiles"><span>02</span>Server-Logfiles</a>
+          <a href="#hosting"><span>03</span>Hosting</a>
+          <a href="#cookies"><span>04</span>Cookies und Sitzungen</a>
+          <a href="#nutzerkonto"><span>05</span>Nutzerkonto</a>
+          <a href="#kontakt"><span>06</span>Kontaktaufnahme</a>
+          <a href="#status-admin"><span>07</span>Statusseite und Adminbereich</a>
+          <a href="#externe-inhalte"><span>08</span>Schriften und externe Inhalte</a>
+          <a href="#empfaenger"><span>09</span>Empfänger von Daten</a>
+          <a href="#speicherdauer"><span>10</span>Speicherdauer</a>
+          <a href="#rechte"><span>11</span>Rechte der Betroffenen</a>
+          <a href="#widerspruch"><span>12</span>Widerspruchsrecht</a>
+          <a href="#sicherheit"><span>13</span>Datensicherheit</a>
+          <a href="#aktualitaet"><span>14</span>Aktualität</a>
+        </nav>
+        <div class="legal-toc-meta">
+          <span class="mono-label">Stand</span>
+          <strong><%= legalUpdated %></strong>
+        </div>
+      </aside>
+
+      <div class="legal-content">
+        <p class="legal-note">Diese Datenschutzerklärung wurde auf Grundlage der bisherigen Erklärung (Stand: <%= imprintDate %>) an die neue Website, die Nutzerkonten und den Adminbereich angepasst.</p>
+
+        <section class="legal-block" data-reveal id="verantwortlicher">
+          <h2><span class="legal-no">01</span>Einleitung und Verantwortlicher</h2>
+          <p><strong>1.1</strong>&nbsp;Wir freuen uns, dass Sie unsere Website besuchen, und bedanken uns für Ihr Interesse. Im Folgenden informieren wir Sie über den Umgang mit Ihren personenbezogenen Daten bei der Nutzung unserer Website. Personenbezogene Daten sind hierbei alle Daten, mit denen Sie persönlich identifiziert werden können.</p>
+          <p><strong>1.2</strong>&nbsp;Verantwortlicher für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:</p>
+          <div class="legal-contact-card legal-contact-card--single">
+            <div>
+              <p class="legal-strong"><%= provider.name %></p>
+              <p><%= provider.street %><br><%= provider.city %><br><%= provider.country %></p>
+              <p>Telefon: <a href="tel:<%= provider.phoneHref %>"><%= provider.phoneDisplay %></a></p>
+              <p>E-Mail: <a href="mailto:<%= provider.email %>"><%= provider.email %></a></p>
+            </div>
+          </div>
+          <p>Der für die Verarbeitung von personenbezogenen Daten Verantwortliche ist diejenige natürliche oder juristische Person, die allein oder gemeinsam mit anderen über die Zwecke und Mittel der Verarbeitung von personenbezogenen Daten entscheidet.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="server-logfiles">
+          <h2><span class="legal-no">02</span>Datenerfassung beim Besuch unserer Website</h2>
+          <p>Bei der bloß informatorischen Nutzung unserer Website, also wenn Sie sich nicht registrieren oder uns anderweitig Informationen übermitteln, erheben wir nur solche Daten, die Ihr Browser an den Seitenserver übermittelt (sog. „Server-Logfiles“). Wenn Sie unsere Website aufrufen, erheben wir die folgenden Daten, die für uns technisch erforderlich sind, um Ihnen die Website anzuzeigen:</p>
+          <ul>
+            <li>die besuchte Website,</li>
+            <li>Datum und Uhrzeit zum Zeitpunkt des Zugriffes,</li>
+            <li>Menge der gesendeten Daten in Byte,</li>
+            <li>Quelle/Verweis, von welchem Sie auf die Seite gelangten,</li>
+            <li>verwendeter Browser,</li>
+            <li>verwendetes Betriebssystem,</li>
+            <li>verwendete IP-Adresse (ggf. in anonymisierter Form).</li>
+          </ul>
+          <p>Die Verarbeitung erfolgt gemäß Art. 6 Abs. 1 lit. f DSGVO auf Basis unseres berechtigten Interesses an der Verbesserung der Stabilität, Sicherheit und Funktionalität unserer Website.</p>
+          <p>Wir behalten uns vor, die Server-Logfiles nachträglich zu überprüfen, sollten konkrete Anhaltspunkte auf eine rechtswidrige Nutzung hinweisen. Die Logfiles werden gelöscht, sobald sie für die genannten Zwecke nicht mehr erforderlich sind, sofern keine gesetzlichen Aufbewahrungspflichten oder sicherheitsrelevante Vorfälle entgegenstehen.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="hosting">
+          <h2><span class="legal-no">03</span>Hosting</h2>
+          <p>Für das Hosting unserer Website und die Darstellung der Seiteninhalte nutzen wir <% if (provider.hostingProvider) { %>den Anbieter <strong><%= provider.hostingProvider %></strong>, der<% } else { %>einen Anbieter, der<% } %> seine Leistungen selbst oder durch ausgewählte Sub-Unternehmer ausschließlich auf Servern innerhalb der Europäischen Union erbringt.</p>
+          <p>Sämtliche auf unserer Website erhobenen Daten werden auf diesen Servern verarbeitet, sofern nicht im Nachstehenden für spezifische Datenverarbeitungen abweichende Datenempfänger genannt sind. Das schließt die Datenbank ein, in der Nutzerkonten, Statusmeldungen und über das Kontaktformular übermittelte Anfragen gespeichert werden.</p>
+          <p>Wir haben mit dem Anbieter einen Auftragsverarbeitungsvertrag geschlossen, der den Schutz der Daten unserer Seitenbesucher sicherstellt und eine unberechtigte Weitergabe an Dritte untersagt.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="cookies">
+          <h2><span class="legal-no">04</span>Cookies und Sitzungen</h2>
+          <p>Unsere Website verwendet ausschließlich technisch notwendige Cookies. Es handelt sich um ein Sitzungs-Cookie mit der Bezeichnung <strong>nitronode.sid</strong>. Es enthält eine zufällige Sitzungskennung und wird benötigt, um Sie nach der Anmeldung als angemeldeten Nutzer zu erkennen, Formulare vor missbräuchlichen Einsendungen zu schützen (CSRF-Schutz) und kurze Statusmeldungen zwischen zwei Seitenaufrufen zu speichern.</p>
+          <p>Wir setzen keine Analyse-, Tracking- oder Werbe-Cookies ein. Eine Weitergabe der Sitzungskennung an Dritte zu Werbezwecken findet nicht statt. Da ausschließlich technisch notwendige Speicherung erfolgt, ist hierfür keine Einwilligung erforderlich; Rechtsgrundlage sind § 25 Abs. 2 Nr. 2 TDDDG sowie Art. 6 Abs. 1 lit. b und lit. f DSGVO. Unser berechtigtes Interesse liegt im sicheren und funktionsfähigen Betrieb der Website.</p>
+          <p>Das Sitzungs-Cookie läuft spätestens nach sieben Tagen ab und wird beim Abmelden gelöscht. Sie können Ihren Browser so einstellen, dass Sie über das Setzen von Cookies informiert werden und einzeln über deren Annahme entscheiden oder die Annahme von Cookies für bestimmte Fälle oder generell ausschließen können. Bitte beachten Sie, dass bei Nichtannahme von Cookies die Anmeldung und einige Funktionen unserer Website eingeschränkt sein können.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="nutzerkonto">
+          <h2><span class="legal-no">05</span>Nutzerkonto, Registrierung und Anmeldung</h2>
+          <p>Wenn Sie ein Nutzerkonto erstellen, verarbeiten wir Ihren Anzeigenamen, Ihre E-Mail-Adresse und Ihr Passwort. Das Passwort wird nicht im Klartext gespeichert, sondern mit einem starken Einweg-Hashverfahren (bcrypt) gespeichert und ist für uns nicht lesbar. Zusätzlich speichern wir Ihre Rolle, den Sperrstatus, den Zeitpunkt der Registrierung, die letzte erfolgreiche Anmeldung sowie technische Sitzungsdaten, die für die Anmeldung erforderlich sind.</p>
+          <p>Die Verarbeitung erfolgt zur Bereitstellung und sicheren Nutzung Ihres Kontos gemäß Art. 6 Abs. 1 lit. b DSGVO. Die Speicherung von Rolle und Sperrstatus sowie die Verarbeitung von Anmeldedaten zur Abwehr von Missbrauch stützen sich auf unser berechtigtes Interesse gemäß Art. 6 Abs. 1 lit. f DSGVO an einem sicheren Betrieb der Plattform. Nach mehreren fehlgeschlagenen Anmeldeversuchen sperren wir das Konto vorübergehend; die dabei verarbeiteten Fehlversuche dienen ebenfalls der Sicherheit.</p>
+          <p>Pflicht zur Bereitstellung: Die Angaben sind weder gesetzlich noch vertraglich vorgeschrieben. Ohne Anzeigename, E-Mail-Adresse und Passwort ist eine Registrierung und Anmeldung jedoch nicht möglich. Die Angabe Ihrer E-Mail-Adresse ist erforderlich, um Ihr Konto eindeutig zuzuordnen und Ihnen bei Bedarf Support zu geben.</p>
+          <p>Sie können die Löschung Ihres Kontos jederzeit über die auf der <a href="/kontakt">Kontaktseite</a> genannten Wege oder per E-Mail an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a> beantragen. Wir löschen Ihr Konto und die zugehörigen personenbezogenen Daten anschließend, sofern keine gesetzlichen Aufbewahrungspflichten oder berechtigten Gründe entgegenstehen. Administratoren können Konten zudem im Rahmen ihrer Aufgaben sperren oder löschen.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="kontakt">
+          <h2><span class="legal-no">06</span>Kontaktaufnahme</h2>
+          <p>Im Rahmen der Kontaktaufnahme mit uns (z. B. per Kontaktformular oder E-Mail) werden personenbezogene Daten erhoben. Bei der Nutzung unseres Kontaktformulars sind dies Ihr Name, Ihre E-Mail-Adresse, der Betreff und Ihre Nachricht. Diese Daten werden in unserer Datenbank gespeichert und ausschließlich zum Zweck der Beantwortung Ihres Anliegens bzw. für die Kontaktaufnahme und die damit verbundene technische Administration verwendet. Die Angabe einer Telefonnummer ist nicht erforderlich.</p>
+          <p>Rechtsgrundlage für die Verarbeitung dieser Daten ist unser berechtigtes Interesse an der Beantwortung Ihres Anliegens gemäß Art. 6 Abs. 1 lit. f DSGVO. Zielt Ihre Kontaktierung auf den Abschluss eines Vertrages ab, so ist zusätzliche Rechtsgrundlage für die Verarbeitung Art. 6 Abs. 1 lit. b DSGVO. Ihre Daten werden nach abschließender Bearbeitung Ihrer Anfrage gelöscht. Dies ist der Fall, wenn sich aus den Umständen entnehmen lässt, dass der betroffene Sachverhalt abschließend geklärt ist und sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
+          <p>Sofern Sie uns per E-Mail kontaktieren, werden die von Ihnen übermittelten Daten über den jeweils verwendeten E-Mail-Dienst empfangen und verarbeitet. Bitte beachten Sie, dass der Versand unverschlüsselter E-Mails Sicherheitslücken aufweisen kann; für vertrauliche Inhalte nutzen Sie daher unser Kontaktformular.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="status-admin">
+          <h2><span class="legal-no">07</span>Statusseite und Administrationsbereich</h2>
+          <p>Die öffentliche Statusseite informiert über die Verfügbarkeit unserer Dienste sowie über Wartungen und Vorfälle. Die dort veröffentlichten Inhalte enthalten keine personenbezogenen Daten von Besuchern.</p>
+          <p>Der Administrationsbereich ist ausschließlich für berechtigte Teammitglieder bestimmt. Zugriffsdaten werden nur für Konten mit entsprechender Rolle verarbeitet. Alle Anmeldungen, Rollen-, Sperr- und Löschvorgänge sowie Änderungen an Diensten, Meldungen und Einstellungen werden in einem internen Protokoll festgehalten, um Änderungen nachvollziehbar und missbräuchliche Zugriffe erkennbar zu machen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="externe-inhalte">
+          <h2><span class="legal-no">08</span>Schriften und externe Inhalte</h2>
+          <p>Diese Website verwendet ausschließlich lokal eingebundene Schriftarten (Archivo und JetBrains Mono). Beim Aufruf unserer Seiten wird keine Verbindung zu Servern Dritter hergestellt, um Schriften oder andere Inhalte zu laden. Es werden keine Google Fonts, MyFonts, Google Translate, Karten-, Analyse- oder Marketingdienste und keine Social-Media-Plugins eingesetzt.</p>
+          <p>Unsere Website enthält lediglich Verweise auf externe Websites, etwa auf GitHub. Beim Anklicken eines solchen Links verlassen Sie unser Angebot; es gelten die Datenschutzbestimmungen des jeweiligen Anbieters. Eine Verarbeitung Ihrer Daten durch uns findet in diesem Zusammenhang nicht statt.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="empfaenger">
+          <h2><span class="legal-no">09</span>Empfänger von Daten</h2>
+          <p>Empfänger Ihrer personenbezogenen Daten sind unser Hosting-Anbieter als Auftragsverarbeiter sowie – soweit Sie uns per E-Mail kontaktieren – der jeweilige E-Mail-Dienst. Eine Weitergabe an sonstige Dritte erfolgt nur, wenn dies zur Vertragserfüllung erforderlich ist, Sie eingewilligt haben oder wir gesetzlich dazu verpflichtet sind (etwa gegenüber Straf- oder Aufsichtsbehörden).</p>
+          <p>Ein Verkauf personenbezogener Daten oder eine Weitergabe zu Werbezwecken findet nicht statt. Sofern Daten in Länder außerhalb der Europäischen Union übermittelt werden sollten, geschieht dies nur auf Grundlage der gesetzlichen Voraussetzungen der Art. 44 ff. DSGVO.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="speicherdauer">
+          <h2><span class="legal-no">10</span>Dauer der Speicherung personenbezogener Daten</h2>
+          <p>Die Dauer der Speicherung von personenbezogenen Daten bemisst sich anhand der jeweiligen Rechtsgrundlage, am Verarbeitungszweck und – sofern einschlägig – zusätzlich anhand der jeweiligen gesetzlichen Aufbewahrungsfrist (z. B. handels- und steuerrechtliche Aufbewahrungsfristen).</p>
+          <p>Bei der Verarbeitung von personenbezogenen Daten auf Grundlage einer ausdrücklichen Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO werden die betroffenen Daten so lange gespeichert, bis Sie Ihre Einwilligung widerrufen.</p>
+          <p>Existieren gesetzliche Aufbewahrungsfristen für Daten, die im Rahmen rechtsgeschäftlicher bzw. rechtsgeschäftsähnlicher Verpflichtungen auf der Grundlage von Art. 6 Abs. 1 lit. b DSGVO verarbeitet werden, werden diese Daten nach Ablauf der Aufbewahrungsfristen routinemäßig gelöscht, sofern sie nicht mehr zur Vertragserfüllung oder Vertragsanbahnung erforderlich sind und/oder unsererseits kein berechtigtes Interesse an der Weiterspeicherung fortbesteht.</p>
+          <p>Bei der Verarbeitung von personenbezogenen Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO werden diese Daten so lange gespeichert, bis Sie Ihr Widerspruchsrecht nach Art. 21 Abs. 1 DSGVO ausüben, es sei denn, wir können zwingende schutzwürdige Gründe für die Verarbeitung nachweisen, die Ihre Interessen, Rechte und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.</p>
+          <p>Bei der Verarbeitung von personenbezogenen Daten zum Zwecke der Direktwerbung auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO werden diese Daten so lange gespeichert, bis Sie Ihr Widerspruchsrecht nach Art. 21 Abs. 2 DSGVO ausüben. Sofern sich aus den sonstigen Informationen dieser Erklärung über spezifische Verarbeitungssituationen nichts anderes ergibt, werden gespeicherte personenbezogene Daten im Übrigen dann gelöscht, wenn sie für die Zwecke, für die sie erhoben oder auf sonstige Weise verarbeitet wurden, nicht mehr notwendig sind.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="rechte">
+          <h2><span class="legal-no">11</span>Rechte der Betroffenen</h2>
+          <p><strong>11.1</strong>&nbsp;Das geltende Datenschutzrecht gewährt Ihnen gegenüber dem Verantwortlichen hinsichtlich der Verarbeitung Ihrer personenbezogenen Daten die nachstehenden Betroffenenrechte (Auskunfts- und Interventionsrechte), wobei für die jeweiligen Ausübungsvoraussetzungen auf die angeführte Rechtsgrundlage verwiesen wird:</p>
+          <ul>
+            <li>Auskunftsrecht gemäß Art. 15 DSGVO;</li>
+            <li>Recht auf Berichtigung gemäß Art. 16 DSGVO;</li>
+            <li>Recht auf Löschung gemäß Art. 17 DSGVO;</li>
+            <li>Recht auf Einschränkung der Verarbeitung gemäß Art. 18 DSGVO;</li>
+            <li>Recht auf Unterrichtung gemäß Art. 19 DSGVO;</li>
+            <li>Recht auf Datenübertragbarkeit gemäß Art. 20 DSGVO;</li>
+            <li>Recht auf Widerruf erteilter Einwilligungen gemäß Art. 7 Abs. 3 DSGVO;</li>
+            <li>Recht auf Beschwerde gemäß Art. 77 DSGVO.</li>
+          </ul>
+          <p>Sie haben unbeschadet eines anderweitigen verwaltungsrechtlichen oder gerichtlichen Rechtsbehelfs das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde, insbesondere in dem Mitgliedstaat Ihres gewöhnlichen Aufenthaltsorts, Ihres Arbeitsplatzes oder des Orts des mutmaßlichen Verstoßes, wenn Sie der Ansicht sind, dass die Verarbeitung der Sie betreffenden personenbezogenen Daten gegen die DSGVO verstößt.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="widerspruch">
+          <h2><span class="legal-no">12</span>Widerspruchsrecht</h2>
+          <p><strong>12.1</strong>&nbsp;Wenn wir im Rahmen einer Interessenabwägung Ihre personenbezogenen Daten aufgrund unseres überwiegenden berechtigten Interesses verarbeiten, haben Sie das jederzeitige Recht, aus Gründen, die sich aus Ihrer besonderen Situation ergeben, gegen diese Verarbeitung mit Wirkung für die Zukunft Einspruch einzulegen.</p>
+          <p>Machen Sie von Ihrem Widerspruchsrecht Gebrauch, beenden wir die Verarbeitung der betroffenen Daten. Eine Weiterverarbeitung bleibt aber vorbehalten, wenn wir zwingende schutzwürdige Gründe für die Verarbeitung nachweisen können, die Ihre Interessen, Grundrechte und Grundfreiheiten überwiegen, oder wenn die Verarbeitung der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen dient.</p>
+          <p>Werden Ihre personenbezogenen Daten von uns verarbeitet, um Direktwerbung zu betreiben, haben Sie das Recht, jederzeit Widerspruch gegen die Verarbeitung Sie betreffender personenbezogener Daten zum Zwecke derartiger Werbung einzulegen. Sie können den Widerspruch wie oben beschrieben ausüben. Machen Sie von Ihrem Widerspruchsrecht Gebrauch, beenden wir die Verarbeitung der betroffenen Daten zu Direktwerbezwecken.</p>
+          <p>Ihren Widerspruch können Sie jederzeit per E-Mail an <a href="mailto:<%= provider.email %>"><%= provider.email %></a> oder über unsere <a href="/kontakt">Kontaktseite</a> erklären.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="sicherheit">
+          <h2><span class="legal-no">13</span>Datensicherheit</h2>
+          <p>Diese Website nutzt aus Sicherheitsgründen und zum Schutz der Übertragung vertraulicher Inhalte eine SSL- bzw. TLS-Verschlüsselung. Eine verschlüsselte Verbindung erkennen Sie daran, dass die Adresszeile des Browsers von „http://“ auf „https://“ wechselt.</p>
+          <p>Passwörter werden ausschließlich als bcrypt-Hash gespeichert. Sitzungen werden über ein HTTP-only-Cookie mit SameSite-Schutz verwaltet; schreibende Anfragen sind durch ein CSRF-Token abgesichert. Der Administrationsbereich ist durch Rollen- und Rechteprüfungen geschützt. Trotz dieser Maßnahmen können wir keine absolute Sicherheit bei der Datenübertragung im Internet garantieren.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="aktualitaet">
+          <h2><span class="legal-no">14</span>Aktualität und Änderungen</h2>
+          <p>Diese Datenschutzerklärung hat den Stand <%= legalUpdated %>. Durch die Weiterentwicklung unserer Website oder aufgrund geänderter gesetzlicher bzw. behördlicher Vorgaben kann es notwendig werden, diese Datenschutzerklärung anzupassen. Die jeweils aktuelle Fassung ist auf dieser Seite abrufbar.</p>
+          <p>Hinweis zur Übernahme: Die vorliegende Fassung basiert auf der bisherigen Datenschutzerklärung (Stand: <%= imprintDate %>). Nicht mehr eingesetzte Dienste (Google Web Fonts, MyFonts, Google Translate, ein Cookie-Consent-Tool sowie eine Spendenabwicklung über PayPal) wurden entfernt; die Angaben zu Nutzerkonten, Sitzungen und Kontaktformular wurden ergänzt.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

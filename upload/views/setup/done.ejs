@@ -1,0 +1,34 @@
+<%- include('partials/top', { pageTitle: 'Setup abgeschlossen' }) %>
+
+<section class="setup-panel setup-done">
+  <p class="kicker"><span class="kicker-mark"></span>Fertig · Schritt 07 / 07</p>
+  <h1>Setup <span class="text-blue">abgeschlossen.</span></h1>
+  <p class="setup-lead"><strong><%= summary.siteName %></strong> ist eingerichtet, die Beispieldaten sind ab jetzt ausgeblendet. Das Setup unter <code>/setup</code> ist ab jetzt gesperrt; Änderungen nimmst du im Adminbereich vor.</p>
+
+  <div class="setup-done-grid">
+    <div class="setup-done-card">
+      <p class="mono-label">Adminbereich</p>
+      <p class="legal-strong"><a href="<%= summary.adminUrl %>"><%= summary.adminUrl %></a></p>
+      <p>Übersicht, Team, Statusdienste, Meldungen und Einstellungen.</p>
+      <a class="btn btn-primary btn-sm" href="<%= summary.adminUrl %>">Zum Adminbereich <%- include('../partials/arrow') %></a>
+    </div>
+    <div class="setup-done-card">
+      <p class="mono-label">Login</p>
+      <p class="legal-strong"><a href="<%= summary.loginUrl %>"><%= summary.loginUrl %></a></p>
+      <p>Melde dich mit <strong><%= summary.adminEmail %></strong> und dem eben gesetzten Passwort an.</p>
+      <a class="btn btn-secondary btn-sm" href="<%= summary.loginUrl %>">Jetzt anmelden <%- include('../partials/arrow') %></a>
+    </div>
+  </div>
+
+  <div class="setup-note setup-note--aside">
+    <h2>Backups &amp; Sicherheit</h2>
+    <p>Sichere regelmäßig die Datenbank (<code>data/nitronode.db</code>) und die <code>.env</code>. Der Updater legt vor jedem Update automatisch eine Sicherung unter <code>backups/</code> an. Bewahre deine Zugangsdaten sicher auf – das Admin-Passwort wird nirgends im Klartext gespeichert.</p>
+  </div>
+
+  <div class="setup-actions">
+    <a class="btn btn-secondary" href="/">Öffentliche Website ansehen</a>
+    <a class="btn btn-secondary" href="/admin/einstellungen">Einstellungen öffnen</a>
+  </div>
+</section>
+
+<%- include('partials/bottom', { stepNo: '07' }) %>

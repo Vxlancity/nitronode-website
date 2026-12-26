@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 const zlib = require('node:zlib');
 const { execFileSync } = require('node:child_process');
 
@@ -118,7 +119,37 @@ function runExport({ outDir, zipPath, dbPath }) {
   });
 }
 
-test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP und 404', () => {
+// Kleiner statischer Server wie GitHub Pages: liefert dist/ nur unter /nitronode-website/,
+// unbekannte Pfade bekommen 404.html mit Status 404. So wird geprüft, dass der Server-Ordner
+// upload/ nicht Teil der Demo ist und unter der Demo-URL nicht erreichbar ist.
+function startDemoServer(distDir) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const { pathname } = new URL(req.url, 'http://127.0.0.1');
+      const send = (status, file, type) => {
+        const body = fs.readFileSync(file);
+        res.writeHead(status, { 'content-type': type, 'content-length': body.length });
+        res.end(body);
+      };
+      const notFound = () => send(404, path.join(distDir, '404.html'), 'text/html; charset=utf-8');
+      if (pathname !== '/nitronode-website' && !pathname.startsWith('/nitronode-website/')) return notFound();
+      let rel = pathname.slice('/nitronode-website/'.length);
+      if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+      const target = path.resolve(distDir, rel);
+      const realDist = fs.realpathSync(distDir);
+      if (target !== realDist && !target.startsWith(realDist + path.sep)) return notFound();
+      if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return notFound();
+      const ext = path.extname(target);
+      const type = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.css' ? 'text/css' : ext === '.md' ? 'text/markdown; charset=utf-8' : 'application/octet-stream';
+      return send(200, target, type);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ server, base: `http://127.0.0.1:${server.address().port}/nitronode-website/` });
+    });
+  });
+}
+
+test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP und 404', async () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-export-'));
   const outDir = path.join(tmpRoot, 'dist');
   const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
@@ -137,6 +168,15 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
 
     assert.ok(fs.existsSync(path.join(outDir, '.nojekyll')), '.nojekyll muss vorhanden sein');
     assert.ok(fs.existsSync(path.join(outDir, '_headers')), '_headers muss vorhanden sein');
+    assert.ok(fs.existsSync(path.join(outDir, 'LICENSE.md')), 'LICENSE.md muss im statischen Export liegen');
+    assert.equal(
+      fs.readFileSync(path.join(outDir, 'LICENSE.md'), 'utf8'),
+      fs.readFileSync(path.join(ROOT, 'LICENSE.md'), 'utf8'),
+      'LICENSE.md im Export muss mit der Repo-Lizenz identisch sein'
+    );
+    assert.match(fs.readFileSync(path.join(outDir, 'LICENSE.md'), 'utf8'), /NitroNode Lizenz/);
+    assert.match(fs.readFileSync(path.join(outDir, 'LICENSE.md'), 'utf8'), /Copyright \(c\) 2026 Vxlancity/);
+    assert.equal(fs.existsSync(path.join(outDir, 'upload')), false, 'upload/ darf nicht in dist/ sein');
     assert.ok(fs.existsSync(path.join(outDir, 'robots.txt')), 'robots.txt muss vorhanden sein');
     assert.ok(fs.existsSync(path.join(outDir, 'css', 'site.css')));
     assert.ok(fs.existsSync(path.join(outDir, 'css', 'site-sections.css')));
@@ -181,6 +221,7 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
       [
         '.nojekyll',
         '404.html',
+        'LICENSE.md',
         '_headers',
         'branding/theme.css',
         'css/site-extra.css',
@@ -343,6 +384,36 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
     assert.match(netlify, /for = "\/fonts\/\*"[\s\S]*immutable/);
     assert.match(netlify, /for = "\/css\/\*"/);
     assert.match(netlify, /for = "\/js\/\*"/);
+
+    // GitHub-Pages-Workflow deployt nur dist/, nie den Server-Ordner upload/.
+    const pagesWorkflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8');
+    assert.match(pagesWorkflow, /path: dist/);
+    assert.doesNotMatch(pagesWorkflow, /\bupload\//);
+
+    // Demo-Selbsttest unter der Pages-URL: upload/ ist weder verlinkt noch erreichbar.
+    for (const relative of htmlFiles) {
+      const html = fs.readFileSync(path.join(outDir, relative), 'utf8');
+      assert.doesNotMatch(html, /upload\//i, `${relative} darf nicht auf upload/ verlinken`);
+    }
+    const demo = await startDemoServer(outDir);
+    try {
+      const root = await fetch(demo.base);
+      assert.equal(root.status, 200);
+      const license = await fetch(`${demo.base}LICENSE.md`);
+      assert.equal(license.status, 200);
+      assert.match(await license.text(), /NitroNode Lizenz/);
+      for (const forbidden of ['upload/', 'upload/server.js', 'upload/package.json', 'upload/.env', 'server.js', 'package.json', 'src/app.js']) {
+        const response = await fetch(`${demo.base}${forbidden}`);
+        assert.equal(response.status, 404, `${forbidden} darf unter der Demo-URL nicht erreichbar sein`);
+        const body = await response.text();
+        assert.doesNotMatch(body, /require\('express'\)|nitronode-website/);
+      }
+      const outside = await fetch(`${demo.base.replace(/nitronode-website\/$/, '')}upload/`);
+      assert.equal(outside.status, 404, 'upload/ darf auch außerhalb des Unterpfads nicht erreichbar sein');
+    } finally {
+      demo.server.closeAllConnections();
+      demo.server.close();
+    }
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

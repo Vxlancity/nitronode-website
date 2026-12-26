@@ -1,0 +1,43 @@
+<div class="field<%= errors.name ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-name">Name des Dienstes <span class="req" aria-hidden="true">*</span></label>
+  <input id="<%= prefix %>-name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="80"<%= errors.name ? ' aria-invalid="true" aria-describedby="' + prefix + '-name-error"' : '' %>>
+  <% if (errors.name) { %><p class="field-error" id="<%= prefix %>-name-error"><%= errors.name %></p><% } %>
+</div>
+<div class="field<%= errors.category ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-category">Kategorie <span class="req" aria-hidden="true">*</span></label>
+  <input id="<%= prefix %>-category" name="category" type="text" value="<%= values.category %>" required minlength="2" maxlength="40" list="service-categories"<%= errors.category ? ' aria-invalid="true" aria-describedby="' + prefix + '-category-error"' : '' %>>
+  <% if (errors.category) { %><p class="field-error" id="<%= prefix %>-category-error"><%= errors.category %></p><% } %>
+</div>
+<div class="field<%= errors.status ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-status">Status <span class="req" aria-hidden="true">*</span></label>
+  <select id="<%= prefix %>-status" name="status" required<%= errors.status ? ' aria-invalid="true" aria-describedby="' + prefix + '-status-error"' : '' %>>
+    <% Object.values(SERVICE_STATUSES).forEach((status) => { %>
+      <option value="<%= status.key %>"<%= values.status === status.key ? ' selected' : '' %>><%= status.label %></option>
+    <% }) %>
+  </select>
+  <% if (errors.status) { %><p class="field-error" id="<%= prefix %>-status-error"><%= errors.status %></p><% } %>
+</div>
+<div class="field<%= errors.url ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-url">Link zum Dienst <span class="field-optional">optional</span></label>
+  <input id="<%= prefix %>-url" name="url" type="url" value="<%= values.url || '' %>" maxlength="300" placeholder="https://…"<%= errors.url ? ' aria-invalid="true" aria-describedby="' + prefix + '-url-error"' : '' %>>
+  <% if (errors.url) { %><p class="field-error" id="<%= prefix %>-url-error"><%= errors.url %></p><% } %>
+</div>
+<div class="field<%= errors.sort_order ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-sort">Reihenfolge</label>
+  <input id="<%= prefix %>-sort" name="sort_order" type="number" value="<%= values.sort_order %>" min="0" max="9999" step="1" inputmode="numeric"<%= errors.sort_order ? ' aria-invalid="true" aria-describedby="' + prefix + '-sort-error"' : '' %>>
+  <% if (errors.sort_order) { %>
+    <p class="field-error" id="<%= prefix %>-sort-error"><%= errors.sort_order %></p>
+  <% } else { %>
+    <p class="field-hint">Kleinere Zahl = weiter oben.</p>
+  <% } %>
+</div>
+<div class="field field--full<%= errors.description ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-description">Beschreibung</label>
+  <textarea id="<%= prefix %>-description" name="description" rows="2" maxlength="400"<%= errors.description ? ' aria-invalid="true" aria-describedby="' + prefix + '-description-error"' : '' %>><%= values.description %></textarea>
+  <% if (errors.description) { %><p class="field-error" id="<%= prefix %>-description-error"><%= errors.description %></p><% } %>
+</div>
+<div class="field field--full<%= errors.note ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-note">Hinweis <span class="field-optional">optional</span></label>
+  <input id="<%= prefix %>-note" name="note" type="text" value="<%= values.note %>" maxlength="200"<%= errors.note ? ' aria-invalid="true" aria-describedby="' + prefix + '-note-error"' : '' %>>
+  <% if (errors.note) { %><p class="field-error" id="<%= prefix %>-note-error"><%= errors.note %></p><% } %>
+</div>

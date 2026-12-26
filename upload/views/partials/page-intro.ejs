@@ -1,0 +1,14 @@
+<section class="page-intro">
+  <div class="container page-intro-grid">
+    <div class="page-intro-main">
+      <p class="kicker"><span class="kicker-mark"></span><%= kicker %></p>
+      <h1><%= title %><% if (typeof accent !== 'undefined' && accent) { %> <span class="text-blue"><%= accent %></span><% } %></h1>
+      <p class="page-lead"><%= lead %></p>
+    </div>
+    <div class="page-intro-side" aria-hidden="true">
+      <span class="page-intro-no"><%= no %></span>
+      <span class="page-intro-total">/ <%= typeof total !== 'undefined' ? total : '06' %></span>
+      <span class="page-intro-label"><%= sideLabel %></span>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,31 @@
+<%- include('../../partials/head', { pageTitle: pageTitle || 'Setup' }) %>
+<%
+  const currentIndex = setupSteps.findIndex((step) => step.key === setupStep);
+%>
+<div class="setup-shell">
+  <header class="setup-header">
+    <div class="container setup-header-inner">
+      <a class="brand-link" href="/setup" aria-label="<%= site.name %> – Setup"><%- include('../../partials/logo') %></a>
+      <span class="mono-label">Setup-Assistent</span>
+    </div>
+  </header>
+
+  <nav class="setup-progress" aria-label="Fortschritt des Setups">
+    <div class="container">
+      <ol class="setup-steps">
+        <% setupSteps.forEach((step, index) => {
+             const current = step.key === setupStep;
+             const done = currentIndex >= 0 && index < currentIndex;
+        %>
+          <li class="setup-step<%= current ? ' is-current' : '' %><%= done ? ' is-done' : '' %>"<%= current ? ' aria-current="step"' : '' %>>
+            <span class="setup-step-no"><%= step.no %></span>
+            <span class="setup-step-title"><%= step.title %></span>
+          </li>
+        <% }) %>
+      </ol>
+    </div>
+  </nav>
+
+  <main id="inhalt" class="setup-main">
+    <div class="container setup-container">
+      <%- include('../../partials/flash') %>

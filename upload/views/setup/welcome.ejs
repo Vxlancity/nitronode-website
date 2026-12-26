@@ -1,0 +1,38 @@
+<%- include('partials/top', { pageTitle: 'Willkommen | Setup' }) %>
+
+<section class="setup-panel setup-hero">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 01 / 07 · Willkommen</p>
+  <h1>Willkommen bei <span class="text-blue"><%= site.name %>.</span></h1>
+  <p class="setup-lead">Diese Installation ist noch nicht eingerichtet. Der Assistent führt dich in sieben Schritten durch die wichtigsten Einstellungen: System, Datenbank, Admin-Konto, Website, Inhalte und Abschluss.</p>
+
+  <div class="setup-hero-grid">
+    <div class="setup-note">
+      <h2>Was dich erwartet</h2>
+      <ul class="setup-list">
+        <li><strong>Systemprüfung:</strong> Node-Version, Schreibrechte, SESSION_SECRET, NODE_ENV, Port und HTTPS-Hinweis.</li>
+        <li><strong>Datenbank:</strong> SQLite-Verbindung testen und Migrationen ausführen.</li>
+        <li><strong>Admin-Konto:</strong> E-Mail, Name und ein starkes Passwort für den ersten Admin.</li>
+        <li><strong>Website &amp; Inhalte:</strong> Name, Beschreibung, Logo, Favicon, Farben, Team, Statusdienste, Hinweisbalken sowie Impressum- und Datenschutz-Angaben.</li>
+      </ul>
+    </div>
+    <div class="setup-note setup-note--aside">
+      <h2>Gut zu wissen</h2>
+      <p>Solange das Setup nicht abgeschlossen ist, zeigen die öffentlichen Seiten eine Demo-Vorschau mit Beispieldaten. Dein Fortschritt wird in der Sitzung gespeichert: Du kannst pausieren und später unter <code>/setup</code> weitermachen.</p>
+      <p>Nach dem Abschluss ist <code>/setup</code> gesperrt. Alle Angaben lassen sich danach jederzeit im Adminbereich unter „Einstellungen“ ändern.</p>
+    </div>
+  </div>
+
+  <% if (resumeStep) { %>
+    <p class="setup-hint setup-hint--resume">Gespeicherter Fortschritt gefunden: Du kannst bei „<%= resumeTitle %>“ weitermachen.</p>
+  <% } %>
+
+  <div class="setup-actions">
+    <form method="post" action="/setup/willkommen">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-primary" type="submit"><%= resumeStep ? 'Weiter bei ' + resumeTitle : 'Setup starten' %> <%- include('../partials/arrow') %></button>
+    </form>
+    <a class="btn btn-secondary" href="/status" target="_blank" rel="noopener">Demo-Vorschau ansehen</a>
+  </div>
+</section>
+
+<%- include('partials/bottom', { stepNo: '01' }) %>

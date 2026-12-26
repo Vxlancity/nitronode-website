@@ -1,0 +1,50 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Protokoll</p>
+    <h1>Protokoll</h1>
+    <p class="admin-page-lead">Die letzten 200 sicherheits- und verwaltungsrelevanten Vorgänge: Anmeldungen, Rollenwechsel, Sperrungen, Löschungen und Änderungen an Inhalten.</p>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <p class="mono-label">Aktivitäten</p>
+      <h2>Letzte Einträge</h2>
+    </div>
+    <span class="admin-count"><%= entries.length %></span>
+  </div>
+
+  <% if (!entries.length) { %>
+    <p class="admin-empty">Noch keine Einträge im Protokoll.</p>
+  <% } else { %>
+    <div class="admin-table-wrap">
+      <table class="admin-table admin-table--audit">
+        <thead>
+          <tr>
+            <th scope="col">Zeitpunkt</th>
+            <th scope="col">Person</th>
+            <th scope="col">Vorgang</th>
+            <th scope="col">Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% entries.forEach((entry) => { %>
+            <tr>
+              <td data-label="Zeitpunkt"><time datetime="<%= entry.created_at %>"><%= formatDateTime(entry.created_at) %></time></td>
+              <td data-label="Person"><strong><%= entry.actor_name %></strong></td>
+              <td data-label="Vorgang"><span class="audit-action"><%= AUDIT_ACTIONS[entry.action] || entry.action %></span></td>
+              <td data-label="Details"><%= entry.details || '–' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/end') %>

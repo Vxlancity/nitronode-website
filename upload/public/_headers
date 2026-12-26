@@ -1,0 +1,22 @@
+# Netlify / Cloudflare Pages Header für die statische Vorschau (wird nach dist/ kopiert).
+# Sicherheitsheader für alle Seiten und Assets.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=15552000
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self'
+
+# Caching für aus der Datenbank exportierte Bilder und Uploads.
+/branding/*
+  Cache-Control: public, max-age=3600
+
+/media/*
+  Cache-Control: public, max-age=86400
+
+# HTML nicht lange cachen, damit neue Uploads sofort sichtbar sind.
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate

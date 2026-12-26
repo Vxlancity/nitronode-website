@@ -1,0 +1,51 @@
+<%- include('partials/top', { pageTitle: 'Admin-Konto | Setup' }) %>
+
+<section class="setup-panel">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 04 / 07 · Admin-Konto</p>
+  <h1>Dein <span class="text-blue">Admin-Konto.</span></h1>
+  <p class="setup-lead">Lege den ersten Administrator an. Mit diesem Konto meldest du dich nach dem Setup im Adminbereich an. Vorhandene Entwicklungs-Zugänge werden nicht übernommen.</p>
+
+  <% if (Object.keys(errors).length) { %>
+    <div class="form-alert" role="alert"><span class="flash-mark" aria-hidden="true">!</span>Bitte prüfe die markierten Felder.</div>
+  <% } %>
+
+  <form class="setup-form" method="post" action="/setup/admin" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="field<%= errors.name ? ' has-error' : '' %>">
+      <label for="setup-name">Name <span class="req" aria-hidden="true">*</span></label>
+      <input id="setup-name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="60" autocomplete="name"<%= errors.name ? ' aria-invalid="true" aria-describedby="setup-name-error"' : '' %>>
+      <% if (errors.name) { %><p class="field-error" id="setup-name-error"><%= errors.name %></p><% } %>
+    </div>
+
+    <div class="field<%= errors.email ? ' has-error' : '' %>">
+      <label for="setup-email">E-Mail-Adresse <span class="req" aria-hidden="true">*</span></label>
+      <input id="setup-email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="email"<%= errors.email ? ' aria-invalid="true" aria-describedby="setup-email-error"' : '' %>>
+      <% if (errors.email) { %><p class="field-error" id="setup-email-error"><%= errors.email %></p><% } %>
+    </div>
+
+    <div class="field<%= errors.password ? ' has-error' : '' %>">
+      <label for="setup-password">Passwort <span class="req" aria-hidden="true">*</span></label>
+      <input id="setup-password" name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" data-password-meter-input<%= errors.password ? ' aria-invalid="true" aria-describedby="setup-password-error"' : '' %>>
+      <div class="setup-strength" data-password-meter aria-live="polite">
+        <div class="setup-strength-bar"><span data-password-fill></span></div>
+        <span class="setup-strength-label" data-password-label>Passwortstärke: noch keine Eingabe</span>
+      </div>
+      <% if (errors.password) { %><p class="field-error" id="setup-password-error"><%= errors.password %></p><% } %>
+      <p class="field-hint">Mindestens 10 Zeichen. Gut sind eine Mischung aus Groß- und Kleinbuchstaben, Zahlen und Sonderzeichen. Das bekannte Entwicklungspasswort ist nicht erlaubt.</p>
+    </div>
+
+    <div class="field<%= errors.password_confirm ? ' has-error' : '' %>">
+      <label for="setup-password-confirm">Passwort bestätigen <span class="req" aria-hidden="true">*</span></label>
+      <input id="setup-password-confirm" name="password_confirm" type="password" required maxlength="128" autocomplete="new-password"<%= errors.password_confirm ? ' aria-invalid="true" aria-describedby="setup-password-confirm-error"' : '' %>>
+      <% if (errors.password_confirm) { %><p class="field-error" id="setup-password-confirm-error"><%= errors.password_confirm %></p><% } %>
+    </div>
+
+    <div class="setup-actions">
+      <button class="btn btn-primary" type="submit">Admin-Konto anlegen <%- include('../partials/arrow') %></button>
+      <a class="btn btn-secondary" href="/setup/datenbank">Zurück</a>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/bottom', { stepNo: '04' }) %>

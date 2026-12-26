@@ -1,0 +1,48 @@
+<%- include('partials/top', { pageTitle: 'Datenbank | Setup' }) %>
+
+<section class="setup-panel">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 03 / 07 · Datenbank</p>
+  <h1>Datenbank <span class="text-blue">einrichten.</span></h1>
+  <p class="setup-lead">Die Installation nutzt SQLite. Prüfe die Verbindung und führe die Migrationen aus, damit alle Tabellen aktuell sind.</p>
+
+  <dl class="setup-facts">
+    <div>
+      <dt>Konfigurierter SQLite-Pfad</dt>
+      <dd><code><%= dbPath %></code></dd>
+    </div>
+    <div>
+      <dt>Schema-Version</dt>
+      <dd><%= schemaVersion %></dd>
+    </div>
+  </dl>
+
+  <div class="setup-result setup-result--<%= connection.ok ? 'ok' : 'error' %>" role="status">
+    <strong><%= connection.ok ? 'Verbindung erfolgreich' : 'Verbindung fehlgeschlagen' %></strong>
+    <p><%= connection.message %></p>
+  </div>
+
+  <% if (typeof migration !== 'undefined' && migration) { %>
+    <div class="setup-result setup-result--<%= migration.ok ? 'ok' : 'error' %>" role="status">
+      <strong><%= migration.ok ? 'Migrationen abgeschlossen' : 'Migration fehlgeschlagen' %></strong>
+      <p><%= migration.message %></p>
+    </div>
+  <% } %>
+
+  <form class="setup-form" method="post" action="/setup/datenbank">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="field">
+      <label for="setup-db-path">SQLite-Pfad prüfen <span class="field-optional">optional</span></label>
+      <input id="setup-db-path" name="database_path" type="text" value="<%= typeof formPath !== 'undefined' ? formPath : '' %>" maxlength="300" placeholder="<%= dbPath %>" autocomplete="off" spellcheck="false">
+      <p class="field-hint">Leer lassen, um den konfigurierten Pfad zu verwenden. Der dauerhafte Pfad wird über <code>DATABASE_PATH</code> in der <code>.env</code> gesetzt; ein anderer Pfad wird hier nur geprüft und migriert.</p>
+    </div>
+
+    <div class="setup-actions">
+      <button class="btn btn-secondary" type="submit" name="action" value="test">Verbindung testen</button>
+      <button class="btn btn-secondary" type="submit" name="action" value="migrate">Migrationen ausführen</button>
+      <button class="btn btn-primary" type="submit" name="action" value="continue">Weiter zum Admin-Konto <%- include('../partials/arrow') %></button>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/bottom', { stepNo: '03' }) %>

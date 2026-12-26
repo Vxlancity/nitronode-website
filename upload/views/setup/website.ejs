@@ -1,0 +1,109 @@
+<%- include('partials/top', { pageTitle: 'Website | Setup' }) %>
+<%
+  const colorFields = [
+    { key: 'color_bg', label: 'Hintergrund' },
+    { key: 'color_panel', label: 'Flächen & Panels' },
+    { key: 'color_blue', label: 'Primärfarbe' },
+    { key: 'color_cyan', label: 'Akzentfarbe' },
+    { key: 'color_white', label: 'Textfarbe' },
+    { key: 'color_muted', label: 'Gedämpfter Text' },
+  ];
+%>
+
+<section class="setup-panel">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 05 / 07 · Website</p>
+  <h1>Dein <span class="text-blue">Auftritt.</span></h1>
+  <p class="setup-lead">Name, Beschreibung, Logo, Favicon, Farben und Kontakt. Die Farben sind mit den NitroNode-Farben vorbelegt und lassen sich anpassen.</p>
+
+  <% if (Object.keys(errors).length) { %>
+    <div class="form-alert" role="alert"><span class="flash-mark" aria-hidden="true">!</span>Bitte prüfe die markierten Felder.</div>
+  <% } %>
+
+  <form class="setup-form" method="post" action="/setup/website" enctype="application/x-www-form-urlencoded">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="field<%= errors.site_name ? ' has-error' : '' %>">
+      <label for="setup-site-name">Seitenname <span class="req" aria-hidden="true">*</span></label>
+      <input id="setup-site-name" name="site_name" type="text" value="<%= values.site_name %>" required minlength="2" maxlength="60"<%= errors.site_name ? ' aria-invalid="true" aria-describedby="setup-site-name-error"' : '' %>>
+      <% if (errors.site_name) { %><p class="field-error" id="setup-site-name-error"><%= errors.site_name %></p><% } %>
+    </div>
+
+    <div class="field<%= errors.site_description ? ' has-error' : '' %>">
+      <label for="setup-site-description">Kurzbeschreibung <span class="req" aria-hidden="true">*</span></label>
+      <textarea id="setup-site-description" name="site_description" rows="3" required minlength="10" maxlength="320"<%= errors.site_description ? ' aria-invalid="true" aria-describedby="setup-site-description-error"' : '' %>><%= values.site_description %></textarea>
+      <% if (errors.site_description) { %><p class="field-error" id="setup-site-description-error"><%= errors.site_description %></p><% } %>
+      <p class="field-hint">Erscheint auf der Startseite, im Footer und in Suchmaschinen-Vorschauen.</p>
+    </div>
+
+    <div class="setup-grid-2">
+      <div class="field<%= errors.site_contact_email ? ' has-error' : '' %>">
+        <label for="setup-contact-email">Kontaktadresse <span class="req" aria-hidden="true">*</span></label>
+        <input id="setup-contact-email" name="site_contact_email" type="email" value="<%= values.site_contact_email %>" required maxlength="254" autocomplete="email"<%= errors.site_contact_email ? ' aria-invalid="true" aria-describedby="setup-contact-email-error"' : '' %>>
+        <% if (errors.site_contact_email) { %><p class="field-error" id="setup-contact-email-error"><%= errors.site_contact_email %></p><% } %>
+      </div>
+      <div class="field<%= errors.site_github ? ' has-error' : '' %>">
+        <label for="setup-github">Social-/GitHub-Link <span class="field-optional">optional</span></label>
+        <input id="setup-github" name="site_github" type="url" value="<%= values.site_github %>" maxlength="300" placeholder="https://github.com/…"<%= errors.site_github ? ' aria-invalid="true" aria-describedby="setup-github-error"' : '' %>>
+        <% if (errors.site_github) { %><p class="field-error" id="setup-github-error"><%= errors.site_github %></p><% } %>
+      </div>
+    </div>
+
+    <fieldset class="setup-fieldset">
+      <legend>Logo &amp; Favicon</legend>
+      <div class="setup-uploads">
+        <div class="setup-upload" data-upload-block>
+          <div class="setup-upload-preview setup-upload-preview--logo" data-preview="logo_data">
+            <% if (values.logo_data) { %><img src="<%= values.logo_data %>" alt="Logo-Vorschau"><% } else { %><span class="mono-label">Kein Logo</span><% } %>
+          </div>
+          <div class="setup-upload-controls">
+            <label class="btn btn-secondary btn-sm" for="setup-logo">Logo wählen</label>
+            <input class="visually-hidden" id="setup-logo" type="file" accept="image/png,image/jpeg,image/webp" data-upload-target="logo_data" data-max-bytes="409600" data-upload-label="Logo">
+            <input type="hidden" name="logo_data" value="<%= values.logo_data %>">
+            <button class="btn btn-danger-quiet btn-xs" type="button" data-clear-target="logo_data" data-remove-flag="remove_logo">Auswahl entfernen</button>
+            <input type="hidden" name="remove_logo" value="<%= typeof removeLogo !== 'undefined' && removeLogo ? '1' : '0' %>" data-remove-flag-input="remove_logo">
+            <p class="field-hint">PNG, JPG oder WebP, höchstens 400 KB.</p>
+            <p class="field-error" data-upload-error="logo_data" role="alert"><%= errors.logo_data || '' %></p>
+          </div>
+        </div>
+        <div class="setup-upload" data-upload-block>
+          <div class="setup-upload-preview setup-upload-preview--favicon" data-preview="favicon_data">
+            <% if (values.favicon_data) { %><img src="<%= values.favicon_data %>" alt="Favicon-Vorschau"><% } else { %><span class="mono-label">Kein Favicon</span><% } %>
+          </div>
+          <div class="setup-upload-controls">
+            <label class="btn btn-secondary btn-sm" for="setup-favicon">Favicon wählen</label>
+            <input class="visually-hidden" id="setup-favicon" type="file" accept="image/png,image/jpeg,image/webp" data-upload-target="favicon_data" data-max-bytes="153600" data-upload-label="Favicon">
+            <input type="hidden" name="favicon_data" value="<%= values.favicon_data %>">
+            <button class="btn btn-danger-quiet btn-xs" type="button" data-clear-target="favicon_data" data-remove-flag="remove_favicon">Auswahl entfernen</button>
+            <input type="hidden" name="remove_favicon" value="<%= typeof removeFavicon !== 'undefined' && removeFavicon ? '1' : '0' %>" data-remove-flag-input="remove_favicon">
+            <p class="field-hint">PNG, JPG oder WebP, höchstens 150 KB, idealerweise quadratisch.</p>
+            <p class="field-error" data-upload-error="favicon_data" role="alert"><%= errors.favicon_data || '' %></p>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="setup-fieldset">
+      <legend>Farben</legend>
+      <div class="setup-colors">
+        <% colorFields.forEach((field) => { %>
+          <div class="setup-color<%= errors[field.key] ? ' has-error' : '' %>">
+            <label for="setup-<%= field.key %>"><%= field.label %></label>
+            <div class="setup-color-row">
+              <input id="setup-<%= field.key %>" name="<%= field.key %>" type="color" value="<%= values[field.key] %>"<%= errors[field.key] ? ' aria-invalid="true"' : '' %>>
+              <code><%= values[field.key] %></code>
+            </div>
+            <% if (errors[field.key]) { %><p class="field-error"><%= errors[field.key] %></p><% } %>
+          </div>
+        <% }) %>
+      </div>
+      <p class="field-hint">Die Farben wirken sofort auf alle öffentlichen Seiten. Standardwerte entsprechen dem NitroNode-Design.</p>
+    </fieldset>
+
+    <div class="setup-actions">
+      <button class="btn btn-primary" type="submit">Weiter zu den Inhalten <%- include('../partials/arrow') %></button>
+      <a class="btn btn-secondary" href="/setup/admin">Zurück</a>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/bottom', { stepNo: '05' }) %>

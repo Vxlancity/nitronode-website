@@ -1,0 +1,129 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/page-intro', {
+    no: '03',
+    kicker: 'Live-Status',
+    title: 'System',
+    accent: 'status.',
+    lead: 'Hier siehst du, welche Dienste verfügbar sind, ob Wartungen anstehen und welche Vorfälle wir gerade bearbeiten.',
+    sideLabel: 'NitroNode · Betrieb'
+  }) %>
+
+  <%- include('partials/flash') %>
+
+  <section class="status-overview">
+    <div class="container">
+      <div class="status-summary status-summary--<%= systemStatus.tone %>" data-reveal>
+        <div class="status-summary-main">
+          <p class="mono-label">Gesamtstatus</p>
+          <div class="status-summary-state">
+            <span class="status-marker status-marker--<%= systemStatus.tone %>"></span>
+            <h2><%= systemStatus.label %></h2>
+          </div>
+          <p><%= systemStatus.message %></p>
+        </div>
+        <dl class="status-summary-meta">
+          <div>
+            <dt>Dienste</dt>
+            <dd data-count="<%= services.length %>"><%= services.length %></dd>
+          </div>
+          <div>
+            <dt>Offene Meldungen</dt>
+            <dd data-count="<%= incidents.active.length %>"><%= incidents.active.length %></dd>
+          </div>
+          <div>
+            <dt>Zuletzt aktualisiert</dt>
+            <dd class="status-summary-date"><%= latestUpdate ? formatDateTime(latestUpdate) : '–' %></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="status-services">
+    <div class="container">
+      <% if (!services.length) { %>
+        <div class="empty-panel" data-reveal>
+          <span class="status-marker status-marker--muted"></span>
+          <div>
+            <strong>Noch keine Dienste eingetragen.</strong>
+            <p>Sobald Dienste im Adminbereich gepflegt sind, erscheinen sie hier.</p>
+          </div>
+        </div>
+      <% } %>
+
+      <% serviceGroups.forEach((group) => { %>
+        <div class="service-group" data-reveal>
+          <div class="service-group-head">
+            <h2><%= group.category %></h2>
+            <span class="mono-label"><%= group.services.length %> <%= group.services.length === 1 ? 'Dienst' : 'Dienste' %></span>
+          </div>
+          <div class="service-list">
+            <% group.services.forEach((service) => { const meta = statusMeta(service.status); %>
+              <article class="service-row">
+                <div class="service-row-main">
+                  <span class="service-pill service-pill--<%= meta.tone %>"><i></i><%= meta.label %></span>
+                  <h3><%= service.name %></h3>
+                  <% if (service.description) { %><p><%= service.description %></p><% } %>
+                  <% if (service.url) { %>
+                    <p class="service-link-row"><a class="service-link" href="<%= service.url %>" target="_blank" rel="noopener noreferrer">Dienst öffnen <span aria-hidden="true">&rarr;</span></a></p>
+                  <% } %>
+                  <% if (service.note) { %>
+                    <p class="service-note"><span class="mono-label">Hinweis</span><%= service.note %></p>
+                  <% } %>
+                </div>
+                <div class="service-row-meta">
+                  <span class="mono-label">Aktualisiert</span>
+                  <time datetime="<%= service.updated_at %>"><%= formatDateTime(service.updated_at) %></time>
+                </div>
+              </article>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="status-incidents">
+    <div class="container">
+      <div class="section-head section-head--compact" data-reveal>
+        <div>
+          <p class="kicker"><span class="kicker-mark"></span>Meldungen</p>
+          <h2>Aktuelle <span class="text-blue">Hinweise.</span></h2>
+        </div>
+        <p class="section-lead">Wartungen, Beeinträchtigungen und behobene Vorfälle dokumentieren wir hier nachvollziehbar.</p>
+      </div>
+
+      <% if (!incidents.active.length) { %>
+        <div class="empty-panel" data-reveal>
+          <span class="status-marker status-marker--ok"></span>
+          <div>
+            <strong>Keine offenen Meldungen.</strong>
+            <p>Derzeit liegen keine angekündigten Wartungen oder Störungsmeldungen vor.</p>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="incident-list">
+          <% incidents.active.forEach((incident) => { %>
+            <%- include('partials/incident-card', { incident }) %>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (incidents.resolved.length) { %>
+        <div class="incident-history">
+          <h3 class="mono-heading">Kürzlich behoben</h3>
+          <div class="incident-list incident-list--resolved">
+            <% incidents.resolved.forEach((incident) => { %>
+              <%- include('partials/incident-card', { incident, compact: true }) %>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,15 @@
+<% const severity = severityMeta(incident.severity); const incidentState = incidentStatusMeta(incident.status); %>
+<article class="incident-card<%= typeof compact !== 'undefined' && compact ? ' incident-card--compact' : '' %>" data-reveal>
+  <div class="incident-head">
+    <div class="incident-tags">
+      <span class="tag tag--<%= severity.tone %>"><%= severity.label %></span>
+      <span class="tag tag--<%= incidentState.tone %>"><%= incidentState.label %></span>
+    </div>
+    <time class="incident-time" datetime="<%= incident.created_at %>"><%= formatDateTime(incident.created_at) %></time>
+  </div>
+  <h3><%= incident.title %></h3>
+  <p class="incident-body"><%= incident.body %></p>
+  <% if (incident.resolved_at) { %>
+    <p class="incident-resolved"><span class="status-marker status-marker--ok"></span>Behoben am <%= formatDateTime(incident.resolved_at) %></p>
+  <% } %>
+</article>

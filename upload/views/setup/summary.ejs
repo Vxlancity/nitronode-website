@@ -1,0 +1,72 @@
+<%- include('partials/top', { pageTitle: 'Abschluss | Setup' }) %>
+
+<section class="setup-panel">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 07 / 07 · Abschluss</p>
+  <h1>Fast <span class="text-blue">geschafft.</span></h1>
+  <p class="setup-lead">Prüfe deine Angaben. Mit „Setup abschließen“ werden alle Einstellungen gespeichert und die Installation gilt als eingerichtet.</p>
+
+  <div class="setup-summary">
+    <section class="setup-summary-block">
+      <h2>Website</h2>
+      <dl class="setup-facts">
+        <div><dt>Seitenname</dt><dd><%= website.site_name %></dd></div>
+        <div><dt>Kurzbeschreibung</dt><dd><%= website.site_description %></dd></div>
+        <div><dt>Kontaktadresse</dt><dd><%= website.site_contact_email %></dd></div>
+        <div><dt>Social-/GitHub-Link</dt><dd><%= website.site_github || '–' %></dd></div>
+        <div><dt>Logo / Favicon</dt><dd><%= website.logo_data ? 'Logo hinterlegt' : 'Kein Logo' %> · <%= website.favicon_data ? 'Favicon hinterlegt' : 'Kein Favicon' %></dd></div>
+        <div>
+          <dt>Farben</dt>
+          <dd>
+            <span class="setup-swatches">
+              <% colors.forEach((color) => { %><span class="setup-swatch" title="<%= color.label %>: <%= color.value %>"><i style="background:<%= color.value %>"></i><%= color.value %></span><% }) %>
+            </span>
+          </dd>
+        </div>
+      </dl>
+      <a class="setup-edit-link" href="/setup/website">Website-Angaben ändern</a>
+    </section>
+
+    <section class="setup-summary-block">
+      <h2>Admin-Konto</h2>
+      <dl class="setup-facts">
+        <div><dt>Name</dt><dd><%= adminName %></dd></div>
+        <div><dt>E-Mail (Login)</dt><dd><%= adminEmail %></dd></div>
+      </dl>
+      <p class="field-hint">Das Passwort wurde sicher gespeichert und wird hier nicht angezeigt.</p>
+    </section>
+
+    <section class="setup-summary-block">
+      <h2>Inhalte</h2>
+      <dl class="setup-facts">
+        <div><dt>Hinweisbalken</dt><dd><%= inhalte.announcement_on === '1' ? 'Aktiv: „' + inhalte.announcement + '“' : 'Aus' %></dd></div>
+        <div><dt>Team</dt><dd><%= teamCount %> <%= teamCount === 1 ? 'Mitglied' : 'Mitglieder' %><% if (teamCount) { %>: <%= (inhalte.team || []).map((member) => member.name).join(', ') %><% } %></dd></div>
+        <div><dt>Statusdienste</dt><dd><%= serviceCount %> <%= serviceCount === 1 ? 'Dienst' : 'Dienste' %><% if (serviceCount) { %>: <%= (inhalte.services || []).map((service) => service.name + (service.url ? ' (' + service.url + ')' : '')).join(', ') %><% } %></dd></div>
+      </dl>
+      <a class="setup-edit-link" href="/setup/inhalte">Inhalte ändern</a>
+    </section>
+
+    <section class="setup-summary-block">
+      <h2>Impressum &amp; Datenschutz</h2>
+      <dl class="setup-facts">
+        <div><dt>Anbieter</dt><dd><%= inhalte.legal_company %>, <%= inhalte.legal_street %>, <%= inhalte.legal_city %>, <%= inhalte.legal_country %></dd></div>
+        <div><dt>Kontakt für Rechtstexte</dt><dd><%= inhalte.legal_email %> · zentrale Kontaktstelle: <%= inhalte.legal_contact_email %><% if (inhalte.legal_phone) { %> · Telefon: <%= inhalte.legal_phone %><% } %></dd></div>
+        <div><dt>Hosting-Anbieter</dt><dd><%= inhalte.legal_hosting || 'Nicht angegeben' %></dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="setup-note setup-note--aside">
+    <h2>Hinweis zu Backups</h2>
+    <p>Nach dem Abschluss ist <code>/setup</code> gesperrt. Lege regelmäßig eine Sicherung der Datenbank (<code>data/nitronode.db</code>) und der <code>.env</code> an, bevor du Updates installierst. Der Updater im Adminbereich erstellt vor jedem Update automatisch eine Sicherung im Ordner <code>backups/</code>.</p>
+  </div>
+
+  <div class="setup-actions">
+    <form method="post" action="/setup/abschluss">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-primary" type="submit">Setup abschließen <%- include('../partials/arrow') %></button>
+    </form>
+    <a class="btn btn-secondary" href="/setup/inhalte">Zurück</a>
+  </div>
+</section>
+
+<%- include('partials/bottom', { stepNo: '07' }) %>

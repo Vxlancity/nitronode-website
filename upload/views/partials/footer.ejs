@@ -1,0 +1,55 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-main">
+      <div class="footer-brand-col">
+        <a class="brand-link" href="/" aria-label="<%= site.name %> – zur Startseite">
+          <%- include('logo') %>
+        </a>
+        <p class="footer-about"><%= site.description %></p>
+        <% if (site.github) { %>
+          <a class="footer-github" href="<%= site.github %>" target="_blank" rel="noopener noreferrer">
+            Projekt von <%= site.owner || site.name %>
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 12L12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </a>
+        <% } %>
+      </div>
+
+      <div class="footer-col">
+        <h2>Plattform</h2>
+        <ul>
+          <li><a href="/status">Statusseite</a></li>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#ueber-uns">Über uns</a></li>
+          <li><a href="/kontakt">Kontakt</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2>Unternehmen</h2>
+        <ul>
+          <li><a href="/team">Unser Team</a></li>
+          <li><a href="/partner">Partner</a></li>
+          <li><a href="mailto:<%= site.contactEmail %>"><%= site.contactEmail %></a></li>
+          <% if (currentUser) { %>
+            <li><a href="/konto">Mein Konto</a></li>
+          <% } else { %>
+            <li><a href="/login">Anmelden</a></li>
+          <% } %>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2>Rechtliches</h2>
+        <ul>
+          <li><a href="/impressum">Impressum</a></li>
+          <li><a href="/datenschutz">Datenschutz</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span class="footer-copy">© <%= currentYear %> <%= site.name %>. Alle Rechte vorbehalten. <span class="footer-sep" aria-hidden="true">·</span> <%- include('made-by') %></span>
+      <span><%= site.domain %> · Hosting mit Anspruch</span>
+    </div>
+  </div>
+</footer>

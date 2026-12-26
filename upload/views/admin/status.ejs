@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Status</p>
+    <h1>Statusdienste</h1>
+    <p class="admin-page-lead">Lege fest, welche Dienste auf der öffentlichen Statusseite erscheinen und wie ihr aktueller Zustand ist. Änderungen sind sofort live.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/status" target="_blank" rel="noopener">Statusseite ansehen</a>
+  </div>
+</div>
+
+<datalist id="service-categories">
+  <option value="Kernsysteme"></option>
+  <option value="Plattform"></option>
+  <option value="Service"></option>
+  <option value="Netzwerk"></option>
+</datalist>
+
+<div class="admin-stack">
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Neuer Eintrag</p>
+        <h2>Dienst hinzufügen</h2>
+      </div>
+    </div>
+    <form class="admin-form admin-form--grid" method="post" action="/admin/status/services">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('partials/service-fields', { values: addValues, errors: addErrors, prefix: 'add-service' }) %>
+      <div class="form-actions field--full">
+        <button class="btn btn-primary btn-sm" type="submit">Dienst anlegen <%- include('../partials/arrow') %></button>
+        <p class="form-hint">Der Gesamtstatus auf der Statusseite wird automatisch aus allen Diensten berechnet.</p>
+      </div>
+    </form>
+  </section>
+
+  <% if (!services.length) { %>
+    <div class="admin-panel">
+      <p class="admin-empty">Noch keine Dienste vorhanden. Lege oben den ersten Dienst an.</p>
+    </div>
+  <% } %>
+
+  <% services.forEach((service) => { %>
+    <%
+      const isEditing = editErrors && editErrors.id === service.id;
+      const rowValues = isEditing ? editValues : { name: service.name, category: service.category, description: service.description, status: service.status, note: service.note, url: service.url || '', sort_order: String(service.sort_order) };
+      const rowErrors = isEditing ? editErrors.errors : {};
+      const meta = statusMeta(rowValues.status);
+    %>
+    <section class="admin-panel service-edit-panel<%= isEditing ? ' has-errors' : '' %>" id="dienst-<%= service.id %>">
+      <div class="admin-panel-head">
+        <div>
+          <p class="mono-label">Dienst / <%= service.id %> · zuletzt bearbeitet <%= formatDateTime(service.updated_at) %></p>
+          <h2><%= service.name %></h2>
+        </div>
+        <span class="service-pill service-pill--<%= meta.tone %>"><i></i><%= meta.label %></span>
+      </div>
+      <form class="admin-form admin-form--grid" method="post" action="/admin/status/services/<%= service.id %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include('partials/service-fields', { values: rowValues, errors: rowErrors, prefix: 'service-' + service.id }) %>
+        <div class="form-actions field--full">
+          <button class="btn btn-primary btn-sm" type="submit">Änderungen speichern <%- include('../partials/arrow') %></button>
+        </div>
+      </form>
+      <form class="service-delete-form" method="post" action="/admin/status/services/<%= service.id %>/delete" data-confirm="Dienst „<%= service.name %>“ wirklich löschen? Die öffentliche Statusseite wird sofort aktualisiert.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-danger-quiet btn-xs" type="submit">Dienst löschen</button>
+      </form>
+    </section>
+  <% }) %>
+</div>
+
+<%- include('partials/end') %>

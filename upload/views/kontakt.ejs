@@ -1,0 +1,125 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/page-intro', {
+    no: '04',
+    kicker: 'Kontakt',
+    title: 'Schreib',
+    accent: 'uns.',
+    lead: 'Bei Fragen rund um NitroNode kannst du dich jederzeit an unseren Support wenden. Wir freuen uns auf deine Nachricht.',
+    sideLabel: 'NitroNode · Kontakt'
+  }) %>
+
+  <%- include('partials/flash') %>
+
+  <section class="section contact-section">
+    <div class="container contact-grid">
+      <aside class="contact-info">
+        <div class="contact-block" data-reveal>
+          <p class="mono-label">Support</p>
+          <h2>Fragen rund um NitroNode</h2>
+          <p>Schreib uns über das Formular oder direkt per E-Mail. Wir melden uns bei dir.</p>
+          <a class="contact-email" href="mailto:<%= supportEmail %>"><%= supportEmail %> <%- include('partials/arrow') %></a>
+        </div>
+
+        <div class="contact-block" data-reveal>
+          <p class="mono-label">Zentrale Kontaktstelle</p>
+          <p>Für behördliche Entfernungsanordnungen sowie Anfragen und Beschwerden von Behörden und Nutzern in Bezug auf unsere Hosting-Leistungen.</p>
+          <a class="contact-link" href="mailto:<%= provider.centralContactEmail %>"><%= provider.centralContactEmail %></a>
+          <p class="contact-small">Kommunikation auf Deutsch und Englisch.</p>
+        </div>
+
+        <div class="contact-block" data-reveal>
+          <p class="mono-label">Anbieter</p>
+          <address>
+            <%= provider.name %><br>
+            <%= provider.street %><br>
+            <%= provider.city %><br>
+            <%= provider.country %>
+          </address>
+          <a class="contact-link" href="/impressum">Vollständiges Impressum <%- include('partials/arrow') %></a>
+        </div>
+      </aside>
+
+      <div class="contact-form-panel" data-reveal>
+        <% if (staticExport) { %>
+          <div class="form-panel-head">
+            <p class="mono-label">Kontaktformular</p>
+            <h2>Nachricht senden</h2>
+            <p>In der statischen Vorschau ohne Server.</p>
+          </div>
+
+          <div class="static-notice">
+            <p class="mono-label">Hinweis zur Vorschau</p>
+            <p>Das Kontaktformular ist auf dem Live-Server verfügbar. In dieser statischen Vorschau werden keine Formulardaten übertragen und keine Nachrichten gespeichert.</p>
+          </div>
+
+          <a class="btn btn-primary" href="mailto:<%= supportEmail %>">Direkt per E-Mail schreiben <%- include('partials/arrow') %></a>
+          <p class="form-hint static-notice-hint">Schreib uns an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a> – wir melden uns bei dir.</p>
+        <% } else { %>
+        <div class="form-panel-head">
+          <p class="mono-label">Kontaktformular</p>
+          <h2>Nachricht senden</h2>
+          <p>Mit <span class="req">*</span> markierte Felder sind Pflichtfelder.</p>
+        </div>
+
+        <% if (Object.keys(errors).length) { %>
+          <div class="form-alert" role="alert">
+            <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            Bitte prüfe die markierten Felder und versuche es erneut.
+          </div>
+        <% } %>
+
+        <form class="form" method="post" action="/kontakt">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="hp-field" aria-hidden="true">
+            <label for="contact-website">Website</label>
+            <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="form-row">
+            <div class="field<%= errors.name ? ' has-error' : '' %>">
+              <label for="contact-name">Name <span class="req" aria-hidden="true">*</span></label>
+              <input id="contact-name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="80" autocomplete="name"<%= errors.name ? ' aria-invalid="true" aria-describedby="contact-name-error"' : '' %>>
+              <% if (errors.name) { %><p class="field-error" id="contact-name-error"><%= errors.name %></p><% } %>
+            </div>
+            <div class="field<%= errors.email ? ' has-error' : '' %>">
+              <label for="contact-email">E-Mail-Adresse <span class="req" aria-hidden="true">*</span></label>
+              <input id="contact-email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="email"<%= errors.email ? ' aria-invalid="true" aria-describedby="contact-email-error"' : '' %>>
+              <% if (errors.email) { %><p class="field-error" id="contact-email-error"><%= errors.email %></p><% } %>
+            </div>
+          </div>
+
+          <div class="field<%= errors.subject ? ' has-error' : '' %>">
+            <label for="contact-subject">Betreff <span class="req" aria-hidden="true">*</span></label>
+            <input id="contact-subject" name="subject" type="text" value="<%= values.subject %>" required minlength="3" maxlength="120"<%= errors.subject ? ' aria-invalid="true" aria-describedby="contact-subject-error"' : '' %>>
+            <% if (errors.subject) { %><p class="field-error" id="contact-subject-error"><%= errors.subject %></p><% } %>
+          </div>
+
+          <div class="field<%= errors.message ? ' has-error' : '' %>">
+            <label for="contact-message">Nachricht <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="contact-message" name="message" rows="7" required minlength="10" maxlength="3000"<%= errors.message ? ' aria-invalid="true" aria-describedby="contact-message-error"' : '' %>><%= values.message %></textarea>
+            <% if (errors.message) { %><p class="field-error" id="contact-message-error"><%= errors.message %></p><% } %>
+          </div>
+
+          <div class="field<%= errors.privacy ? ' has-error' : '' %>">
+            <label class="check">
+              <input type="checkbox" name="privacy" value="1" required<%= values.privacy ? ' checked' : '' %><%= errors.privacy ? ' aria-invalid="true" aria-describedby="contact-privacy-error"' : '' %>>
+              <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung meiner Anfrage zu.&nbsp;<span class="req" aria-hidden="true">*</span></span>
+            </label>
+            <% if (errors.privacy) { %><p class="field-error" id="contact-privacy-error"><%= errors.privacy %></p><% } %>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Nachricht senden <%- include('partials/arrow') %></button>
+            <p class="form-hint">Deine Angaben werden ausschließlich zur Bearbeitung deiner Anfrage verwendet.</p>
+          </div>
+        </form>
+        <% } %>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

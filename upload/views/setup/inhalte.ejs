@@ -1,0 +1,215 @@
+<%- include('partials/top', { pageTitle: 'Inhalte | Setup' }) %>
+<%
+  const team = values.team || [];
+  const services = values.services || [];
+  const hasErrors = Object.keys(errors).length > 0;
+%>
+
+<section class="setup-panel">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 06 / 07 · Inhalte</p>
+  <h1>Inhalte <span class="text-blue">pflegen.</span></h1>
+  <p class="setup-lead">Team, Statusdienste, Hinweisbalken und die Angaben für Impressum und Datenschutz. Die Rechtstexte werden direkt aus diesen Feldern befüllt.</p>
+
+  <% if (hasErrors) { %>
+    <div class="form-alert" role="alert"><span class="flash-mark" aria-hidden="true">!</span>Bitte prüfe die markierten Felder.</div>
+  <% } %>
+
+  <form class="setup-form" method="post" action="/setup/inhalte">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <fieldset class="setup-fieldset">
+      <legend>Hinweisbalken</legend>
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" name="announcement_on" value="1"<%= values.announcement_on === '1' ? ' checked' : '' %>>
+          <span>Hinweisbalken auf öffentlichen Seiten anzeigen</span>
+        </label>
+      </div>
+      <div class="field<%= errors.announcement ? ' has-error' : '' %>">
+        <label for="setup-announcement">Hinweistext <span class="field-optional">optional</span></label>
+        <textarea id="setup-announcement" name="announcement" rows="2" maxlength="240"<%= errors.announcement ? ' aria-invalid="true" aria-describedby="setup-announcement-error"' : '' %>><%= values.announcement %></textarea>
+        <% if (errors.announcement) { %><p class="field-error" id="setup-announcement-error"><%= errors.announcement %></p><% } %>
+      </div>
+    </fieldset>
+
+    <fieldset class="setup-fieldset">
+      <legend>Team</legend>
+      <p class="field-hint">Name und Rolle sind Pflicht, die Aufgabe und ein Avatar sind optional. Ohne Avatar wird eine grafische Kachel mit Initialen angezeigt.</p>
+      <% if (errors.team) { %><p class="field-error" role="alert"><%= errors.team %></p><% } %>
+      <div class="setup-rows" data-rows="team">
+        <% team.forEach((member, index) => {
+             const avatarSrc = member.avatar && member.avatar !== 'keep'
+               ? member.avatar
+               : (member.id ? '/media/team/' + member.id : '');
+        %>
+          <div class="setup-row" data-row>
+            <input type="hidden" name="team_id" value="<%= member.id || '' %>">
+            <input type="hidden" name="team_avatar" value="<%= member.avatar && member.avatar !== 'keep' ? member.avatar : '' %>">
+            <div class="setup-row-fields">
+              <div class="field<%= errors['team_' + index + '_name'] ? ' has-error' : '' %>">
+                <label for="team-name-<%= index %>">Name</label>
+                <input id="team-name-<%= index %>" name="team_name" type="text" value="<%= member.name %>" maxlength="60">
+                <% if (errors['team_' + index + '_name']) { %><p class="field-error"><%= errors['team_' + index + '_name'] %></p><% } %>
+              </div>
+              <div class="field<%= errors['team_' + index + '_role'] ? ' has-error' : '' %>">
+                <label for="team-role-<%= index %>">Rolle</label>
+                <input id="team-role-<%= index %>" name="team_role" type="text" value="<%= member.role %>" maxlength="60">
+                <% if (errors['team_' + index + '_role']) { %><p class="field-error"><%= errors['team_' + index + '_role'] %></p><% } %>
+              </div>
+              <div class="field<%= errors['team_' + index + '_area'] ? ' has-error' : '' %>">
+                <label for="team-area-<%= index %>">Aufgabe <span class="field-optional">optional</span></label>
+                <input id="team-area-<%= index %>" name="team_area" type="text" value="<%= member.area || '' %>" maxlength="80">
+                <% if (errors['team_' + index + '_area']) { %><p class="field-error"><%= errors['team_' + index + '_area'] %></p><% } %>
+              </div>
+              <div class="field field--upload" data-upload-block>
+                <span class="field-label">Avatar <span class="field-optional">optional</span></span>
+                <div class="setup-avatar-preview" data-preview="team_avatar">
+                  <% if (avatarSrc) { %><img src="<%= avatarSrc %>" alt="Avatar"><% } else { %><span class="mono-label"><%= getInitials(member.name || '?') %></span><% } %>
+                </div>
+                <label class="btn btn-secondary btn-xs" for="team-avatar-<%= index %>">Bild wählen</label>
+                <input class="visually-hidden" id="team-avatar-<%= index %>" type="file" accept="image/png,image/jpeg,image/webp" data-upload-target="team_avatar" data-max-bytes="204800" data-upload-label="Avatar">
+                <p class="field-error" data-upload-error="team_avatar" role="alert"><%= errors['team_' + index + '_avatar'] || '' %></p>
+              </div>
+            </div>
+            <button class="btn btn-danger-quiet btn-xs setup-row-remove" type="button" data-remove-row>Entfernen</button>
+          </div>
+        <% }) %>
+      </div>
+      <button class="btn btn-secondary btn-sm" type="button" data-add-row="team">Teammitglied hinzufügen</button>
+      <template id="team-row-template">
+        <div class="setup-row" data-row>
+          <input type="hidden" name="team_id" value="">
+          <input type="hidden" name="team_avatar" value="">
+          <div class="setup-row-fields">
+            <div class="field">
+              <label for="team-name-__INDEX__">Name</label>
+              <input id="team-name-__INDEX__" name="team_name" type="text" value="" maxlength="60">
+            </div>
+            <div class="field">
+              <label for="team-role-__INDEX__">Rolle</label>
+              <input id="team-role-__INDEX__" name="team_role" type="text" value="" maxlength="60">
+            </div>
+            <div class="field">
+              <label for="team-area-__INDEX__">Aufgabe <span class="field-optional">optional</span></label>
+              <input id="team-area-__INDEX__" name="team_area" type="text" value="" maxlength="80">
+            </div>
+            <div class="field field--upload" data-upload-block>
+              <span class="field-label">Avatar <span class="field-optional">optional</span></span>
+              <div class="setup-avatar-preview" data-preview="team_avatar"><span class="mono-label">Neu</span></div>
+              <label class="btn btn-secondary btn-xs" for="team-avatar-__INDEX__">Bild wählen</label>
+              <input class="visually-hidden" id="team-avatar-__INDEX__" type="file" accept="image/png,image/jpeg,image/webp" data-upload-target="team_avatar" data-max-bytes="204800" data-upload-label="Avatar">
+              <p class="field-error" data-upload-error="team_avatar" role="alert"></p>
+            </div>
+          </div>
+          <button class="btn btn-danger-quiet btn-xs setup-row-remove" type="button" data-remove-row>Entfernen</button>
+        </div>
+      </template>
+    </fieldset>
+
+    <fieldset class="setup-fieldset">
+      <legend>Statusdienste</legend>
+      <p class="field-hint">Diese Dienste erscheinen auf der Statusseite. Die Reihenfolge bestimmt die Sortierung (kleinere Zahl = weiter oben).</p>
+      <% if (errors.services) { %><p class="field-error" role="alert"><%= errors.services %></p><% } %>
+      <div class="setup-rows" data-rows="services">
+        <% services.forEach((service, index) => { %>
+          <div class="setup-row setup-row--service" data-row>
+            <input type="hidden" name="service_id" value="<%= service.id || '' %>">
+            <div class="setup-row-fields">
+              <div class="field<%= errors['service_' + index + '_name'] ? ' has-error' : '' %>">
+                <label for="service-name-<%= index %>">Name</label>
+                <input id="service-name-<%= index %>" name="service_name" type="text" value="<%= service.name %>" maxlength="80">
+                <% if (errors['service_' + index + '_name']) { %><p class="field-error"><%= errors['service_' + index + '_name'] %></p><% } %>
+              </div>
+              <div class="field<%= errors['service_' + index + '_url'] ? ' has-error' : '' %>">
+                <label for="service-url-<%= index %>">URL <span class="field-optional">optional</span></label>
+                <input id="service-url-<%= index %>" name="service_url" type="url" value="<%= service.url || '' %>" maxlength="300" placeholder="https://…">
+                <% if (errors['service_' + index + '_url']) { %><p class="field-error"><%= errors['service_' + index + '_url'] %></p><% } %>
+              </div>
+              <div class="field field--narrow<%= errors['service_' + index + '_sort'] ? ' has-error' : '' %>">
+                <label for="service-sort-<%= index %>">Reihenfolge</label>
+                <input id="service-sort-<%= index %>" name="service_sort" type="number" min="0" max="9999" step="1" value="<%= service.sort_order %>">
+                <% if (errors['service_' + index + '_sort']) { %><p class="field-error"><%= errors['service_' + index + '_sort'] %></p><% } %>
+              </div>
+            </div>
+            <button class="btn btn-danger-quiet btn-xs setup-row-remove" type="button" data-remove-row>Entfernen</button>
+          </div>
+        <% }) %>
+      </div>
+      <button class="btn btn-secondary btn-sm" type="button" data-add-row="services">Dienst hinzufügen</button>
+      <template id="services-row-template">
+        <div class="setup-row setup-row--service" data-row>
+          <input type="hidden" name="service_id" value="">
+          <div class="setup-row-fields">
+            <div class="field">
+              <label for="service-name-__INDEX__">Name</label>
+              <input id="service-name-__INDEX__" name="service_name" type="text" value="" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="service-url-__INDEX__">URL <span class="field-optional">optional</span></label>
+              <input id="service-url-__INDEX__" name="service_url" type="url" value="" maxlength="300" placeholder="https://…">
+            </div>
+            <div class="field field--narrow">
+              <label for="service-sort-__INDEX__">Reihenfolge</label>
+              <input id="service-sort-__INDEX__" name="service_sort" type="number" min="0" max="9999" step="1" value="">
+            </div>
+          </div>
+          <button class="btn btn-danger-quiet btn-xs setup-row-remove" type="button" data-remove-row>Entfernen</button>
+        </div>
+      </template>
+    </fieldset>
+
+    <fieldset class="setup-fieldset">
+      <legend>Impressum &amp; Datenschutz</legend>
+      <p class="field-hint">Diese Angaben werden direkt in die Rechtstexte eingesetzt (Anbieter, Anschrift, Kontakt und Hosting-Anbieter).</p>
+      <div class="setup-grid-2">
+        <div class="field<%= errors.legal_company ? ' has-error' : '' %>">
+          <label for="legal-company">Firma / Anbietername <span class="req" aria-hidden="true">*</span></label>
+          <input id="legal-company" name="legal_company" type="text" value="<%= values.legal_company %>" maxlength="100" required>
+          <% if (errors.legal_company) { %><p class="field-error"><%= errors.legal_company %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_street ? ' has-error' : '' %>">
+          <label for="legal-street">Straße und Hausnummer <span class="req" aria-hidden="true">*</span></label>
+          <input id="legal-street" name="legal_street" type="text" value="<%= values.legal_street %>" maxlength="120" required>
+          <% if (errors.legal_street) { %><p class="field-error"><%= errors.legal_street %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_city ? ' has-error' : '' %>">
+          <label for="legal-city">PLZ und Ort <span class="req" aria-hidden="true">*</span></label>
+          <input id="legal-city" name="legal_city" type="text" value="<%= values.legal_city %>" maxlength="80" required>
+          <% if (errors.legal_city) { %><p class="field-error"><%= errors.legal_city %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_country ? ' has-error' : '' %>">
+          <label for="legal-country">Land <span class="req" aria-hidden="true">*</span></label>
+          <input id="legal-country" name="legal_country" type="text" value="<%= values.legal_country %>" maxlength="60" required>
+          <% if (errors.legal_country) { %><p class="field-error"><%= errors.legal_country %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_phone ? ' has-error' : '' %>">
+          <label for="legal-phone">Telefon <span class="field-optional">optional</span></label>
+          <input id="legal-phone" name="legal_phone" type="tel" value="<%= values.legal_phone %>" maxlength="40">
+          <% if (errors.legal_phone) { %><p class="field-error"><%= errors.legal_phone %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_email ? ' has-error' : '' %>">
+          <label for="legal-email">E-Mail für Rechtstexte <span class="req" aria-hidden="true">*</span></label>
+          <input id="legal-email" name="legal_email" type="email" value="<%= values.legal_email %>" maxlength="254" required>
+          <% if (errors.legal_email) { %><p class="field-error"><%= errors.legal_email %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_contact_email ? ' has-error' : '' %>">
+          <label for="legal-contact-email">Zentrale Kontaktstelle <span class="req" aria-hidden="true">*</span></label>
+          <input id="legal-contact-email" name="legal_contact_email" type="email" value="<%= values.legal_contact_email %>" maxlength="254" required>
+          <% if (errors.legal_contact_email) { %><p class="field-error"><%= errors.legal_contact_email %></p><% } %>
+        </div>
+        <div class="field<%= errors.legal_hosting ? ' has-error' : '' %>">
+          <label for="legal-hosting">Hosting-Anbieter <span class="field-optional">optional</span></label>
+          <input id="legal-hosting" name="legal_hosting" type="text" value="<%= values.legal_hosting %>" maxlength="120" placeholder="z. B. Hetzner Online GmbH">
+          <% if (errors.legal_hosting) { %><p class="field-error"><%= errors.legal_hosting %></p><% } %>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="setup-actions">
+      <button class="btn btn-primary" type="submit">Weiter zur Zusammenfassung <%- include('../partials/arrow') %></button>
+      <a class="btn btn-secondary" href="/setup/website">Zurück</a>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/bottom', { stepNo: '06' }) %>

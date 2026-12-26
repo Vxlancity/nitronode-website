@@ -1,0 +1,105 @@
+<%- include('partials/head') %>
+
+<div class="auth-shell">
+  <header class="auth-top">
+    <div class="container auth-top-inner">
+      <a class="brand-link" href="/" aria-label="NitroNode – zur Startseite"><%- include('partials/logo') %></a>
+      <a class="auth-back" href="/">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M16.5 10h-12M9 5.5L4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+        Zur Startseite
+      </a>
+    </div>
+  </header>
+
+  <main id="inhalt" class="auth-main">
+    <div class="container">
+      <div class="auth-frame">
+        <aside class="auth-aside">
+          <div class="auth-aside-inner">
+            <p class="kicker"><span class="kicker-mark"></span>NitroNode Konto</p>
+            <h1>Willkommen<br>zurück.</h1>
+            <p class="auth-aside-lead">Melde dich an, um dein Konto zu verwalten. Als Teil des Teams erreichst du hier auch den Adminbereich.</p>
+            <ul class="auth-points" role="list">
+              <li>
+                <span class="auth-point-no">01</span>
+                <div><strong>Dein Konto</strong><span>Profil ansehen, Passwort ändern und aktive Sitzungen im Blick behalten.</span></div>
+              </li>
+              <li>
+                <span class="auth-point-no">02</span>
+                <div><strong>Status &amp; Betrieb</strong><span>Als Moderator oder Administrator pflegst du Dienste, Meldungen und Anfragen.</span></div>
+              </li>
+              <li>
+                <span class="auth-point-no">03</span>
+                <div><strong>Sicher angemeldet</strong><span>Geschützte Sitzungen, gehashte Passwörter und klare Rechte.</span></div>
+              </li>
+            </ul>
+            <svg class="auth-aside-art" viewBox="0 0 420 170" aria-hidden="true" fill="none">
+              <g stroke="currentColor" stroke-width="1.4">
+                <path d="M10 130H96V84H190V42H286V130H410"/>
+                <path d="M96 130V150H330V130"/>
+                <path d="M190 84V24H286"/>
+              </g>
+              <rect x="88" y="76" width="16" height="16" fill="#060914"/>
+              <rect x="182" y="34" width="16" height="16" fill="#060914"/>
+              <rect x="278" y="122" width="16" height="16" fill="#060914"/>
+              <circle cx="286" cy="42" r="7" fill="#35e0dc" stroke="#060914" stroke-width="1.4"/>
+              <text x="10" y="166" font-family="JetBrains Mono, monospace" font-size="9" letter-spacing="1.5" fill="currentColor">NN / ACCESS NODE</text>
+            </svg>
+          </div>
+        </aside>
+
+        <section class="auth-panel">
+          <div class="auth-panel-inner">
+            <p class="mono-label">Anmeldung</p>
+            <h2>Bei NitroNode anmelden</h2>
+            <p class="auth-panel-lead">
+              Noch kein Konto?
+              <% if (registrationOpen) { %>
+                <a href="/register">Jetzt Konto erstellen</a>
+              <% } else { %>
+                Die Registrierung ist derzeit geschlossen.
+              <% } %>
+            </p>
+
+            <% if (formError) { %>
+              <div class="form-alert" role="alert">
+                <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                <%= formError %>
+              </div>
+            <% } %>
+
+            <form class="form" method="post" action="/login">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="next" value="<%= next %>">
+
+              <div class="field<%= errors.email ? ' has-error' : '' %>">
+                <label for="login-email">E-Mail-Adresse</label>
+                <input id="login-email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="email" autofocus<%= errors.email ? ' aria-invalid="true" aria-describedby="login-email-error"' : '' %>>
+                <% if (errors.email) { %><p class="field-error" id="login-email-error"><%= errors.email %></p><% } %>
+              </div>
+
+              <div class="field<%= errors.password ? ' has-error' : '' %>">
+                <label for="login-password">Passwort</label>
+                <input id="login-password" name="password" type="password" required maxlength="256" autocomplete="current-password"<%= errors.password ? ' aria-invalid="true" aria-describedby="login-password-error"' : '' %>>
+                <% if (errors.password) { %><p class="field-error" id="login-password-error"><%= errors.password %></p><% } %>
+              </div>
+
+              <button class="btn btn-primary btn-block" type="submit">Anmelden <%- include('partials/arrow') %></button>
+            </form>
+
+            <p class="auth-help">Probleme beim Anmelden? Schreib an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="auth-footer">
+    <div class="container auth-footer-inner">
+      <span>© <%= currentYear %> NitroNode</span>
+      <%- include('partials/made-by') %>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

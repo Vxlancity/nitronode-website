@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="<%= siteSettings.color_bg || '#060914' %>">
+  <title><%= pageTitle %></title>
+  <meta name="description" content="<%= typeof metaDescription !== 'undefined' && metaDescription ? metaDescription : site.description %>">
+  <meta property="og:title" content="<%= pageTitle %>">
+  <meta property="og:description" content="<%= typeof metaDescription !== 'undefined' && metaDescription ? metaDescription : site.description %>">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="<%= site.name %>">
+  <link rel="icon" href="<%= siteSettings.favicon_data ? '/branding/favicon' : '/favicon.svg' %>" type="<%= siteSettings.favicon_data ? 'image/png' : 'image/svg+xml' %>">
+  <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/branding/theme.css">
+  <link rel="stylesheet" href="/css/site-sections.css">
+  <link rel="stylesheet" href="/css/site-pages.css">
+  <link rel="stylesheet" href="/css/site-extra.css">
+  <% if (bodyClass === 'admin-page') { %><link rel="stylesheet" href="/css/admin.css"><% } %>
+  <% if (bodyClass === 'setup-page' || (typeof extraScript !== 'undefined' && extraScript === '/js/setup.js')) { %><link rel="stylesheet" href="/css/setup.css"><% } %>
+  <script src="/js/site.js" defer></script>
+  <% if (typeof extraScript !== 'undefined' && extraScript) { %><script src="<%= extraScript %>" defer></script><% } %>
+</head>
+<body class="<%= bodyClass %>">
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
