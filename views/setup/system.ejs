@@ -1,0 +1,37 @@
+<%- include('partials/top', { pageTitle: 'Systemprüfung | Setup' }) %>
+
+<section class="setup-panel">
+  <p class="kicker"><span class="kicker-mark"></span>Schritt 02 / 07 · Systemprüfung</p>
+  <h1>System <span class="text-blue">prüfen.</span></h1>
+  <p class="setup-lead">Wir prüfen, ob die Umgebung für den Betrieb bereit ist. Interne Details wie Pfade oder Geheimnisse werden hier nicht angezeigt.</p>
+
+  <% if (typeof formError !== 'undefined' && formError) { %>
+    <div class="form-alert" role="alert"><span class="flash-mark" aria-hidden="true">!</span><%= formError %></div>
+  <% } %>
+
+  <ul class="setup-checks">
+    <% checks.forEach((check) => { %>
+      <li class="setup-check setup-check--<%= check.status %>">
+        <span class="setup-check-state">
+          <% if (check.status === 'ok') { %>OK<% } else if (check.status === 'warn') { %>Hinweis<% } else { %>Fehler<% } %>
+        </span>
+        <div class="setup-check-body">
+          <strong><%= check.label %></strong>
+          <p><%= check.detail %></p>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+
+  <p class="setup-hint">„Hinweis“ bedeutet: Das Setup kann weitergehen, für den Livebetrieb solltest du die Empfehlung aber umsetzen. „Fehler“ muss vor dem Weitergehen behoben werden.</p>
+
+  <div class="setup-actions">
+    <form method="post" action="/setup/system">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-primary" type="submit"<%= hasErrors ? ' disabled' : '' %>>Weiter zur Datenbank <%- include('../partials/arrow') %></button>
+    </form>
+    <a class="btn btn-secondary" href="/setup">Zurück</a>
+  </div>
+</section>
+
+<%- include('partials/bottom', { stepNo: '02' }) %>

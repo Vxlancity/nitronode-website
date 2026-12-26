@@ -31,14 +31,14 @@ Neuen Server mit dem Nest und dem Egg **NitroNode** erstellen. Im Reiter **Start
 | --- | --- | --- | --- |
 | `PORT` | ja | `3000` | Port im Container. **Muss dem zugewiesenen Allokations-Port entsprechen.** |
 | `SESSION_SECRET` | ja | – | Zufälliger Schlüssel, mindestens 32 Zeichen, z. B. `openssl rand -hex 48` |
-| `ADMIN_EMAIL` | ja | `admin@nitronode.de` | E-Mail des Admin-Kontos |
-| `ADMIN_PASSWORD` | ja | – | Admin-Passwort, mindestens 10 Zeichen (wird für `npm run seed` verwendet) |
+| `ADMIN_EMAIL` | nein | `admin@nitronode.de` | Nur Altweg (`SEED_ADMIN=1`) und Admin-Reset per Skript; das Admin-Konto wird nach dem Start im Browser-Setup unter `/setup` angelegt |
+| `ADMIN_PASSWORD` | nein | – | Nur Altweg (`SEED_ADMIN=1`) und `RESET_ADMIN_PASSWORD=1 npm run seed`, mindestens 10 Zeichen |
 | `DATABASE_PATH` | ja | `data/nitronode.db` | SQLite-Datei relativ zum Server-Volume |
 | `RUN_STATIC_EXPORT` | nein | `0` | `1` = bei der Installation zusätzlich `npm run export` nach `dist/` |
 | `HOST` | intern | `0.0.0.0` | Bind-Adresse, für Pterodactyl erforderlich |
 | `NODE_ENV` | intern | `production` | Im Produktionsmodus bricht die App bei unsicheren Werten ab |
 
-> **Wichtig:** Im Modus `production` startet NitroNode nur mit einem `SESSION_SECRET` ab 32 Zeichen und einem Admin-Passwort ab 10 Zeichen. Das bekannte Entwicklungs-Passwort wird abgelehnt.
+> **Wichtig:** Im Modus `production` startet NitroNode nur mit einem `SESSION_SECRET` ab 32 Zeichen. Ein gesetztes `ADMIN_PASSWORD` muss mindestens 10 Zeichen haben und darf nicht das bekannte Entwicklungs-Passwort sein. Das Admin-Konto entsteht im Browser-Setup unter `/setup`.
 
 ## 3. Port zuweisen
 
@@ -54,20 +54,23 @@ Das Installationsskript erledigt:
 1. `apk add nodejs npm tar curl` (Alpine, Node.js 22)
 2. Datenordner anlegen
 3. `npm ci --omit=dev`
-4. `npm run seed` (legt Datenbank, Einstellungen und das Admin-Konto an)
+4. `npm run seed` (legt Datenbank, Demo-Einstellungen, Demo-Team und Statusdienste an – noch **kein** Admin-Konto)
 5. Optional `npm run export` (`RUN_STATIC_EXPORT=1`)
 
 Danach startet der Server mit dem Startbefehl **`node server.js`**. Im Konsole-Log erscheint:
 
 ```
 NitroNode läuft auf http://0.0.0.0:3000 (production).
+Nächster Schritt: Setup im Browser öffnen unter /setup
 ```
+
+**Nach der Installation:** Die Server-Adresse bzw. Domain im Browser mit `/setup` öffnen (z. B. `https://domain.tld/setup`), die Schritte durchgehen und dabei das Admin-Konto anlegen. Danach unter `/login` einloggen. Solange das Setup nicht abgeschlossen ist, zeigen die öffentlichen Seiten die Demo-Vorschau; `/` leitet auf `/setup` um. Im Adminbereich unter **Einstellungen** und **Statusdienste** lassen sich später alle Inhalte ersetzen.
 
 Auf Wunsch kannst du als Startbefehl auch `bash deploy/pterodactyl/start.sh` verwenden; das Skript setzt Standardwerte (u. a. `PORT` aus `SERVER_PORT`) und startet die App genauso.
 
-### Admin-Passwort später zurücksetzen
+### Admin-Passwort später zurücksetzen (Altweg)
 
-Admin-E-Mail und neues Passwort in den Variablen setzen, dann in der Konsole `RESET_ADMIN_PASSWORD=1 npm run seed` ausführen – oder die Server-Installation mit gesetztem `RESET_ADMIN_PASSWORD=1` erneut anstoßen. Ohne das Flag lässt `npm run seed` ein bestehendes Passwort unverändert.
+Admin-E-Mail und neues Passwort in den Variablen setzen, dann in der Konsole `SEED_ADMIN=1 RESET_ADMIN_PASSWORD=1 npm run seed` ausführen – oder die Server-Installation mit diesen Variablen erneut anstoßen. Ohne `SEED_ADMIN=1` legt `npm run seed` nur Demo-Daten an und lässt Konten unverändert. Regulär werden Zugangsdaten und Einstellungen im Browser-Setup bzw. unter `/admin/einstellungen` gepflegt.
 
 ## 5. Backups
 

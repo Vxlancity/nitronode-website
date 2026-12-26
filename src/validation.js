@@ -127,6 +127,7 @@ function validateService(body) {
     description: text(body, 'description'),
     status: text(body, 'status'),
     note: text(body, 'note'),
+    url: text(body, 'url'),
     sort_order: text(body, 'sort_order') === '' ? '0' : text(body, 'sort_order'),
   };
   const errors = {};
@@ -137,6 +138,16 @@ function validateService(body) {
   if (categoryError) errors.category = categoryError;
   if (values.description.length > 400) errors.description = 'Beschreibung darf höchstens 400 Zeichen lang sein.';
   if (values.note.length > 200) errors.note = 'Hinweis darf höchstens 200 Zeichen lang sein.';
+  if (values.url) {
+    let valid = false;
+    try {
+      const parsed = new URL(values.url);
+      valid = values.url.length <= 300 && (parsed.protocol === 'http:' || parsed.protocol === 'https:');
+    } catch {
+      valid = false;
+    }
+    if (!valid) errors.url = 'Bitte einen vollständigen Link mit http:// oder https:// angeben (höchstens 300 Zeichen).';
+  }
   if (!SERVICE_STATUSES[values.status]) errors.status = 'Bitte wähle einen gültigen Status.';
   if (!/^\d{1,4}$/.test(values.sort_order)) errors.sort_order = 'Reihenfolge muss eine Zahl zwischen 0 und 9999 sein.';
 
@@ -184,6 +195,8 @@ function isValidRole(role) {
 module.exports = {
   isEmail,
   normalizeEmail,
+  validateName,
+  validatePassword,
   validateLogin,
   validateRegistration,
   validatePasswordChange,

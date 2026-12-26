@@ -21,6 +21,8 @@ const publicRoutes = require('./routes/public');
 const authRoutes = require('./routes/auth');
 const accountRoutes = require('./routes/account');
 const adminRoutes = require('./routes/admin');
+const setupRoutes = require('./routes/setup');
+const siteSettings = require('./site-settings');
 
 function createApp({ db, config }) {
   const app = express();
@@ -79,7 +81,15 @@ function createApp({ db, config }) {
     next();
   });
 
-  app.use(express.urlencoded({ extended: false, limit: '24kb' }));
+  // Standard-Limit 24 KB; nur Setup und Einstellungen dürfen Bilder als Base64 tragen.
+  const smallBody = express.urlencoded({ extended: false, limit: '24kb' });
+  const uploadBody = express.urlencoded({ extended: false, limit: '4mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/admin/einstellungen' || req.path === '/setup' || req.path.startsWith('/setup/')) {
+      return uploadBody(req, res, next);
+    }
+    return smallBody(req, res, next);
+  });
 
   const sessionStore = new SQLiteSessionStore(db);
   app.locals.sessionStore = sessionStore;
@@ -109,18 +119,22 @@ function createApp({ db, config }) {
 
   app.use((req, res, next) => {
     const settings = data.readSettings(db);
-    res.locals.site = content.site;
-    res.locals.provider = content.provider;
+    res.locals.site = siteSettings.buildSite(settings);
+    res.locals.provider = siteSettings.buildProvider(settings);
     res.locals.ROLES = content.ROLES;
     res.locals.SERVICE_STATUSES = content.SERVICE_STATUSES;
     res.locals.INCIDENT_SEVERITIES = content.INCIDENT_SEVERITIES;
     res.locals.INCIDENT_STATUSES = content.INCIDENT_STATUSES;
     res.locals.AUDIT_ACTIONS = content.AUDIT_ACTIONS;
     res.locals.siteSettings = settings;
+    res.locals.setupComplete = settings.setup_complete === '1';
+    res.locals.isDemo = settings.setup_complete !== '1' && !config.staticExport;
+    res.locals.extraScript = '';
     res.locals.registrationOpen = settings.registration_open === '1';
     res.locals.staticExport = Boolean(config.staticExport);
     res.locals.currentYear = new Date().getFullYear();
-    res.locals.metaDescription = content.site.description;
+    res.locals.metaDescription = res.locals.site.description;
+    res.locals.setupStep = '';
     res.locals.activeNav = '';
     res.locals.adminSection = '';
     res.locals.adminNewMessages = 0;
@@ -138,8 +152,25 @@ function createApp({ db, config }) {
 
   app.use(verifyCsrf);
 
+  // Setup-Schranke: Solange nicht eingerichtet, führt / ins Setup, Demo-Seiten bleiben sichtbar.
+  if (!config.staticExport) {
+    app.use((req, res, next) => {
+      if (res.locals.setupComplete) return next();
+      const urlPath = req.path;
+      if (urlPath === '/setup' || urlPath.startsWith('/setup/')) return next();
+      if (urlPath.startsWith('/branding/') || urlPath.startsWith('/media/')) return next();
+      if (urlPath === '/' && (req.method === 'GET' || req.method === 'HEAD')) {
+        return res.redirect('/setup');
+      }
+      if (/^\/(login|register|konto|logout|admin)(\/|$)/.test(urlPath)) {
+        return res.redirect('/setup');
+      }
+      return next();
+    });
+  }
+
   // Interne Bereiche: kein Caching, keine Indexierung.
-  app.use(['/admin', '/konto', '/login', '/register'], (req, res, next) => {
+  app.use(['/admin', '/konto', '/login', '/register', '/setup'], (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     res.set('X-Robots-Tag', 'noindex, nofollow');
     next();
@@ -192,8 +223,15 @@ function createApp({ db, config }) {
       title: 'Zu viele Versuche',
       message: 'Zu viele Passwortänderungen in kurzer Zeit. Bitte warte einen Moment.',
     }),
+    setup: makeLimiter({
+      windowMs: 15 * 60 * 1000,
+      limit: 60,
+      title: 'Zu viele Setup-Anfragen',
+      message: 'Bitte warte einen Moment und versuche es dann erneut.',
+    }),
   };
 
+  app.use('/setup', setupRoutes({ db, config, limiters }));
   app.use(publicRoutes({ db, config, limiters }));
   app.use(authRoutes({ db, config, limiters }));
   app.use(accountRoutes({ db, config, limiters }));
@@ -218,7 +256,11 @@ function createApp({ db, config }) {
     if (status === 500) console.error('[nitronode] Anfrage fehlgeschlagen:', error);
     if (res.headersSent) return next(error);
 
-    res.locals.site = res.locals.site || content.site;
+    res.locals.site = res.locals.site || siteSettings.buildSite(data.readSettings(db));
+    res.locals.provider = res.locals.provider || siteSettings.buildProvider(data.readSettings(db));
+    res.locals.isDemo = res.locals.isDemo || false;
+    res.locals.setupComplete = res.locals.setupComplete || false;
+    res.locals.extraScript = res.locals.extraScript || '';
     res.locals.currentUser = res.locals.currentUser || null;
     res.locals.currentPath = res.locals.currentPath || req.path;
     res.locals.siteSettings = res.locals.siteSettings || data.readSettings(db);

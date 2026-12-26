@@ -16,9 +16,22 @@
   <section class="section team-section">
     <div class="container">
       <div class="team-grid">
+        <% if (!team.length) { %>
+          <div class="empty-panel" data-reveal>
+            <span class="status-marker status-marker--muted"></span>
+            <div>
+              <strong>Noch keine Teammitglieder eingetragen.</strong>
+              <p>Sobald das Team im Adminbereich gepflegt ist, erscheint es hier.</p>
+            </div>
+          </div>
+        <% } %>
         <% team.forEach((member) => { %>
           <article class="team-card" data-reveal>
-            <%- include('partials/team-art', { pattern: member.pattern, initials: member.initials, no: member.no }) %>
+            <% if (member.avatar) { %>
+              <div class="team-avatar"><img src="/media/team/<%= member.id %>" alt="<%= member.name %>" loading="lazy"></div>
+            <% } else { %>
+              <%- include('partials/team-art', { pattern: member.pattern, initials: member.initials, no: member.no }) %>
+            <% } %>
             <div class="team-card-body">
               <div class="team-card-top">
                 <span class="mono-label">Team / <%= member.no %></span>
@@ -27,7 +40,7 @@
               <h2><%= member.name %></h2>
               <p class="team-role"><%= member.role %></p>
               <div class="team-divider"></div>
-              <p class="team-area"><span class="mono-label">Aufgabe</span><%= member.area %></p>
+              <% if (member.area) { %><p class="team-area"><span class="mono-label">Aufgabe</span><%= member.area %></p><% } %>
             </div>
           </article>
         <% }) %>

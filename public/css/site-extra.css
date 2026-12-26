@@ -1021,3 +1021,71 @@ html.has-reveal [data-reveal].reveal-in.reveal-delay-5 {
     display: none;
   }
 }
+
+/* Demo-Hinweisbalken, solange das Setup nicht abgeschlossen ist */
+.demo-bar {
+  background: var(--panel-deep);
+  border-bottom: 1px solid var(--warn);
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.demo-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+}
+
+.demo-bar-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--warn);
+  color: #1a1204;
+  padding: 2px 6px;
+}
+
+.demo-bar-link {
+  color: var(--cyan);
+  font-weight: 600;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.team-avatar {
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  background: var(--panel-deep);
+  border-bottom: 1px solid var(--line-soft);
+  overflow: hidden;
+}
+
+.team-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.service-link-row {
+  margin: 8px 0 0 !important;
+}
+
+.service-link {
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

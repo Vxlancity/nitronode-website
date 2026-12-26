@@ -1,12 +1,34 @@
 'use strict';
 
-const { site } = require('./content');
+const { site, provider } = require('./content');
 const { nowIso } = require('./helpers');
 
 const DEFAULT_SETTINGS = {
   registration_open: '1',
   support_email: site.supportEmail,
   announcement: '',
+  announcement_on: '0',
+  setup_complete: '0',
+  site_name: site.name,
+  site_description: site.description,
+  site_contact_email: site.supportEmail,
+  site_github: site.github,
+  color_bg: '#060914',
+  color_panel: '#0c1425',
+  color_blue: '#438cff',
+  color_cyan: '#35e0dc',
+  color_white: '#f5f8ff',
+  color_muted: '#91a0b8',
+  logo_data: '',
+  favicon_data: '',
+  legal_company: provider.name,
+  legal_street: provider.street,
+  legal_city: provider.city,
+  legal_country: provider.country,
+  legal_phone: provider.phoneDisplay,
+  legal_email: provider.email,
+  legal_contact_email: provider.centralContactEmail,
+  legal_hosting: '',
 };
 
 function readSettings(db) {
@@ -30,6 +52,10 @@ function setSetting(db, key, value) {
 
 function listServices(db) {
   return db.prepare('SELECT * FROM services ORDER BY sort_order ASC, id ASC').all();
+}
+
+function listTeam(db) {
+  return db.prepare('SELECT * FROM team_members ORDER BY sort_order ASC, id ASC').all();
 }
 
 function getService(db, id) {
@@ -105,6 +131,7 @@ module.exports = {
   getSetting,
   setSetting,
   listServices,
+  listTeam,
   getService,
   listAllIncidents,
   getIncident,

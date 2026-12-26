@@ -1,4 +1,13 @@
-<% if (siteSettings.announcement) { %>
+<% if (typeof isDemo !== 'undefined' && isDemo) { %>
+  <div class="demo-bar" role="status">
+    <div class="container demo-bar-inner">
+      <span class="demo-bar-tag">Demo</span>
+      <span>Demo-Vorschau – noch nicht eingerichtet. Die Inhalte sind Beispieldaten.</span>
+      <a class="demo-bar-link" href="/setup">Setup starten &rarr;</a>
+    </div>
+  </div>
+<% } %>
+<% if (siteSettings.announcement && siteSettings.announcement_on === '1') { %>
   <div class="announcement" role="status">
     <div class="container announcement-inner">
       <span class="announcement-mark" aria-hidden="true"></span>
@@ -8,7 +17,7 @@
 <% } %>
 <header class="site-header">
   <div class="container nav-wrap">
-    <a class="brand-link" href="/" aria-label="NitroNode – zur Startseite">
+    <a class="brand-link" href="/" aria-label="<%= site.name %> – zur Startseite">
       <%- include('logo') %>
     </a>
 

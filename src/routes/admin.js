@@ -20,6 +20,7 @@ const {
   validateSettings,
   isValidRole,
 } = require('../validation');
+const siteSettings = require('../site-settings');
 
 function parseId(value) {
   if (!/^\d{1,10}$/.test(String(value))) return null;
@@ -323,6 +324,7 @@ module.exports = function adminRoutes({ db, config }) {
         description: '',
         status: 'operational',
         note: '',
+        url: '',
         sort_order: String(maxSort + 10),
       },
       addErrors: options.addErrors || {},
@@ -341,8 +343,8 @@ module.exports = function adminRoutes({ db, config }) {
     const now = nowIso();
     const result = db
       .prepare(
-        `INSERT INTO services (name, category, description, status, note, sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO services (name, category, description, status, note, url, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         values.name,
@@ -350,6 +352,7 @@ module.exports = function adminRoutes({ db, config }) {
         values.description,
         values.status,
         values.note,
+        values.url || '',
         Number(values.sort_order),
         now,
         now
@@ -382,7 +385,7 @@ module.exports = function adminRoutes({ db, config }) {
 
     db.prepare(
       `UPDATE services
-       SET name = ?, category = ?, description = ?, status = ?, note = ?, sort_order = ?, updated_at = ?
+       SET name = ?, category = ?, description = ?, status = ?, note = ?, url = ?, sort_order = ?, updated_at = ?
        WHERE id = ?`
     ).run(
       values.name,
@@ -390,6 +393,7 @@ module.exports = function adminRoutes({ db, config }) {
       values.description,
       values.status,
       values.note,
+      values.url || '',
       Number(values.sort_order),
       nowIso(),
       existing.id
@@ -678,34 +682,92 @@ module.exports = function adminRoutes({ db, config }) {
     next();
   });
 
-  settingsRouter.get('/', (req, res) => {
-    const settings = data.readSettings(db);
-    res.render('admin/settings', {
+  function settingsFormValues() {
+    const base = siteSettings.readSiteValues(db, data);
+    return {
+      ...base.website,
+      ...base.content,
+      support_email: base.settings.support_email,
+      registration_open: base.settings.registration_open,
+      announcement: base.settings.announcement,
+      announcement_on: base.settings.announcement_on === '1' ? '1' : '0',
+      team: base.content.team.map((member) => ({
+        id: String(member.id),
+        name: member.name,
+        role: member.role,
+        area: member.area || '',
+        avatar: '',
+        hasAvatar: Boolean(member.avatar),
+      })),
+    };
+  }
+
+  function renderSettings(req, res, { values, errors = {}, status = 200, saved = false } = {}) {
+    return res.status(status).render('admin/settings', {
       pageTitle: 'Einstellungen | Admin',
       bodyClass: 'admin-page',
       adminSection: 'settings',
-      values: {
-        support_email: settings.support_email,
-        announcement: settings.announcement,
-        registration_open: settings.registration_open,
-      },
-      errors: {},
+      extraScript: '/js/setup.js',
+      values,
+      errors,
+      saved,
     });
+  }
+
+  settingsRouter.get('/', (req, res) => {
+    return renderSettings(req, res, { values: settingsFormValues(), saved: req.query.gespeichert === '1' });
   });
 
   settingsRouter.post('/', (req, res) => {
+    const currentBase = siteSettings.readSiteValues(db, data);
+
+    // Neues Gesamtformular mit Website-, Team- und Recht-Feldern.
+    if (typeof req.body.site_name === 'string') {
+      const websiteResult = siteSettings.validateWebsite(req.body, currentBase.website);
+      const contentResult = siteSettings.validateContent(req.body, { includeServices: false });
+      const errors = { ...websiteResult.errors, ...contentResult.errors };
+      const registrationOpen = req.body.registration_open === '1' ? '1' : '0';
+      const mergedValues = {
+        ...websiteResult.values,
+        ...contentResult.values,
+        support_email: websiteResult.values.site_contact_email,
+        registration_open: registrationOpen,
+      };
+      if (Object.keys(errors).length) {
+        return renderSettings(req, res, { status: 422, values: mergedValues, errors });
+      }
+      const applyAll = db.transaction(() => {
+        siteSettings.applyWebsiteSettings(db, websiteResult.values);
+        siteSettings.applyContentSettings(db, contentResult.values);
+        data.setSetting(db, 'registration_open', registrationOpen);
+        data.writeAudit(
+          db,
+          req.user,
+          'admin.settings.update',
+          'settings',
+          null,
+          `Website: ${websiteResult.values.site_name}; Kontakt: ${websiteResult.values.site_contact_email}; Team: ${(contentResult.values.team || []).length} Mitglieder; Registrierung: ${registrationOpen === '1' ? 'offen' : 'geschlossen'}; Hinweis: ${contentResult.values.announcement_on === '1' ? 'aktiv' : 'aus'}`
+        );
+      });
+      applyAll();
+      setFlash(req, 'success', 'Die Einstellungen wurden gespeichert.');
+      return res.redirect('/admin/einstellungen');
+    }
+
+    // Altformular (nur Support-Adresse, Hinweisbalken, Registrierung) bleibt kompatibel.
     const { values, errors } = validateSettings(req.body);
     if (Object.keys(errors).length) {
-      return res.status(422).render('admin/settings', {
-        pageTitle: 'Einstellungen | Admin',
-        bodyClass: 'admin-page',
-        adminSection: 'settings',
-        values,
+      const full = settingsFormValues();
+      return renderSettings(req, res, {
+        status: 422,
+        values: { ...full, ...values, site_contact_email: values.support_email },
         errors,
       });
     }
     data.setSetting(db, 'support_email', values.support_email);
+    data.setSetting(db, 'site_contact_email', values.support_email);
     data.setSetting(db, 'announcement', values.announcement);
+    data.setSetting(db, 'announcement_on', values.announcement ? '1' : '0');
     data.setSetting(db, 'registration_open', values.registration_open);
     data.writeAudit(
       db,

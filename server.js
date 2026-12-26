@@ -4,25 +4,23 @@ require('dotenv').config({ quiet: true });
 
 const { loadConfig } = require('./src/config');
 const { openDatabase } = require('./src/db');
-const { seedDefaults, ensureInitialAdmin } = require('./src/seed');
+const { seedDefaults } = require('./src/seed');
+const { getSetting } = require('./src/data');
 const { createApp } = require('./src/app');
 
 function main() {
   const config = loadConfig(process.env);
   const db = openDatabase(config.dbPath);
   seedDefaults(db);
-  const adminInfo = ensureInitialAdmin(db, config);
+  const setupOpen = getSetting(db, 'setup_complete') !== '1';
 
   const app = createApp({ db, config });
 
   const server = app.listen(config.port, config.host, () => {
     console.log(`NitroNode läuft auf http://${config.host}:${config.port} (${config.nodeEnv}).`);
     console.log(`Datenbank: ${config.dbPath}`);
-    if (adminInfo && adminInfo.created) {
-      console.log(`Admin-Konto angelegt: ${adminInfo.email}`);
-      if (!config.isProd && !config.adminPassword) {
-        console.log('Lokales Standard-Passwort verwendet – siehe README, Abschnitt „Lokaler Start“.');
-      }
+    if (setupOpen) {
+      console.log('Nächster Schritt: Setup im Browser öffnen unter /setup');
     }
   });
 

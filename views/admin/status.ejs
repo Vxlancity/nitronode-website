@@ -47,7 +47,7 @@
   <% services.forEach((service) => { %>
     <%
       const isEditing = editErrors && editErrors.id === service.id;
-      const rowValues = isEditing ? editValues : { name: service.name, category: service.category, description: service.description, status: service.status, note: service.note, sort_order: String(service.sort_order) };
+      const rowValues = isEditing ? editValues : { name: service.name, category: service.category, description: service.description, status: service.status, note: service.note, url: service.url || '', sort_order: String(service.sort_order) };
       const rowErrors = isEditing ? editErrors.errors : {};
       const meta = statusMeta(rowValues.status);
     %>

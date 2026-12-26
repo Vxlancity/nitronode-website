@@ -67,6 +67,9 @@
                   <span class="service-pill service-pill--<%= meta.tone %>"><i></i><%= meta.label %></span>
                   <h3><%= service.name %></h3>
                   <% if (service.description) { %><p><%= service.description %></p><% } %>
+                  <% if (service.url) { %>
+                    <p class="service-link-row"><a class="service-link" href="<%= service.url %>" target="_blank" rel="noopener noreferrer">Dienst öffnen <span aria-hidden="true">&rarr;</span></a></p>
+                  <% } %>
                   <% if (service.note) { %>
                     <p class="service-note"><span class="mono-label">Hinweis</span><%= service.note %></p>
                   <% } %>

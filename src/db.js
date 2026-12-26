@@ -36,6 +36,18 @@ CREATE TABLE IF NOT EXISTS services (
   description TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'operational' CHECK (status IN ('operational', 'maintenance', 'degraded', 'outage')),
   note TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS team_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  area TEXT NOT NULL DEFAULT '',
+  avatar TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -100,11 +112,15 @@ function openDatabase(dbPath) {
 
 function migrate(db) {
   db.exec(SCHEMA);
-  db.prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(
-    'schema_version',
-    '1',
-    new Date().toISOString()
-  );
+  // Bestehende Datenbanken aus Version 1 erhalten die neue Spalte für Dienst-Links.
+  const serviceColumns = db.prepare('PRAGMA table_info(services)').all();
+  if (!serviceColumns.some((column) => column.name === 'url')) {
+    db.exec("ALTER TABLE services ADD COLUMN url TEXT NOT NULL DEFAULT ''");
+  }
+  db.prepare(
+    `INSERT INTO settings (key, value, updated_at) VALUES ('schema_version', '2', ?)
+     ON CONFLICT(key) DO UPDATE SET value = '2', updated_at = excluded.updated_at`
+  ).run(new Date().toISOString());
 }
 
 module.exports = { openDatabase, migrate };

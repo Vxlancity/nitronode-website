@@ -75,7 +75,7 @@
 
         <section class="legal-block" data-reveal id="hosting">
           <h2><span class="legal-no">03</span>Hosting</h2>
-          <p>Für das Hosting unserer Website und die Darstellung der Seiteninhalte nutzen wir einen Anbieter, der seine Leistungen selbst oder durch ausgewählte Sub-Unternehmer ausschließlich auf Servern innerhalb der Europäischen Union erbringt.</p>
+          <p>Für das Hosting unserer Website und die Darstellung der Seiteninhalte nutzen wir <% if (provider.hostingProvider) { %>den Anbieter <strong><%= provider.hostingProvider %></strong>, der<% } else { %>einen Anbieter, der<% } %> seine Leistungen selbst oder durch ausgewählte Sub-Unternehmer ausschließlich auf Servern innerhalb der Europäischen Union erbringt.</p>
           <p>Sämtliche auf unserer Website erhobenen Daten werden auf diesen Servern verarbeitet, sofern nicht im Nachstehenden für spezifische Datenverarbeitungen abweichende Datenempfänger genannt sind. Das schließt die Datenbank ein, in der Nutzerkonten, Statusmeldungen und über das Kontaktformular übermittelte Anfragen gespeichert werden.</p>
           <p>Wir haben mit dem Anbieter einen Auftragsverarbeitungsvertrag geschlossen, der den Schutz der Daten unserer Seitenbesucher sicherstellt und eine unberechtigte Weitergabe an Dritte untersagt.</p>
         </section>

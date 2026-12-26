@@ -17,6 +17,11 @@
   </select>
   <% if (errors.status) { %><p class="field-error" id="<%= prefix %>-status-error"><%= errors.status %></p><% } %>
 </div>
+<div class="field<%= errors.url ? ' has-error' : '' %>">
+  <label for="<%= prefix %>-url">Link zum Dienst <span class="field-optional">optional</span></label>
+  <input id="<%= prefix %>-url" name="url" type="url" value="<%= values.url || '' %>" maxlength="300" placeholder="https://…"<%= errors.url ? ' aria-invalid="true" aria-describedby="' + prefix + '-url-error"' : '' %>>
+  <% if (errors.url) { %><p class="field-error" id="<%= prefix %>-url-error"><%= errors.url %></p><% } %>
+</div>
 <div class="field<%= errors.sort_order ? ' has-error' : '' %>">
   <label for="<%= prefix %>-sort">Reihenfolge</label>
   <input id="<%= prefix %>-sort" name="sort_order" type="number" value="<%= values.sort_order %>" min="0" max="9999" step="1" inputmode="numeric"<%= errors.sort_order ? ' aria-invalid="true" aria-describedby="' + prefix + '-sort-error"' : '' %>>

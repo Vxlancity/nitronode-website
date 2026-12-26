@@ -42,11 +42,11 @@
             </div>
             <div>
               <p class="mono-label">Kontakt</p>
-              <p>Telefon: <a href="tel:<%= provider.phoneHref %>"><%= provider.phoneDisplay %></a></p>
+              <% if (provider.phoneDisplay) { %><p>Telefon: <a href="tel:<%= provider.phoneHref %>"><%= provider.phoneDisplay %></a></p><% } %>
               <p>E-Mail: <a href="mailto:<%= provider.email %>"><%= provider.email %></a></p>
             </div>
           </div>
-          <p>NitroNode wird betrieben von <%= provider.name %>. Die Anbieterangaben gelten für das Angebot unter <strong>nitronode.de</strong>.</p>
+          <p><%= site.name %> wird betrieben von <%= provider.name %>. Die Anbieterangaben gelten für das Angebot unter <strong><%= site.domain %></strong>.</p>
         </section>
 
         <section class="legal-block" data-reveal id="kontaktstelle">
@@ -70,7 +70,7 @@
 
         <section class="legal-block" data-reveal id="hinweise">
           <h2><span class="legal-no">04</span>Hinweise</h2>
-          <p>Für Anfragen zu deinem Nutzerkonto, zum Support oder zu dieser Website nutzt du bitte unsere <a href="/kontakt">Kontaktseite</a> oder schreibst an <a href="mailto:<%= siteSettings.support_email %>"><%= siteSettings.support_email %></a>.</p>
+          <p>Für Anfragen zu deinem Nutzerkonto, zum Support oder zu dieser Website nutzt du bitte unsere <a href="/kontakt">Kontaktseite</a> oder schreibst an <a href="mailto:<%= site.contactEmail %>"><%= site.contactEmail %></a>.</p>
           <p>Informationen zur Verarbeitung personenbezogener Daten findest du in unserer <a href="/datenschutz">Datenschutzerklärung</a>.</p>
         </section>
       </div>

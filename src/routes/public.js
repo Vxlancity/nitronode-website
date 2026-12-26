@@ -2,9 +2,7 @@
 
 const express = require('express');
 const {
-  site,
-  provider,
-  team,
+  site: defaultSite,
   features,
   principles,
   partnerModels,
@@ -13,11 +11,12 @@ const {
 } = require('../content');
 const {
   aggregateStatus,
-  formatDateTime,
+  getInitials,
 } = require('../helpers');
 const data = require('../data');
 const { validateContact } = require('../validation');
 const { setFlash } = require('../middleware');
+const siteSettings = require('../site-settings');
 
 function groupServices(services) {
   const groups = new Map();
@@ -28,14 +27,67 @@ function groupServices(services) {
   return Array.from(groups, ([category, items]) => ({ category, services: items }));
 }
 
+function teamFromDb(db) {
+  return data.listTeam(db).map((member, index) => ({
+    id: member.id,
+    no: String(index + 1).padStart(2, '0'),
+    name: member.name,
+    initials: getInitials(member.name),
+    role: member.role,
+    area: member.area,
+    avatar: member.avatar || '',
+    pattern: (index % 5) + 1,
+  }));
+}
+
+function sendImage(res, dataUri, maxAge) {
+  const decoded = siteSettings.decodeImageDataUri(dataUri);
+  if (!decoded) {
+    return res.status(404).type('text/plain').send('Nicht gefunden');
+  }
+  res.set('Cache-Control', maxAge || 'no-cache');
+  res.set('X-Content-Type-Options', 'nosniff');
+  return res.type(decoded.mime).send(decoded.buffer);
+}
+
 module.exports = function publicRoutes({ db, limiters }) {
   const router = express.Router();
 
+  // Dynamisches Branding aus der Datenbank: Theme-CSS, Logo, Favicon, Team-Avatare.
+  router.get('/branding/theme.css', (req, res) => {
+    const settings = data.readSettings(db);
+    res.type('text/css');
+    res.set('Cache-Control', 'no-cache');
+    res.send(siteSettings.themeCss(settings));
+  });
+
+  router.get('/branding/logo', (req, res) => {
+    const settings = data.readSettings(db);
+    return sendImage(res, settings.logo_data);
+  });
+
+  router.get('/branding/favicon', (req, res) => {
+    const settings = data.readSettings(db);
+    return sendImage(res, settings.favicon_data, 'public, max-age=3600');
+  });
+
+  router.get('/media/team/:id', (req, res) => {
+    if (!/^\d{1,10}$/.test(req.params.id)) {
+      return res.status(404).type('text/plain').send('Nicht gefunden');
+    }
+    const member = db.prepare('SELECT avatar FROM team_members WHERE id = ?').get(Number(req.params.id));
+    if (!member || !member.avatar) {
+      return res.status(404).type('text/plain').send('Nicht gefunden');
+    }
+    return sendImage(res, member.avatar, 'public, max-age=300');
+  });
+
   router.get('/', (req, res) => {
+    const site = res.locals.site;
     const services = data.listServices(db);
     const { active } = data.getPublishedIncidents(db);
     res.render('home', {
-      pageTitle: 'NitroNode – Hosting, das Klarheit schafft.',
+      pageTitle: `${site.name} – Hosting, das Klarheit schafft.`,
       metaDescription: site.description,
       activeNav: 'home',
       bodyClass: 'home-page',
@@ -49,11 +101,12 @@ module.exports = function publicRoutes({ db, limiters }) {
       ),
       features,
       principles,
-      team,
+      team: teamFromDb(db),
     });
   });
 
   router.get('/status', (req, res) => {
+    const site = res.locals.site;
     const services = data.listServices(db);
     const incidents = data.getPublishedIncidents(db);
     const latestUpdate = services.reduce(
@@ -61,8 +114,8 @@ module.exports = function publicRoutes({ db, limiters }) {
       null
     );
     res.render('status', {
-      pageTitle: 'Status | NitroNode',
-      metaDescription: 'Aktueller Betriebsstatus der NitroNode-Dienste und Hinweise zu Wartungen und Störungen.',
+      pageTitle: `Status | ${site.name}`,
+      metaDescription: `Aktueller Betriebsstatus der ${site.name}-Dienste und Hinweise zu Wartungen und Störungen.`,
       activeNav: 'status',
       bodyClass: 'status-page',
       services,
@@ -74,19 +127,21 @@ module.exports = function publicRoutes({ db, limiters }) {
   });
 
   router.get('/team', (req, res) => {
+    const site = res.locals.site;
     res.render('team', {
-      pageTitle: 'Unser Team | NitroNode',
-      metaDescription: 'Lerne die Menschen kennen, die hinter NitroNode stehen.',
+      pageTitle: `Unser Team | ${site.name}`,
+      metaDescription: `Lerne die Menschen kennen, die hinter ${site.name} stehen.`,
       activeNav: 'team',
       bodyClass: 'team-page',
-      team,
+      team: teamFromDb(db),
     });
   });
 
   router.get('/partner', (req, res) => {
+    const site = res.locals.site;
     res.render('partner', {
-      pageTitle: 'Partner | NitroNode',
-      metaDescription: 'Partnerschaften mit NitroNode: Zusammenarbeit auf klaren Grundlagen.',
+      pageTitle: `Partner | ${site.name}`,
+      metaDescription: `Partnerschaften mit ${site.name}: Zusammenarbeit auf klaren Grundlagen.`,
       activeNav: 'partner',
       bodyClass: 'partner-page',
       partnerModels,
@@ -95,6 +150,7 @@ module.exports = function publicRoutes({ db, limiters }) {
   });
 
   function renderContact(req, res, { values, errors, status = 200 } = {}) {
+    const site = res.locals.site;
     const settings = res.locals.siteSettings;
     const topic = req.query.topic === 'partner' ? 'partner' : '';
     const defaults = {
@@ -105,13 +161,13 @@ module.exports = function publicRoutes({ db, limiters }) {
       privacy: false,
     };
     return res.status(status).render('kontakt', {
-      pageTitle: 'Kontakt | NitroNode',
-      metaDescription: 'Kontakt zu NitroNode: Support, zentrale Kontaktstelle und Kontaktformular.',
+      pageTitle: `Kontakt | ${site.name}`,
+      metaDescription: `Kontakt zu ${site.name}: Support, zentrale Kontaktstelle und Kontaktformular.`,
       activeNav: 'kontakt',
       bodyClass: 'contact-page',
       values: values || defaults,
       errors: errors || {},
-      supportEmail: settings.support_email,
+      supportEmail: settings.site_contact_email || settings.support_email,
     });
   }
 
@@ -142,27 +198,35 @@ module.exports = function publicRoutes({ db, limiters }) {
   });
 
   router.get('/impressum', (req, res) => {
+    const site = res.locals.site;
     res.render('impressum', {
-      pageTitle: 'Impressum | NitroNode',
-      metaDescription: 'Impressum und Anbieterangaben der Website nitronode.de.',
+      pageTitle: `Impressum | ${site.name}`,
+      metaDescription: `Impressum und Anbieterangaben der Website ${site.domain}.`,
       activeNav: 'impressum',
       bodyClass: 'legal-page',
-      provider,
+      provider: res.locals.provider,
       legalUpdated,
     });
   });
 
   router.get('/datenschutz', (req, res) => {
+    const site = res.locals.site;
     res.render('datenschutz', {
-      pageTitle: 'Datenschutzerklärung | NitroNode',
-      metaDescription: 'Informationen zur Verarbeitung personenbezogener Daten bei der Nutzung von nitronode.de.',
+      pageTitle: `Datenschutzerklärung | ${site.name}`,
+      metaDescription: `Informationen zur Verarbeitung personenbezogener Daten bei der Nutzung von ${site.domain}.`,
       activeNav: 'datenschutz',
       bodyClass: 'legal-page',
-      provider,
-      supportEmail: res.locals.siteSettings.support_email,
+      provider: res.locals.provider,
+      supportEmail: res.locals.siteSettings.site_contact_email || res.locals.siteSettings.support_email,
       legalUpdated,
       imprintDate: '10.12.2026',
     });
+  });
+
+  // Fallback, falls die öffentliche Startseite über die Standard-Route hinaus gebraucht wird.
+  router.use((req, res, next) => {
+    if (!res.locals.site) res.locals.site = defaultSite;
+    next();
   });
 
   return router;

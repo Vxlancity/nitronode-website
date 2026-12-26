@@ -614,8 +614,8 @@ test('Updater: Versionen, Quellen, Prüfung, Installation, Rollback und Admin-Se
     const version = check.prepare("SELECT value FROM settings WHERE key = 'schema_version'").get();
     const tables = check.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name);
     check.close();
-    assert.equal(version.value, '1');
-    for (const table of ['users', 'sessions', 'services', 'incidents', 'contact_messages', 'settings', 'audit_log']) {
+    assert.equal(version.value, '2');
+    for (const table of ['users', 'sessions', 'services', 'incidents', 'contact_messages', 'settings', 'audit_log', 'team_members']) {
       assert.ok(tables.includes(table), `Tabelle ${table} muss existieren`);
     }
     fs.rmSync(dir, { recursive: true, force: true });

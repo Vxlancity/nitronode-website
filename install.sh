@@ -10,14 +10,14 @@
 #   bash install.sh --dry-run            (Trockenlauf: zeigt nur, was passieren würde)
 #
 # ENV (optional, für nicht interaktive Läufe):
-#   NITRONODE_DOMAIN, NITRONODE_ADMIN_EMAIL, ADMIN_PASSWORD
+#   NITRONODE_DOMAIN, NITRONODE_ADMIN_EMAIL (nur für Let's Encrypt)
 #
 # Lizenz: LICENSE.md · Made By Vxlancity · github.com/Vxlancity
 
 set -Eeuo pipefail
 
 APP_NAME="NitroNode"
-INSTALLER_VERSION="1.1.0"
+INSTALLER_VERSION="1.0.0"
 APP_USER="nitronode"
 INSTALL_DIR="/opt/nitronode"
 SERVICE_NAME="nitronode"
@@ -319,30 +319,19 @@ collect_inputs() {
   fi
   ADMIN_EMAIL="$default_email"
   if [[ "$DRY_RUN" != 1 && "$ASSUME_YES" != 1 && -t 0 ]]; then
-    ask "E-Mail-Adresse des Admin-Kontos" "$default_email" ADMIN_EMAIL
+    ask "E-Mail-Adresse für Let's Encrypt" "$default_email" ADMIN_EMAIL
     while ! is_valid_email "$ADMIN_EMAIL"; do
       warn "Bitte eine gültige E-Mail-Adresse eingeben."
-      ask "E-Mail-Adresse des Admin-Kontos" "$default_email" ADMIN_EMAIL
+      ask "E-Mail-Adresse für Let's Encrypt" "$default_email" ADMIN_EMAIL
     done
   fi
   if ! is_valid_email "$ADMIN_EMAIL"; then
     ADMIN_EMAIL="admin@nitronode.de"
   fi
-
-  if [[ -n "${ADMIN_PASSWORD:-}" ]]; then
-    ADMIN_PASSWORD_VALUE="$ADMIN_PASSWORD"
-  elif [[ "$DRY_RUN" == 1 ]]; then
-    ADMIN_PASSWORD_VALUE="(wird beim echten Lauf abgefragt)"
-  elif [[ "$ASSUME_YES" == 1 || ! -t 0 ]]; then
-    ADMIN_PASSWORD_VALUE="$(generate_password)"
-    PASSWORD_GENERATED=1
-  else
-    ask_secret_password "Admin-Passwort" ADMIN_PASSWORD_VALUE
-    if [[ -z "$ADMIN_PASSWORD_VALUE" ]]; then
-      ADMIN_PASSWORD_VALUE="$(generate_password)"
-      PASSWORD_GENERATED=1
-    fi
-  fi
+  # Admin-Konto und Passwort werden nicht mehr per Skript angelegt, sondern im
+  # Browser-Setup unter /setup. Vorhandene Dev-Zugänge werden nicht übernommen.
+  ADMIN_PASSWORD_VALUE=""
+  PASSWORD_GENERATED=0
   SESSION_SECRET_VALUE="$(generate_secret)"
 }
 
@@ -449,7 +438,7 @@ copy_files() {
 write_env() {
   step ".env schreiben (SESSION_SECRET automatisch erzeugt)"
   if [[ "$DRY_RUN" == 1 ]]; then
-    run_cmd ".env in $INSTALL_DIR/.env schreiben (chmod 640)" bash -c "printf 'NODE_ENV=production\nPORT=3000\nHOST=127.0.0.1\nDATABASE_PATH=$INSTALL_DIR/data/nitronode.db\nSESSION_SECRET=...\nADMIN_EMAIL=%s\nADMIN_PASSWORD=...\nTRUST_PROXY=1\n' > '$INSTALL_DIR/.env'" "$ADMIN_EMAIL"
+    run_cmd ".env in $INSTALL_DIR/.env schreiben (chmod 640)" bash -c "printf 'NODE_ENV=production\nPORT=3000\nHOST=127.0.0.1\nDATABASE_PATH=$INSTALL_DIR/data/nitronode.db\nSESSION_SECRET=...\nTRUST_PROXY=1\n' > '$INSTALL_DIR/.env'"
     return 0
   fi
   local env_file="$INSTALL_DIR/.env"
@@ -461,8 +450,6 @@ PORT=3000
 HOST=127.0.0.1
 DATABASE_PATH=$INSTALL_DIR/data/nitronode.db
 SESSION_SECRET=$SESSION_SECRET_VALUE
-ADMIN_EMAIL=$ADMIN_EMAIL
-ADMIN_PASSWORD=$ADMIN_PASSWORD_VALUE
 BCRYPT_ROUNDS=12
 TRUST_PROXY=1
 UPDATE_SOURCE=$REPO_URL
@@ -480,9 +467,9 @@ install_deps() {
 }
 
 seed_database() {
-  step "Datenbank initialisieren (npm run seed)"
-  run_cmd "Datenbank und Admin-Konto anlegen" bash -c "cd '$INSTALL_DIR' && runuser -u $APP_USER -- env NODE_ENV=production node scripts/seed.js"
-  ok "Datenbank bereit."
+  step "Datenbank initialisieren (Demo-Daten, npm run seed)"
+  run_cmd "Datenbank mit Demo-Inhalten anlegen (Admin-Konto entsteht im Browser-Setup)" bash -c "cd '$INSTALL_DIR' && runuser -u $APP_USER -- env NODE_ENV=production node scripts/seed.js"
+  ok "Datenbank bereit – Admin-Konto und Einstellungen werden unter /setup eingerichtet."
 }
 
 write_service() {
@@ -538,7 +525,7 @@ server {
     listen [::]:80;
     server_name $server_name;
 
-    client_max_body_size 1m;
+    client_max_body_size 5m;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
@@ -622,10 +609,12 @@ print_summary() {
   fi
   url="${scheme}://${DOMAIN:-<server-ip>}"
   admin_url="$url/admin"
+  local setup_url="$url/setup"
   local items=(
+    "Setup öffnen: $setup_url"
+    "Ablauf: $setup_url im Browser öffnen, Schritte durchgehen, Admin-Konto anlegen – danach unter $admin_url einloggen."
     "Website:  $url"
-    "Admin:    $admin_url"
-    "Admin-Mail: $ADMIN_EMAIL"
+    "Admin:    $admin_url (nach dem Setup)"
     "Installationsordner: $INSTALL_DIR"
     "Datenbank: $INSTALL_DIR/data/nitronode.db"
     "Konfiguration: $INSTALL_DIR/.env"
@@ -634,11 +623,6 @@ print_summary() {
     "Update: bash $INSTALL_DIR/update.sh"
     "Entfernen: bash $INSTALL_DIR/uninstall.sh"
   )
-  if [[ "$PASSWORD_GENERATED" == 1 ]]; then
-    items+=("Admin-Passwort (erzeugt): $ADMIN_PASSWORD_VALUE")
-  else
-    items+=("Admin-Passwort: (wie von dir gesetzt)")
-  fi
   if [[ "$DRY_RUN" == 1 ]]; then
     box "Trockenlauf abgeschlossen - nichts wurde verändert" "$C_CYAN" "${items[@]}"
   else
@@ -656,7 +640,7 @@ Optionen:
   --dry-run              Trockenlauf: zeigt alle Schritte, verändert nichts
   -y, --yes              Nicht interaktiv (Werte aus Umgebung oder Standard)
   --domain NAME          Domain setzen (sonst NITRONODE_DOMAIN oder Abfrage)
-  --admin-email MAIL     Admin-E-Mail setzen (sonst NITRONODE_ADMIN_EMAIL oder Abfrage)
+  --admin-email MAIL     E-Mail für Let's Encrypt (das Admin-Konto wird im Browser-Setup angelegt)
   --skip-tls             Kein Let's-Encrypt-Zertifikat anfordern
   --configure-firewall   ufw-Regeln für OpenSSH und Nginx setzen (wenn ufw vorhanden)
   --no-color             Farben und Animationen ausschalten

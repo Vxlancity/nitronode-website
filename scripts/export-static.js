@@ -20,6 +20,8 @@ const { loadConfig } = require('../src/config');
 const { openDatabase } = require('../src/db');
 const { seedDefaults } = require('../src/seed');
 const { createApp } = require('../src/app');
+const data = require('../src/data');
+const siteSettings = require('../src/site-settings');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -142,6 +144,13 @@ async function exportStatic() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     fs.cpSync(PUBLIC_DIR, OUT_DIR, { recursive: true });
     fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
+    // Standard-Theme-CSS aus der Datenbank mitschreiben, damit die Links im Export auflösen.
+    fs.mkdirSync(path.join(OUT_DIR, 'branding'), { recursive: true });
+    fs.writeFileSync(
+      path.join(OUT_DIR, 'branding', 'theme.css'),
+      siteSettings.themeCss(data.readSettings(db)),
+      'utf8'
+    );
 
     for (const page of PAGES) {
       const response = await fetch(`${baseUrl}${page.route}`, { redirect: 'manual' });

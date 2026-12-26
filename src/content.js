@@ -202,6 +202,8 @@ const AUDIT_ACTIONS = {
   'admin.settings.update': 'Einstellungen geändert',
   'admin.update.install': 'Update installiert',
   'admin.update.failed': 'Update fehlgeschlagen',
+  'setup.complete': 'Setup abgeschlossen',
+  'setup.admin.create': 'Admin-Konto im Setup angelegt',
 };
 
 const legalUpdated = '26. Dezember 2026';

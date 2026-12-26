@@ -22,7 +22,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/ash\n# NitroNode Installationsskript für das Pterodactyl Egg\n# Made By Vxlancity · github.com/Vxlancity\nset -e\n\necho \"==================================================\"\necho \" NitroNode Installation (Pterodactyl Egg)\"\necho \" Made By Vxlancity · github.com/Vxlancity\"\necho \"==================================================\"\n\ncd /mnt/server\n\necho \"[1/5] Systempakete installieren (nodejs, npm, tar, curl)\"\napk add --no-cache nodejs npm tar curl\n\nnode -v\nnpm -v\n\necho \"[2/5] Datenordner vorbereiten\"\nmkdir -p data\nif [ -n \"${DATABASE_PATH:-}\" ]; then\n  mkdir -p \"$(dirname \"$DATABASE_PATH\")\" 2>/dev/null || true\nfi\n\necho \"[3/5] Abhängigkeiten installieren (npm ci --omit=dev)\"\nnpm ci --omit=dev --no-audit --no-fund\n\necho \"[4/5] Datenbank und Admin-Konto vorbereiten (npm run seed)\"\nif [ -n \"${ADMIN_PASSWORD:-}\" ]; then\n  if [ -n \"${SESSION_SECRET:-}\" ] && [ ${#SESSION_SECRET} -ge 32 ]; then\n    export NODE_ENV=production\n    npm run seed || echo \"Hinweis: Seed fehlgeschlagen. Bitte ADMIN_EMAIL, ADMIN_PASSWORD und SESSION_SECRET prüfen und die Installation wiederholen.\"\n  else\n    echo \"Hinweis: SESSION_SECRET fehlt oder ist kürzer als 32 Zeichen. Seed läuft im Entwicklungsmodus; für den Produktivbetrieb bitte ein starkes SESSION_SECRET (z. B. openssl rand -hex 48) setzen.\"\n    export NODE_ENV=development\n    npm run seed || echo \"Hinweis: Seed fehlgeschlagen. Bitte ADMIN_EMAIL und ADMIN_PASSWORD prüfen und die Installation wiederholen.\"\n  fi\nelse\n  echo \"Seed übersprungen: ADMIN_PASSWORD ist nicht gesetzt. Die App legt beim ersten Start kein Admin-Konto ohne Passwort an.\"\nfi\n\nif [ \"${RUN_STATIC_EXPORT:-0}\" = \"1\" ]; then\n  echo \"[5/5] Statischer Export nach dist/ (npm run export)\"\n  npm run export || echo \"Hinweis: Statischer Export fehlgeschlagen und übersprungen.\"\nelse\n  echo \"[5/5] Statischer Export übersprungen (RUN_STATIC_EXPORT=0).\"\nfi\n\necho \"--------------------------------------------------\"\necho \"Installation abgeschlossen. Startbefehl: node server.js\"\necho \"Hinweis: PORT muss dem zugewiesenen Allokations-Port entsprechen.\"\necho \"--------------------------------------------------\"\n",
+            "script": "#!/bin/ash\n# NitroNode Installationsskript für das Pterodactyl Egg\n# Made By Vxlancity · github.com/Vxlancity\nset -e\n\necho \"==================================================\"\necho \" NitroNode Installation (Pterodactyl Egg)\"\necho \" Made By Vxlancity · github.com/Vxlancity\"\necho \"==================================================\"\n\ncd /mnt/server\n\necho \"[1/5] Systempakete installieren (nodejs, npm, tar, curl)\"\napk add --no-cache nodejs npm tar curl\n\nnode -v\nnpm -v\n\necho \"[2/5] Datenordner vorbereiten\"\nmkdir -p data\nif [ -n \"${DATABASE_PATH:-}\" ]; then\n  mkdir -p \"$(dirname \"$DATABASE_PATH\")\" 2>/dev/null || true\nfi\n\necho \"[3/5] Abhängigkeiten installieren (npm ci --omit=dev)\"\nnpm ci --omit=dev --no-audit --no-fund\n\necho \"[4/5] Demo-Daten anlegen (npm run seed; Admin-Konto entsteht im Browser-Setup unter /setup)\"\nif [ -n \"${SESSION_SECRET:-}\" ] && [ ${#SESSION_SECRET} -ge 32 ]; then\n  export NODE_ENV=production\n  npm run seed || echo \"Hinweis: Seed fehlgeschlagen. Bitte SESSION_SECRET prüfen und die Installation wiederholen.\"\nelse\n  echo \"Hinweis: SESSION_SECRET fehlt oder ist kürzer als 32 Zeichen. Seed läuft im Entwicklungsmodus; für den Produktivbetrieb bitte ein starkes SESSION_SECRET (z. B. openssl rand -hex 48) setzen.\"\n  export NODE_ENV=development\n  npm run seed || echo \"Hinweis: Seed fehlgeschlagen. Die App legt Demo-Daten beim ersten Start selbst an.\"\nfi\n\nif [ \"${RUN_STATIC_EXPORT:-0}\" = \"1\" ]; then\n  echo \"[5/5] Statischer Export nach dist/ (npm run export)\"\n  npm run export || echo \"Hinweis: Statischer Export fehlgeschlagen und übersprungen.\"\nelse\n  echo \"[5/5] Statischer Export übersprungen (RUN_STATIC_EXPORT=0).\"\nfi\n\necho \"--------------------------------------------------\"\necho \"Installation abgeschlossen. Startbefehl: node server.js\"\necho \"Nächster Schritt: Setup im Browser unter https://<server-adresse>/setup öffnen,\"\necho \"Schritte durchgehen und Admin-Konto anlegen – danach unter /login einloggen.\"\necho \"Hinweis: PORT muss dem zugewiesenen Allokations-Port entsprechen.\"\necho \"--------------------------------------------------\"\n",
             "container": "alpine",
             "entrypoint": "ash"
         }
@@ -50,7 +50,7 @@
         },
         {
             "name": "Node-Umgebung",
-            "description": "Laufzeitmodus. production erzwingt sichere Standardwerte (SESSION_SECRET und ADMIN_PASSWORD müssen gesetzt sein).",
+            "description": "Laufzeitmodus. production erzwingt sichere Standardwerte (SESSION_SECRET muss gesetzt sein).",
             "env_variable": "NODE_ENV",
             "default_value": "production",
             "user_viewable": false,
@@ -70,23 +70,25 @@
         },
         {
             "name": "Admin-E-Mail",
-            "description": "E-Mail-Adresse des Admin-Kontos, das bei der Installation angelegt wird.",
+            "description": "Nur Altweg (SEED_ADMIN=1) und Admin-Reset per Skript. Das Admin-Konto wird nach dem Start im Browser-Setup unter /setup angelegt.",
             "env_variable": "ADMIN_EMAIL",
             "default_value": "admin@nitronode.de",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|email|max:254",
-            "field_type": "text"
+            "field_type": "text",
+            "required": false
         },
         {
             "name": "Admin-Passwort",
-            "description": "Passwort für das Admin-Konto (mindestens 10 Zeichen). Wird bei der Installation für npm run seed verwendet. Nach der Installation kann hier ein neues Passwort eingetragen und die Installation erneut ausgeführt werden (setzt das Passwort nur mit RESET_ADMIN_PASSWORD zurück).",
+            "description": "Nur Altweg (SEED_ADMIN=1) und RESET_ADMIN_PASSWORD=1 (mindestens 10 Zeichen). Regulär wird das Passwort im Browser-Setup unter /setup gesetzt.",
             "env_variable": "ADMIN_PASSWORD",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|min:10|max:72",
-            "field_type": "text"
+            "field_type": "text",
+            "required": false
         },
         {
             "name": "Datenbankpfad",
