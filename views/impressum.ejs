@@ -1,0 +1,81 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/page-intro', {
+    no: '05',
+    kicker: 'Rechtliches',
+    title: 'Impressum.',
+    accent: '',
+    lead: 'Hier findest du die rechtlichen Angaben und Kontaktmöglichkeiten rund um NitroNode.',
+    sideLabel: 'NitroNode · Recht'
+  }) %>
+
+  <%- include('partials/flash') %>
+
+  <section class="section legal-section">
+    <div class="container legal-layout">
+      <aside class="legal-toc" aria-label="Inhalt dieser Seite">
+        <p class="mono-label">Inhalt</p>
+        <nav class="legal-toc-nav">
+          <a href="#anbieter"><span>01</span>Angaben zum Anbieter</a>
+          <a href="#kontaktstelle"><span>02</span>Zentrale Kontaktstelle</a>
+          <a href="#verantwortlich"><span>03</span>Verantwortung für den Inhalt</a>
+          <a href="#hinweise"><span>04</span>Hinweise</a>
+        </nav>
+        <div class="legal-toc-meta">
+          <span class="mono-label">Stand</span>
+          <strong><%= legalUpdated %></strong>
+        </div>
+      </aside>
+
+      <div class="legal-content">
+        <p class="legal-note">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</p>
+
+        <section class="legal-block" data-reveal id="anbieter">
+          <h2><span class="legal-no">01</span>Angaben zum Anbieter</h2>
+          <div class="legal-contact-card">
+            <div>
+              <p class="mono-label">Anbieter</p>
+              <p class="legal-strong"><%= provider.name %></p>
+              <p><%= provider.street %><br><%= provider.city %><br><%= provider.country %></p>
+            </div>
+            <div>
+              <p class="mono-label">Kontakt</p>
+              <p>Telefon: <a href="tel:<%= provider.phoneHref %>"><%= provider.phoneDisplay %></a></p>
+              <p>E-Mail: <a href="mailto:<%= provider.email %>"><%= provider.email %></a></p>
+            </div>
+          </div>
+          <p>NitroNode wird betrieben von <%= provider.name %>. Die Anbieterangaben gelten für das Angebot unter <strong>nitronode.de</strong>.</p>
+        </section>
+
+        <section class="legal-block" data-reveal id="kontaktstelle">
+          <h2><span class="legal-no">02</span>Zentrale Kontaktstelle</h2>
+          <p>Der Anbieter hat für behördliche Entfernungsanordnungen sowie für Anfragen und Beschwerden von Behörden und Nutzern in Bezug auf angebotene Hosting-Leistungen die folgende zentrale Kontaktstelle eingerichtet:</p>
+          <div class="legal-highlight">
+            <p class="mono-label">Zentrale Kontaktstelle</p>
+            <p class="legal-email"><a href="mailto:<%= provider.centralContactEmail %>"><%= provider.centralContactEmail %></a></p>
+            <p>Eine Kommunikation über diese Kontaktstelle ist in den Sprachen Deutsch und Englisch möglich.</p>
+          </div>
+        </section>
+
+        <section class="legal-block" data-reveal id="verantwortlich">
+          <h2><span class="legal-no">03</span>Verantwortung für den Inhalt</h2>
+          <p>Verantwortlich für den Inhalt dieses Internetauftritts nach § 18 Abs. 2 Medienstaatsvertrag (MStV):</p>
+          <div class="legal-highlight">
+            <p class="legal-strong"><%= provider.name %></p>
+            <p><%= provider.street %><br><%= provider.city %><br><%= provider.country %></p>
+          </div>
+        </section>
+
+        <section class="legal-block" data-reveal id="hinweise">
+          <h2><span class="legal-no">04</span>Hinweise</h2>
+          <p>Für Anfragen zu deinem Nutzerkonto, zum Support oder zu dieser Website nutzt du bitte unsere <a href="/kontakt">Kontaktseite</a> oder schreibst an <a href="mailto:<%= siteSettings.support_email %>"><%= siteSettings.support_email %></a>.</p>
+          <p>Informationen zur Verarbeitung personenbezogener Daten findest du in unserer <a href="/datenschutz">Datenschutzerklärung</a>.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,14 @@
+<% if (typeof flash !== 'undefined' && flash) { %>
+  <div class="flash-wrap container">
+    <div class="flash flash--<%= flash.type === 'error' ? 'error' : 'success' %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>">
+      <span class="flash-mark" aria-hidden="true">
+        <% if (flash.type === 'error') { %>
+          <svg viewBox="0 0 20 20" width="18" height="18"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <% } else { %>
+          <svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 10.5l4 4L16 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <% } %>
+      </span>
+      <span><%= flash.message %></span>
+    </div>
+  </div>
+<% } %>

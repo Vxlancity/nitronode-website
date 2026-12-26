@@ -1,0 +1,183 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Übersicht</p>
+    <h1>Guten Tag, <%= currentUser.name %>.</h1>
+    <p class="admin-page-lead">
+      <% if (dashboard.isAdmin) { %>
+        Hier siehst du den Stand von Nutzern, Diensten, Meldungen und Kontaktanfragen auf einen Blick.
+      <% } else { %>
+        Hier siehst du den Stand der Dienste, Meldungen und Kontaktanfragen. Als Moderator pflegst du den laufenden Betrieb.
+      <% } %>
+    </p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/" target="_blank" rel="noopener">Website ansehen</a>
+    <% if (dashboard.isAdmin) { %>
+      <a class="btn btn-primary btn-sm" href="/admin/nutzer">Nutzer verwalten <%- include('../partials/arrow') %></a>
+    <% } else { %>
+      <a class="btn btn-primary btn-sm" href="/admin/status">Status pflegen <%- include('../partials/arrow') %></a>
+    <% } %>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <% if (dashboard.isAdmin) { %>
+    <a class="stat-card" href="/admin/nutzer">
+      <span class="mono-label">Nutzer gesamt</span>
+      <strong><%= dashboard.userStats.total %></strong>
+      <span class="stat-note"><%= dashboard.userStats.active %> aktiv · <%= dashboard.userStats.blocked %> gesperrt</span>
+    </a>
+    <a class="stat-card" href="/admin/nutzer?role=admin">
+      <span class="mono-label">Team</span>
+      <strong><%= dashboard.userStats.admins + dashboard.userStats.moderators %></strong>
+      <span class="stat-note"><%= dashboard.userStats.admins %> Admins · <%= dashboard.userStats.moderators %> Moderatoren</span>
+    </a>
+  <% } %>
+  <a class="stat-card" href="/admin/status">
+    <span class="mono-label">Dienste mit Hinweis</span>
+    <strong><%= dashboard.serviceIssues %></strong>
+    <span class="stat-note">von <%= dashboard.serviceCount %> erfassten Diensten</span>
+  </a>
+  <a class="stat-card" href="/admin/meldungen">
+    <span class="mono-label">Offene Meldungen</span>
+    <strong><%= dashboard.activeIncidentCount %></strong>
+    <span class="stat-note"><%= dashboard.publishedIncidentCount %> veröffentlicht insgesamt</span>
+  </a>
+  <a class="stat-card" href="/admin/nachrichten?status=new">
+    <span class="mono-label">Neue Nachrichten</span>
+    <strong><%= dashboard.newMessages %></strong>
+    <span class="stat-note">im Kontaktpostfach</span>
+  </a>
+</div>
+
+<div class="admin-columns">
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Live-Systemstatus</p>
+        <h2>Dienste</h2>
+      </div>
+      <span class="status-chip status-chip--<%= dashboard.systemStatus.tone %>"><i></i><%= dashboard.systemStatus.label %></span>
+    </div>
+    <% if (!dashboard.services.length) { %>
+      <p class="admin-empty">Noch keine Dienste eingetragen.</p>
+    <% } else { %>
+      <ul class="admin-service-list">
+        <% dashboard.services.forEach((service) => { const meta = statusMeta(service.status); %>
+          <li>
+            <div>
+              <strong><%= service.name %></strong>
+              <span><%= service.category %></span>
+            </div>
+            <span class="service-state service-state--<%= meta.tone %>"><i></i><%= meta.label %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <a class="admin-panel-link" href="/admin/status"><%= dashboard.isAdmin ? 'Statusdienste verwalten' : 'Statusdienste bearbeiten' %> <%- include('../partials/arrow') %></a>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Meldungen</p>
+        <h2>Offene Hinweise</h2>
+      </div>
+      <span class="admin-count"><%= dashboard.activeIncidentCount %></span>
+    </div>
+    <% if (!dashboard.activeIncidents.length) { %>
+      <p class="admin-empty">Keine offenen Meldungen. Auf der Statusseite wird „Keine offenen Meldungen“ angezeigt.</p>
+    <% } else { %>
+      <ul class="admin-incident-list">
+        <% dashboard.activeIncidents.forEach((incident) => { %>
+          <li>
+            <div class="admin-incident-tags">
+              <span class="tag tag--<%= severityMeta(incident.severity).tone %>"><%= severityMeta(incident.severity).label %></span>
+              <span class="tag tag--<%= incidentStatusMeta(incident.status).tone %>"><%= incidentStatusMeta(incident.status).label %></span>
+              <% if (!incident.is_published) { %><span class="tag tag--plain">Entwurf</span><% } %>
+            </div>
+            <strong><%= incident.title %></strong>
+            <span><%= formatRelative(incident.updated_at) %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <a class="admin-panel-link" href="/admin/meldungen">Meldungen verwalten <%- include('../partials/arrow') %></a>
+  </section>
+</div>
+
+<div class="admin-columns">
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Kontakt</p>
+        <h2>Neue Nachrichten</h2>
+      </div>
+      <span class="admin-count"><%= dashboard.newMessages %></span>
+    </div>
+    <% if (!dashboard.recentMessages.length) { %>
+      <p class="admin-empty">Keine neuen Nachrichten im Postfach.</p>
+    <% } else { %>
+      <ul class="admin-message-mini">
+        <% dashboard.recentMessages.forEach((message) => { %>
+          <li>
+            <div>
+              <strong><%= message.subject %></strong>
+              <span><%= message.name %> · <%= message.email %></span>
+            </div>
+            <time datetime="<%= message.created_at %>"><%= formatRelative(message.created_at) %></time>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <a class="admin-panel-link" href="/admin/nachrichten">Alle Nachrichten ansehen <%- include('../partials/arrow') %></a>
+  </section>
+
+  <% if (dashboard.isAdmin) { %>
+    <section class="admin-panel">
+      <div class="admin-panel-head">
+        <div>
+          <p class="mono-label">Sicherheit</p>
+          <h2>Letzte Aktivitäten</h2>
+        </div>
+        <a class="admin-panel-link admin-panel-link--top" href="/admin/protokoll">Alles ansehen</a>
+      </div>
+      <% if (!dashboard.recentAudit.length) { %>
+        <p class="admin-empty">Noch keine Einträge im Protokoll.</p>
+      <% } else { %>
+        <ul class="admin-audit-mini">
+          <% dashboard.recentAudit.forEach((entry) => { %>
+            <li>
+              <div>
+                <strong><%= AUDIT_ACTIONS[entry.action] || entry.action %></strong>
+                <span><%= entry.actor_name %><% if (entry.details) { %> · <%= entry.details %><% } %></span>
+              </div>
+              <time datetime="<%= entry.created_at %>"><%= formatRelative(entry.created_at) %></time>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+  <% } else { %>
+    <section class="admin-panel">
+      <div class="admin-panel-head">
+        <div>
+          <p class="mono-label">Deine Rolle</p>
+          <h2>Moderator</h2>
+        </div>
+        <span class="role-tag role-tag--moderator"><i></i>Moderator</span>
+      </div>
+      <p class="admin-role-copy">Als Moderator pflegst du Statusdienste, Meldungen und Kontaktanfragen. Nutzerverwaltung, Einstellungen und Protokoll sind Administratoren vorbehalten.</p>
+      <ul class="admin-role-perms">
+        <li><span class="perm perm--yes">Erlaubt</span>Statusdienste, Meldungen, Nachrichten</li>
+        <li><span class="perm perm--no">Gesperrt</span>Nutzer, Einstellungen, Protokoll</li>
+      </ul>
+    </section>
+  <% } %>
+</div>
+
+<%- include('partials/end') %>

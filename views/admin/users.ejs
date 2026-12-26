@@ -1,0 +1,172 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Nutzer</p>
+    <h1>Nutzerverwaltung</h1>
+    <p class="admin-page-lead">Konten suchen, Rollen zuweisen, sperren, entsperren oder dauerhaft löschen. Jede Änderung wird im Protokoll festgehalten.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/admin/nutzer">Filter zurücksetzen</a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <span class="mono-label">Konten gesamt</span>
+    <strong><%= counts.total %></strong>
+  </div>
+  <div class="stat-card">
+    <span class="mono-label">Gesperrt</span>
+    <strong><%= counts.blocked %></strong>
+  </div>
+  <div class="stat-card">
+    <span class="mono-label">Administratoren</span>
+    <strong><%= counts.admins %></strong>
+    <span class="stat-note"><%= activeAdminCount %> aktiv</span>
+  </div>
+  <div class="stat-card">
+    <span class="mono-label">Moderatoren</span>
+    <strong><%= counts.moderators %></strong>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <p class="mono-label">Personen</p>
+      <h2>Konten</h2>
+    </div>
+    <span class="admin-count"><%= pagination.total %> <%= pagination.total === 1 ? 'Treffer' : 'Treffer' %></span>
+  </div>
+
+  <form class="admin-filter" method="get" action="/admin/nutzer">
+    <div class="field">
+      <label for="filter-q">Suche</label>
+      <input id="filter-q" name="q" type="search" value="<%= filters.q %>" placeholder="Name oder E-Mail-Adresse" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="filter-role">Rolle</label>
+      <select id="filter-role" name="role">
+        <option value="">Alle Rollen</option>
+        <% Object.values(ROLES).forEach((role) => { %>
+          <option value="<%= role.key %>"<%= filters.role === role.key ? ' selected' : '' %>><%= role.label %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-state">Status</label>
+      <select id="filter-state" name="state">
+        <option value="">Alle Konten</option>
+        <option value="active"<%= filters.state === 'active' ? ' selected' : '' %>>Aktiv</option>
+        <option value="blocked"<%= filters.state === 'blocked' ? ' selected' : '' %>>Gesperrt</option>
+      </select>
+    </div>
+    <div class="admin-filter-actions">
+      <button class="btn btn-primary btn-sm" type="submit">Filtern</button>
+      <a class="btn btn-secondary btn-sm" href="/admin/nutzer">Zurücksetzen</a>
+    </div>
+  </form>
+
+  <div class="admin-table-wrap">
+    <table class="admin-table admin-table--users">
+      <thead>
+        <tr>
+          <th scope="col">Person</th>
+          <th scope="col">Rolle</th>
+          <th scope="col">Status</th>
+          <th scope="col">Zeitraum</th>
+          <th scope="col" class="th-actions">Aktionen</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!users.length) { %>
+          <tr>
+            <td colspan="5" class="admin-table-empty">
+              <strong>Keine Konten gefunden.</strong>
+              <span>Passe die Suche oder die Filter an.</span>
+            </td>
+          </tr>
+        <% } %>
+        <% users.forEach((user) => { const isSelf = user.id === currentUser.id; const isLastActiveAdmin = user.role === 'admin' && !user.is_blocked && activeAdminCount <= 1; %>
+          <tr>
+            <td data-label="Person">
+              <div class="user-cell">
+                <span class="user-avatar" aria-hidden="true"><%= getInitials(user.name) %></span>
+                <div>
+                  <strong><%= user.name %><% if (isSelf) { %> <span class="you-tag">Du</span><% } %></strong>
+                  <span><%= user.email %></span>
+                </div>
+              </div>
+            </td>
+            <td data-label="Rolle">
+              <form class="inline-form" method="post" action="/admin/nutzer/<%= user.id %>/role">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="return_to" value="<%= currentUrl %>">
+                <label class="sr-only" for="role-<%= user.id %>">Rolle von <%= user.name %></label>
+                <select id="role-<%= user.id %>" name="role" class="select-sm"<%= isSelf ? ' disabled' : '' %>>
+                  <% Object.values(ROLES).forEach((role) => { %>
+                    <option value="<%= role.key %>"<%= user.role === role.key ? ' selected' : '' %>><%= role.label %></option>
+                  <% }) %>
+                </select>
+                <button class="btn btn-quiet btn-xs" type="submit"<%= isSelf ? ' disabled' : '' %>>Speichern</button>
+              </form>
+              <% if (isSelf) { %><p class="row-hint">Eigene Rolle ist geschützt.</p><% } %>
+            </td>
+            <td data-label="Status">
+              <span class="user-state <%= user.is_blocked ? 'user-state--blocked' : 'user-state--active' %>"><i></i><%= user.is_blocked ? 'Gesperrt' : 'Aktiv' %></span>
+            </td>
+            <td data-label="Zeitraum">
+              <div class="date-cell">
+                <span>Registriert: <%= formatDate(user.created_at) %></span>
+                <span>Anmeldung: <%= user.last_login_at ? formatDateTime(user.last_login_at) : '–' %></span>
+              </div>
+            </td>
+            <td data-label="Aktionen">
+              <div class="row-actions">
+                <% if (!user.is_blocked) { %>
+                  <form method="post" action="/admin/nutzer/<%= user.id %>/block" data-confirm="<%= user.name %> wirklich sperren? Alle aktiven Sitzungen werden sofort beendet.">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="return_to" value="<%= currentUrl %>">
+                    <button class="btn btn-quiet btn-xs" type="submit"<%= (isSelf || isLastActiveAdmin) ? ' disabled' : '' %>>Sperren</button>
+                  </form>
+                <% } else { %>
+                  <form method="post" action="/admin/nutzer/<%= user.id %>/unblock">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="return_to" value="<%= currentUrl %>">
+                    <button class="btn btn-quiet btn-xs" type="submit">Entsperren</button>
+                  </form>
+                <% } %>
+                <form method="post" action="/admin/nutzer/<%= user.id %>/delete" data-confirm="<%= user.name %> dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden.">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="return_to" value="<%= currentUrl %>">
+                  <button class="btn btn-danger-quiet btn-xs" type="submit"<%= (isSelf || isLastActiveAdmin) ? ' disabled' : '' %>>Löschen</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if (pagination.totalPages > 1) { %>
+    <nav class="pagination" aria-label="Seitennavigation">
+      <% if (pagination.page > 1) { %>
+        <a class="pagination-link" href="<%= pagination.pages[pagination.page - 2].href %>">← Zurück</a>
+      <% } %>
+      <% pagination.pages.forEach((p) => { %>
+        <a class="pagination-link<%= p.current ? ' is-active' : '' %>" href="<%= p.href %>"<%= p.current ? ' aria-current="page"' : '' %>><%= p.page %></a>
+      <% }) %>
+      <% if (pagination.page < pagination.totalPages) { %>
+        <a class="pagination-link" href="<%= pagination.pages[pagination.page].href %>">Weiter →</a>
+      <% } %>
+    </nav>
+  <% } %>
+
+  <p class="admin-legal-note">Schutzregeln: Du kannst dein eigenes Konto nicht sperren, löschen oder herabstufen. Der letzte aktive Administrator kann weder gesperrt noch gelöscht noch herabgestuft werden. Beim Sperren oder Löschen werden alle Sitzungen der Person sofort beendet.</p>
+</section>
+
+<%- include('partials/end') %>

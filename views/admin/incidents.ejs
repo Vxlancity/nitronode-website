@@ -1,0 +1,91 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Meldungen</p>
+    <h1>Meldungen</h1>
+    <p class="admin-page-lead">Dokumentiere Wartungen, Beeinträchtigungen und Störungen. Veröffentlichte Meldungen erscheinen auf der Statusseite; Entwürfe bleiben intern.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/status" target="_blank" rel="noopener">Statusseite ansehen</a>
+  </div>
+</div>
+
+<div class="admin-stack">
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Neuer Eintrag</p>
+        <h2>Meldung anlegen</h2>
+      </div>
+    </div>
+    <form class="admin-form admin-form--grid" method="post" action="/admin/meldungen">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('partials/incident-fields', { values, errors, prefix: 'new-incident' }) %>
+      <div class="form-actions field--full">
+        <button class="btn btn-primary btn-sm" type="submit">Meldung anlegen <%- include('../partials/arrow') %></button>
+        <p class="form-hint">Tipp: Eine geplante Wartung als „Geplant“ und „Veröffentlicht“ anlegen; nach Abschluss auf „Behoben“ stellen.</p>
+      </div>
+    </form>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Historie</p>
+        <h2>Alle Meldungen</h2>
+      </div>
+      <span class="admin-count"><%= incidents.length %></span>
+    </div>
+
+    <% if (!incidents.length) { %>
+      <p class="admin-empty">Noch keine Meldungen vorhanden. Auf der Statusseite wird derzeit „Keine offenen Meldungen“ angezeigt.</p>
+    <% } else { %>
+      <div class="incident-admin-list">
+        <% incidents.forEach((incident) => { %>
+          <article class="incident-admin-row">
+            <div class="incident-admin-main">
+              <div class="admin-incident-tags">
+                <span class="tag tag--<%= severityMeta(incident.severity).tone %>"><%= severityMeta(incident.severity).label %></span>
+                <span class="tag tag--<%= incidentStatusMeta(incident.status).tone %>"><%= incidentStatusMeta(incident.status).label %></span>
+                <span class="tag tag--plain"><%= incident.is_published ? 'Veröffentlicht' : 'Entwurf' %></span>
+              </div>
+              <h3><%= incident.title %></h3>
+              <p class="incident-admin-excerpt"><%= incident.body.length > 190 ? incident.body.slice(0, 190) + '…' : incident.body %></p>
+              <p class="incident-admin-meta">
+                Angelegt <%= formatDateTime(incident.created_at) %> · Aktualisiert <%= formatDateTime(incident.updated_at) %><% if (incident.resolved_at) { %> · Behoben <%= formatDateTime(incident.resolved_at) %><% } %>
+              </p>
+            </div>
+            <div class="incident-admin-actions">
+              <a class="btn btn-secondary btn-xs" href="/admin/meldungen/<%= incident.id %>">Bearbeiten</a>
+              <% if (incident.status !== 'resolved') { %>
+                <form method="post" action="/admin/meldungen/<%= incident.id %>/status">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="return_to" value="/admin/meldungen">
+                  <input type="hidden" name="action" value="resolve">
+                  <button class="btn btn-quiet btn-xs" type="submit">Als behoben</button>
+                </form>
+              <% } else { %>
+                <form method="post" action="/admin/meldungen/<%= incident.id %>/status">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="return_to" value="/admin/meldungen">
+                  <input type="hidden" name="action" value="reopen">
+                  <button class="btn btn-quiet btn-xs" type="submit">Wieder öffnen</button>
+                </form>
+              <% } %>
+              <form method="post" action="/admin/meldungen/<%= incident.id %>/delete" data-confirm="Meldung „<%= incident.title %>“ wirklich löschen?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="return_to" value="/admin/meldungen">
+                <button class="btn btn-danger-quiet btn-xs" type="submit">Löschen</button>
+              </form>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<%- include('partials/end') %>

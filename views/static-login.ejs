@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main id="inhalt">
+  <%- include('partials/page-intro', {
+    no: '—',
+    kicker: 'Konto · Statische Vorschau',
+    title: 'Anmelden &',
+    accent: 'Konto.',
+    lead: 'Auf dieser statischen Vorschau gibt es kein Login. Anmeldung, Registrierung und Adminbereich laufen auf dem NitroNode-Server mit Node.js und Datenbank.',
+    sideLabel: 'NitroNode · Konto',
+    total: 'Vorschau'
+  }) %>
+
+  <section class="section static-login-section">
+    <div class="container static-login-grid">
+      <article class="static-login-card" id="konto" data-reveal>
+        <p class="mono-label">Anmeldung &amp; Konto</p>
+        <h2>Konten gibt es auf dem <span class="text-blue">Live-Server.</span></h2>
+        <p>Diese Seite ist der statische Export für GitHub Pages. Anmeldung, Registrierung, Konto und Adminbereich gehören zur Node.js-Anwendung mit Datenbank.</p>
+        <ul class="static-login-list">
+          <li>Anmelden und Konto erstellen</li>
+          <li>Passwort ändern und Sitzungen verwalten</li>
+          <li>Adminbereich für Team und Moderation</li>
+        </ul>
+        <p class="static-login-note">Damit auf dieser Vorschau keine kaputten Formulare stehen, gibt es hier bewusst kein Anmeldeformular.</p>
+      </article>
+
+      <aside class="static-login-side" data-reveal>
+        <p class="mono-label">Weiter im Überblick</p>
+        <h2>Das findest du hier.</h2>
+        <p>Die öffentlichen Seiten stehen vollständig bereit – mit Status, Team, Kontakt und Rechtstexten.</p>
+        <div class="static-login-links">
+          <a class="btn btn-primary" href="/status">Status ansehen <%- include('partials/arrow') %></a>
+          <a class="btn btn-secondary" href="/kontakt">Kontakt aufnehmen <%- include('partials/arrow') %></a>
+          <a class="btn btn-secondary" href="/">Zur Startseite</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

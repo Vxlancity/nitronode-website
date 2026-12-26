@@ -1,0 +1,13 @@
+node_modules/
+.env
+dist/
+.qa/
+shots/
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite-*
+*.log
+.DS_Store
+npm-debug.log*
+coverage/

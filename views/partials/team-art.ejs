@@ -1,0 +1,51 @@
+<div class="team-card-art team-card-art--<%= pattern %>" aria-hidden="true">
+  <svg class="team-art-svg" viewBox="0 0 180 240" preserveAspectRatio="xMidYMid slice" fill="none">
+    <% if (pattern === 1) { %>
+      <g stroke="rgba(145,160,184,.28)" stroke-width="1">
+        <path d="M20 20h140v200H20zM40 40h100v160H40zM60 60h60v120H60z"/>
+        <path d="M20 120h140M90 20v200"/>
+      </g>
+      <rect x="80" y="110" width="20" height="20" fill="#438cff"/>
+      <path d="M0 240L180 60" stroke="rgba(145,160,184,.2)"/>
+    <% } else if (pattern === 2) { %>
+      <g stroke="rgba(145,160,184,.28)" stroke-width="1">
+        <path d="M30 0v240M60 0v240M90 0v240M120 0v240M150 0v240"/>
+        <path d="M0 48h180M0 96h180M0 144h180M0 192h180"/>
+      </g>
+      <circle cx="120" cy="72" r="30" stroke="#438cff" stroke-width="1.5"/>
+      <circle cx="120" cy="72" r="12" fill="#35e0dc"/>
+      <path d="M0 214L180 34" stroke="rgba(245,248,255,.25)"/>
+    <% } else if (pattern === 3) { %>
+      <g stroke="rgba(145,160,184,.25)" stroke-width="1">
+        <path d="M0 40L180 220M0 80L180 260M0 0L180 180M0 100L100 200"/>
+        <path d="M90 0v240M0 120h180"/>
+      </g>
+      <path d="M24 36h52v52H24z" fill="#0c1425" stroke="#438cff" stroke-width="1.5"/>
+      <rect x="42" y="54" width="16" height="16" fill="#438cff"/>
+      <circle cx="132" cy="158" r="7" fill="#35e0dc"/>
+      <path d="M90 120h42v38" stroke="#35e0dc" stroke-width="1.5"/>
+    <% } else if (pattern === 4) { %>
+      <g stroke="rgba(145,160,184,.28)" stroke-width="1">
+        <path d="M0 30h180M0 60h180M0 90h180M0 120h180M0 150h180M0 180h180M0 210h180"/>
+      </g>
+      <g fill="#0c1425" stroke="#438cff" stroke-width="1.5">
+        <rect x="20" y="34" width="46" height="26"/>
+        <rect x="66" y="64" width="60" height="26"/>
+        <rect x="40" y="94" width="46" height="26"/>
+      </g>
+      <rect x="86" y="104" width="14" height="6" fill="#35e0dc"/>
+      <path d="M110 150h50v40h-50z" stroke="rgba(245,248,255,.3)"/>
+    <% } else { %>
+      <g stroke="rgba(145,160,184,.27)" stroke-width="1">
+        <circle cx="90" cy="92" r="68"/>
+        <circle cx="90" cy="92" r="44"/>
+        <path d="M90 0v240M0 92h180M22 24l136 136M158 24L22 160"/>
+      </g>
+      <rect x="80" y="82" width="20" height="20" fill="#35e0dc"/>
+      <circle cx="90" cy="92" r="4" fill="#060914"/>
+      <path d="M22 200h70M22 212h44" stroke="rgba(245,248,255,.4)" stroke-width="1.5"/>
+    <% } %>
+  </svg>
+  <span class="team-monogram"><%= initials %></span>
+  <span class="team-art-label">NN / <%= no %></span>
+</div>

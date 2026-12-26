@@ -1,0 +1,50 @@
+<% if (siteSettings.announcement) { %>
+  <div class="announcement" role="status">
+    <div class="container announcement-inner">
+      <span class="announcement-mark" aria-hidden="true"></span>
+      <span><%= siteSettings.announcement %></span>
+    </div>
+  </div>
+<% } %>
+<header class="site-header">
+  <div class="container nav-wrap">
+    <a class="brand-link" href="/" aria-label="NitroNode – zur Startseite">
+      <%- include('logo') %>
+    </a>
+
+    <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Menü öffnen">
+      <span class="nav-toggle-box" aria-hidden="true"><i></i><i></i></span>
+      <span class="nav-toggle-label">Menü</span>
+    </button>
+
+    <div class="site-nav" id="primary-nav">
+      <nav class="nav-links" aria-label="Hauptnavigation">
+        <a class="nav-link<%= activeNav === 'home' ? ' is-active' : '' %>" href="/"<%= activeNav === 'home' ? ' aria-current="page"' : '' %>>Startseite</a>
+        <a class="nav-link<%= activeNav === 'team' ? ' is-active' : '' %>" href="/team"<%= activeNav === 'team' ? ' aria-current="page"' : '' %>>Team</a>
+        <a class="nav-link<%= activeNav === 'partner' ? ' is-active' : '' %>" href="/partner"<%= activeNav === 'partner' ? ' aria-current="page"' : '' %>>Partner</a>
+        <a class="nav-link<%= activeNav === 'status' ? ' is-active' : '' %>" href="/status"<%= activeNav === 'status' ? ' aria-current="page"' : '' %>>Status</a>
+        <a class="nav-link<%= activeNav === 'kontakt' ? ' is-active' : '' %>" href="/kontakt"<%= activeNav === 'kontakt' ? ' aria-current="page"' : '' %>>Kontakt</a>
+      </nav>
+
+      <div class="nav-actions">
+        <% if (currentUser) { %>
+          <% if (currentUser.role !== 'user') { %>
+            <a class="nav-link nav-account" href="/admin">Admin</a>
+          <% } %>
+          <a class="nav-link<%= activeNav === 'account' ? ' is-active' : '' %>" href="/konto">Mein Konto</a>
+          <form class="nav-logout-form" method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="nav-text-button" type="submit">Abmelden</button>
+          </form>
+        <% } else { %>
+          <% if (registrationOpen) { %>
+            <a class="nav-link nav-login" href="/login">Anmelden</a>
+            <a class="btn btn-primary btn-sm" href="/register">Konto erstellen</a>
+          <% } else { %>
+            <a class="btn btn-primary btn-sm" href="/login">Anmelden</a>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,52 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Meldungen / Bearbeiten</p>
+    <h1>Meldung bearbeiten</h1>
+    <p class="admin-page-lead">Änderungen an veröffentlichten Meldungen erscheinen sofort auf der Statusseite. Beim Status „Behoben“ wird der Zeitpunkt automatisch gesetzt.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/admin/meldungen">← Zurück zu den Meldungen</a>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <p class="mono-label">Meldung / <%= incident.id %> · angelegt <%= formatDateTime(incident.created_at) %></p>
+      <h2><%= incident.title %></h2>
+    </div>
+    <div class="admin-incident-tags">
+      <span class="tag tag--<%= severityMeta(incident.severity).tone %>"><%= severityMeta(incident.severity).label %></span>
+      <span class="tag tag--<%= incidentStatusMeta(incident.status).tone %>"><%= incidentStatusMeta(incident.status).label %></span>
+    </div>
+  </div>
+
+  <form class="admin-form admin-form--grid" method="post" action="/admin/meldungen/<%= incident.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="return_to" value="/admin/meldungen">
+    <%- include('partials/incident-fields', { values, errors, prefix: 'edit-incident' }) %>
+    <div class="form-actions field--full">
+      <button class="btn btn-primary btn-sm" type="submit">Änderungen speichern <%- include('../partials/arrow') %></button>
+      <a class="btn btn-secondary btn-sm" href="/admin/meldungen">Abbrechen</a>
+      <% if (incident.resolved_at) { %><span class="form-hint">Behoben am <%= formatDateTime(incident.resolved_at) %>.</span><% } %>
+    </div>
+  </form>
+
+  <div class="admin-danger-zone">
+    <div>
+      <strong>Meldung löschen</strong>
+      <p>Entfernt die Meldung dauerhaft – auch von der öffentlichen Statusseite, falls sie veröffentlicht ist.</p>
+    </div>
+    <form method="post" action="/admin/meldungen/<%= incident.id %>/delete" data-confirm="Meldung „<%= incident.title %>“ wirklich dauerhaft löschen?">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="return_to" value="/admin/meldungen">
+      <button class="btn btn-danger-quiet btn-sm" type="submit">Endgültig löschen</button>
+    </form>
+  </div>
+</section>
+
+<%- include('partials/end') %>

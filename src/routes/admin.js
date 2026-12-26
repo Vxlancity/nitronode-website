@@ -1,0 +1,747 @@
+'use strict';
+
+const express = require('express');
+const data = require('../data');
+const { ROLES, SERVICE_STATUSES, INCIDENT_STATUSES } = require('../content');
+const {
+  aggregateStatus,
+  nowIso,
+  safeAdminReturn,
+} = require('../helpers');
+const {
+  adminIpGate,
+  requireRole,
+  setFlash,
+} = require('../middleware');
+const {
+  validateService,
+  validateIncident,
+  validateSettings,
+  isValidRole,
+} = require('../validation');
+
+function parseId(value) {
+  const id = Number.parseInt(value, 10);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function notFound(res) {
+  return res.status(404).render('error', {
+    pageTitle: 'Nicht gefunden',
+    code: 404,
+    title: 'Eintrag nicht gefunden',
+    message: 'Der gesuchte Eintrag existiert nicht oder wurde bereits gelöscht.',
+    bodyClass: 'error-page',
+  });
+}
+
+function redirectBack(req, res, fallback) {
+  return res.redirect(safeAdminReturn(req.body.return_to, fallback));
+}
+
+module.exports = function adminRoutes({ db, config }) {
+  const router = express.Router();
+
+  router.use(adminIpGate(config), requireRole('admin', 'moderator'));
+  router.use((req, res, next) => {
+    res.locals.adminNewMessages = data.countNewMessages(db);
+    next();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Übersicht
+  // ---------------------------------------------------------------------------
+  router.get('/', (req, res) => {
+    const services = data.listServices(db);
+    const allIncidents = data.listAllIncidents(db);
+    const isAdmin = req.user.role === 'admin';
+    const newMessages = data.countNewMessages(db);
+
+    let userStats = null;
+    let recentAudit = [];
+    if (isAdmin) {
+      const rows = db.prepare('SELECT role, is_blocked, COUNT(*) AS count FROM users GROUP BY role, is_blocked').all();
+      userStats = { total: 0, active: 0, blocked: 0, admins: 0, moderators: 0, members: 0 };
+      for (const row of rows) {
+        userStats.total += row.count;
+        if (row.is_blocked) userStats.blocked += row.count;
+        else userStats.active += row.count;
+        if (row.role === 'admin') userStats.admins += row.count;
+        if (row.role === 'moderator') userStats.moderators += row.count;
+        if (row.role === 'user') userStats.members += row.count;
+      }
+      recentAudit = db
+        .prepare('SELECT * FROM audit_log ORDER BY created_at DESC, id DESC LIMIT 7')
+        .all();
+    }
+
+    res.render('admin/dashboard', {
+      pageTitle: 'Übersicht | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'dashboard',
+      dashboard: {
+        isAdmin,
+        userStats,
+        serviceCount: services.length,
+        serviceIssues: services.filter((service) => service.status !== 'operational').length,
+        services: services.slice(0, 5),
+        systemStatus: aggregateStatus(services),
+        activeIncidents: allIncidents.filter((incident) => incident.status !== 'resolved').slice(0, 5),
+        activeIncidentCount: allIncidents.filter((incident) => incident.status !== 'resolved').length,
+        publishedIncidentCount: allIncidents.filter((incident) => incident.is_published).length,
+        newMessages,
+        recentMessages: data.listMessages(db, 'new').slice(0, 4),
+        recentAudit,
+      },
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Nutzerverwaltung (nur Administrator)
+  // ---------------------------------------------------------------------------
+  const usersRouter = express.Router();
+  usersRouter.use(requireRole('admin'));
+  usersRouter.use((req, res, next) => {
+    res.locals.adminSection = 'users';
+    next();
+  });
+
+  usersRouter.get('/', (req, res) => {
+    const q = String(req.query.q || '').trim().slice(0, 80);
+    const role = isValidRole(req.query.role) ? req.query.role : '';
+    const state = ['active', 'blocked'].includes(req.query.state) ? req.query.state : '';
+    const perPage = 20;
+
+    const where = [];
+    const args = [];
+    if (q) {
+      where.push('(instr(lower(name), lower(?)) > 0 OR instr(lower(email), lower(?)) > 0)');
+      args.push(q, q);
+    }
+    if (role) {
+      where.push('role = ?');
+      args.push(role);
+    }
+    if (state === 'active') where.push('is_blocked = 0');
+    if (state === 'blocked') where.push('is_blocked = 1');
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+    const total = db.prepare(`SELECT COUNT(*) AS count FROM users ${whereSql}`).get(...args).count;
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    let page = Number.parseInt(req.query.page, 10);
+    if (!Number.isInteger(page) || page < 1) page = 1;
+    if (page > totalPages) page = totalPages;
+
+    const users = db
+      .prepare(
+        `SELECT id, name, email, role, is_blocked, failed_login_attempts, locked_until,
+                last_login_at, created_at
+         FROM users ${whereSql}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...args, perPage, (page - 1) * perPage);
+
+    const pages = [];
+    for (let p = 1; p <= totalPages; p += 1) {
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (role) params.set('role', role);
+      if (state) params.set('state', state);
+      if (p > 1) params.set('page', String(p));
+      const query = params.toString();
+      pages.push({ page: p, href: `/admin/nutzer${query ? `?${query}` : ''}`, current: p === page });
+    }
+
+    const counts = {
+      total: db.prepare('SELECT COUNT(*) AS count FROM users').get().count,
+      blocked: db.prepare('SELECT COUNT(*) AS count FROM users WHERE is_blocked = 1').get().count,
+      admins: db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin'").get().count,
+      moderators: db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'moderator'").get().count,
+    };
+
+    res.render('admin/users', {
+      pageTitle: 'Nutzer | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'users',
+      users,
+      filters: { q, role, state },
+      pagination: { page, total, totalPages, pages },
+      counts,
+      activeAdminCount: data.countActiveAdmins(db),
+      currentUrl: req.originalUrl,
+    });
+  });
+
+  usersRouter.post('/:id/role', (req, res) => {
+    const id = parseId(req.params.id);
+    const target = id ? db.prepare('SELECT * FROM users WHERE id = ?').get(id) : null;
+    const newRole = String(req.body.role || '');
+
+    if (!target) {
+      setFlash(req, 'error', 'Der Nutzer existiert nicht.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (!isValidRole(newRole)) {
+      setFlash(req, 'error', 'Ungültige Rolle.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.id === req.user.id) {
+      setFlash(req, 'error', 'Du kannst deine eigene Rolle nicht ändern.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.role === newRole) {
+      setFlash(req, 'error', 'Diese Rolle ist bereits gesetzt.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (
+      target.role === 'admin' &&
+      newRole !== 'admin' &&
+      !target.is_blocked &&
+      data.countActiveAdmins(db) <= 1
+    ) {
+      setFlash(req, 'error', 'Der letzte aktive Administrator kann nicht herabgestuft werden.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+
+    db.prepare('UPDATE users SET role = ?, updated_at = ? WHERE id = ?').run(newRole, nowIso(), target.id);
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.user.role',
+      'user',
+      target.id,
+      `Rolle von ${target.email}: ${ROLES[target.role].label} → ${ROLES[newRole].label}`
+    );
+    setFlash(req, 'success', `Rolle von ${target.name} wurde auf „${ROLES[newRole].label}“ geändert.`);
+    return redirectBack(req, res, '/admin/nutzer');
+  });
+
+  usersRouter.post('/:id/block', (req, res) => {
+    const id = parseId(req.params.id);
+    const target = id ? db.prepare('SELECT * FROM users WHERE id = ?').get(id) : null;
+    if (!target) {
+      setFlash(req, 'error', 'Der Nutzer existiert nicht.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.id === req.user.id) {
+      setFlash(req, 'error', 'Du kannst dein eigenes Konto nicht sperren.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.is_blocked) {
+      setFlash(req, 'error', `${target.name} ist bereits gesperrt.`);
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.role === 'admin' && data.countActiveAdmins(db) <= 1) {
+      setFlash(req, 'error', 'Der letzte aktive Administrator kann nicht gesperrt werden.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+
+    db.prepare(
+      'UPDATE users SET is_blocked = 1, failed_login_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?'
+    ).run(nowIso(), target.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
+    data.writeAudit(db, req.user, 'admin.user.block', 'user', target.id, `Konto ${target.email} gesperrt`);
+    setFlash(req, 'success', `${target.name} wurde gesperrt und abgemeldet.`);
+    return redirectBack(req, res, '/admin/nutzer');
+  });
+
+  usersRouter.post('/:id/unblock', (req, res) => {
+    const id = parseId(req.params.id);
+    const target = id ? db.prepare('SELECT * FROM users WHERE id = ?').get(id) : null;
+    if (!target) {
+      setFlash(req, 'error', 'Der Nutzer existiert nicht.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (!target.is_blocked) {
+      setFlash(req, 'error', `${target.name} ist nicht gesperrt.`);
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+
+    db.prepare(
+      'UPDATE users SET is_blocked = 0, failed_login_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?'
+    ).run(nowIso(), target.id);
+    data.writeAudit(db, req.user, 'admin.user.unblock', 'user', target.id, `Konto ${target.email} entsperrt`);
+    setFlash(req, 'success', `${target.name} wurde entsperrt.`);
+    return redirectBack(req, res, '/admin/nutzer');
+  });
+
+  usersRouter.post('/:id/delete', (req, res) => {
+    const id = parseId(req.params.id);
+    const target = id ? db.prepare('SELECT * FROM users WHERE id = ?').get(id) : null;
+    if (!target) {
+      setFlash(req, 'error', 'Der Nutzer existiert nicht.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.id === req.user.id) {
+      setFlash(req, 'error', 'Du kannst dein eigenes Konto nicht löschen.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+    if (target.role === 'admin' && !target.is_blocked && data.countActiveAdmins(db) <= 1) {
+      setFlash(req, 'error', 'Der letzte aktive Administrator kann nicht gelöscht werden.');
+      return redirectBack(req, res, '/admin/nutzer');
+    }
+
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
+    db.prepare('DELETE FROM users WHERE id = ?').run(target.id);
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.user.delete',
+      'user',
+      target.id,
+      `Konto ${target.email} (${ROLES[target.role].label}) gelöscht`
+    );
+    setFlash(req, 'success', `${target.name} wurde dauerhaft gelöscht.`);
+    return redirectBack(req, res, '/admin/nutzer');
+  });
+
+  router.use('/nutzer', usersRouter);
+
+  // ---------------------------------------------------------------------------
+  // Statusdienste (Administrator und Moderator)
+  // ---------------------------------------------------------------------------
+  const statusRouter = express.Router();
+  statusRouter.use((req, res, next) => {
+    res.locals.adminSection = 'status';
+    next();
+  });
+
+  function renderStatusAdmin(req, res, options = {}) {
+    const services = data.listServices(db);
+    const maxSort = services.reduce((max, service) => Math.max(max, service.sort_order), 0);
+    return res.status(options.status || 200).render('admin/status', {
+      pageTitle: 'Statusdienste | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'status',
+      services,
+      addValues: options.addValues || {
+        name: '',
+        category: 'Plattform',
+        description: '',
+        status: 'operational',
+        note: '',
+        sort_order: String(maxSort + 10),
+      },
+      addErrors: options.addErrors || {},
+      editErrors: options.editErrors || null,
+      editValues: options.editValues || null,
+    });
+  }
+
+  statusRouter.get('/', (req, res) => renderStatusAdmin(req, res));
+
+  statusRouter.post('/services', (req, res) => {
+    const { values, errors } = validateService(req.body);
+    if (Object.keys(errors).length) {
+      return renderStatusAdmin(req, res, { status: 422, addValues: values, addErrors: errors });
+    }
+    const now = nowIso();
+    const result = db
+      .prepare(
+        `INSERT INTO services (name, category, description, status, note, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        values.name,
+        values.category,
+        values.description,
+        values.status,
+        values.note,
+        Number(values.sort_order),
+        now,
+        now
+      );
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.service.create',
+      'service',
+      result.lastInsertRowid,
+      `Dienst „${values.name}“ angelegt (${SERVICE_STATUSES[values.status].label})`
+    );
+    setFlash(req, 'success', `Dienst „${values.name}“ wurde angelegt.`);
+    return res.redirect('/admin/status');
+  });
+
+  statusRouter.post('/services/:id', (req, res) => {
+    const id = parseId(req.params.id);
+    const existing = id ? data.getService(db, id) : null;
+    if (!existing) return notFound(res);
+
+    const { values, errors } = validateService(req.body);
+    if (Object.keys(errors).length) {
+      return renderStatusAdmin(req, res, {
+        status: 422,
+        editErrors: { id: existing.id, errors },
+        editValues: { ...values, id: existing.id },
+      });
+    }
+
+    db.prepare(
+      `UPDATE services
+       SET name = ?, category = ?, description = ?, status = ?, note = ?, sort_order = ?, updated_at = ?
+       WHERE id = ?`
+    ).run(
+      values.name,
+      values.category,
+      values.description,
+      values.status,
+      values.note,
+      Number(values.sort_order),
+      nowIso(),
+      existing.id
+    );
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.service.update',
+      'service',
+      existing.id,
+      `Dienst „${values.name}“ bearbeitet (${SERVICE_STATUSES[values.status].label})`
+    );
+    setFlash(req, 'success', `Dienst „${values.name}“ wurde gespeichert.`);
+    return res.redirect('/admin/status');
+  });
+
+  statusRouter.post('/services/:id/delete', (req, res) => {
+    const id = parseId(req.params.id);
+    const existing = id ? data.getService(db, id) : null;
+    if (!existing) return notFound(res);
+
+    db.prepare('DELETE FROM services WHERE id = ?').run(existing.id);
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.service.delete',
+      'service',
+      existing.id,
+      `Dienst „${existing.name}“ gelöscht`
+    );
+    setFlash(req, 'success', `Dienst „${existing.name}“ wurde gelöscht.`);
+    return res.redirect('/admin/status');
+  });
+
+  router.use('/status', statusRouter);
+
+  // ---------------------------------------------------------------------------
+  // Meldungen / Vorfälle (Administrator und Moderator)
+  // ---------------------------------------------------------------------------
+  const incidentsRouter = express.Router();
+  incidentsRouter.use((req, res, next) => {
+    res.locals.adminSection = 'incidents';
+    next();
+  });
+
+  function renderIncidentsList(req, res, options = {}) {
+    return res.status(options.status || 200).render('admin/incidents', {
+      pageTitle: 'Meldungen | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'incidents',
+      incidents: data.listAllIncidents(db),
+      values: options.values || {
+        title: '',
+        body: '',
+        severity: 'minor',
+        status: 'investigating',
+        is_published: '1',
+      },
+      errors: options.errors || {},
+    });
+  }
+
+  function renderIncidentEdit(req, res, incident, options = {}) {
+    return res.status(options.status || 200).render('admin/incident-edit', {
+      pageTitle: 'Meldung bearbeiten | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'incidents',
+      incident,
+      values: options.values || {
+        title: incident.title,
+        body: incident.body,
+        severity: incident.severity,
+        status: incident.status,
+        is_published: incident.is_published ? '1' : '0',
+      },
+      errors: options.errors || {},
+    });
+  }
+
+  incidentsRouter.get('/', (req, res) => renderIncidentsList(req, res));
+
+  incidentsRouter.post('/', (req, res) => {
+    const { values, errors } = validateIncident(req.body);
+    if (Object.keys(errors).length) {
+      return renderIncidentsList(req, res, { status: 422, values, errors });
+    }
+    const now = nowIso();
+    const resolvedAt = values.status === 'resolved' ? now : null;
+    const result = db
+      .prepare(
+        `INSERT INTO incidents (title, body, severity, status, is_published, created_at, updated_at, resolved_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        values.title,
+        values.body,
+        values.severity,
+        values.status,
+        values.is_published === '1' ? 1 : 0,
+        now,
+        now,
+        resolvedAt
+      );
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.incident.create',
+      'incident',
+      result.lastInsertRowid,
+      `Meldung „${values.title}“ angelegt (${INCIDENT_STATUSES[values.status].label})`
+    );
+    setFlash(req, 'success', 'Die Meldung wurde angelegt.');
+    return res.redirect('/admin/meldungen');
+  });
+
+  incidentsRouter.get('/:id', (req, res) => {
+    const id = parseId(req.params.id);
+    const incident = id ? data.getIncident(db, id) : null;
+    if (!incident) return notFound(res);
+    return renderIncidentEdit(req, res, incident);
+  });
+
+  incidentsRouter.post('/:id', (req, res) => {
+    const id = parseId(req.params.id);
+    const incident = id ? data.getIncident(db, id) : null;
+    if (!incident) return notFound(res);
+
+    const { values, errors } = validateIncident(req.body);
+    if (Object.keys(errors).length) {
+      return renderIncidentEdit(req, res, incident, { status: 422, values, errors });
+    }
+
+    const now = nowIso();
+    let resolvedAt = incident.resolved_at;
+    if (values.status === 'resolved') {
+      if (!resolvedAt) resolvedAt = now;
+    } else {
+      resolvedAt = null;
+    }
+
+    db.prepare(
+      `UPDATE incidents
+       SET title = ?, body = ?, severity = ?, status = ?, is_published = ?,
+           updated_at = ?, resolved_at = ?
+       WHERE id = ?`
+    ).run(
+      values.title,
+      values.body,
+      values.severity,
+      values.status,
+      values.is_published === '1' ? 1 : 0,
+      now,
+      resolvedAt,
+      incident.id
+    );
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.incident.update',
+      'incident',
+      incident.id,
+      `Meldung „${values.title}“ bearbeitet (${INCIDENT_STATUSES[values.status].label})`
+    );
+    setFlash(req, 'success', 'Die Meldung wurde gespeichert.');
+    return redirectBack(req, res, '/admin/meldungen');
+  });
+
+  incidentsRouter.post('/:id/status', (req, res) => {
+    const id = parseId(req.params.id);
+    const incident = id ? data.getIncident(db, id) : null;
+    if (!incident) {
+      setFlash(req, 'error', 'Die Meldung existiert nicht.');
+      return redirectBack(req, res, '/admin/meldungen');
+    }
+    const action = req.body.action === 'resolve' ? 'resolve' : req.body.action === 'reopen' ? 'reopen' : '';
+    if (!action) {
+      setFlash(req, 'error', 'Unbekannte Aktion.');
+      return redirectBack(req, res, '/admin/meldungen');
+    }
+    const now = nowIso();
+    if (action === 'resolve') {
+      db.prepare(
+        "UPDATE incidents SET status = 'resolved', resolved_at = COALESCE(resolved_at, ?), updated_at = ? WHERE id = ?"
+      ).run(now, now, incident.id);
+      data.writeAudit(db, req.user, 'admin.incident.status', 'incident', incident.id, `Meldung „${incident.title}“ als behoben markiert`);
+      setFlash(req, 'success', 'Die Meldung wurde als behoben markiert.');
+    } else {
+      db.prepare(
+        "UPDATE incidents SET status = 'investigating', resolved_at = NULL, updated_at = ? WHERE id = ?"
+      ).run(now, incident.id);
+      data.writeAudit(db, req.user, 'admin.incident.status', 'incident', incident.id, `Meldung „${incident.title}“ wieder geöffnet`);
+      setFlash(req, 'success', 'Die Meldung wurde wieder geöffnet.');
+    }
+    return redirectBack(req, res, '/admin/meldungen');
+  });
+
+  incidentsRouter.post('/:id/delete', (req, res) => {
+    const id = parseId(req.params.id);
+    const incident = id ? data.getIncident(db, id) : null;
+    if (!incident) {
+      setFlash(req, 'error', 'Die Meldung existiert nicht.');
+      return redirectBack(req, res, '/admin/meldungen');
+    }
+    db.prepare('DELETE FROM incidents WHERE id = ?').run(incident.id);
+    data.writeAudit(db, req.user, 'admin.incident.delete', 'incident', incident.id, `Meldung „${incident.title}“ gelöscht`);
+    setFlash(req, 'success', 'Die Meldung wurde gelöscht.');
+    return redirectBack(req, res, '/admin/meldungen');
+  });
+
+  router.use('/meldungen', incidentsRouter);
+
+  // ---------------------------------------------------------------------------
+  // Kontaktanfragen (Administrator und Moderator)
+  // ---------------------------------------------------------------------------
+  const messagesRouter = express.Router();
+  messagesRouter.use((req, res, next) => {
+    res.locals.adminSection = 'messages';
+    next();
+  });
+
+  messagesRouter.get('/', (req, res) => {
+    const filter = ['new', 'done', 'all'].includes(req.query.status) ? req.query.status : 'all';
+    const counts = { all: 0, new: 0, done: 0 };
+    for (const row of db.prepare('SELECT status, COUNT(*) AS count FROM contact_messages GROUP BY status').all()) {
+      counts[row.status] = row.count;
+      counts.all += row.count;
+    }
+    res.render('admin/messages', {
+      pageTitle: 'Nachrichten | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'messages',
+      messages: data.listMessages(db, filter),
+      filter,
+      counts,
+      currentUrl: req.originalUrl,
+    });
+  });
+
+  messagesRouter.post('/:id/status', (req, res) => {
+    const id = parseId(req.params.id);
+    const message = id ? db.prepare('SELECT * FROM contact_messages WHERE id = ?').get(id) : null;
+    if (!message) {
+      setFlash(req, 'error', 'Die Nachricht existiert nicht.');
+      return redirectBack(req, res, '/admin/nachrichten');
+    }
+    const action = req.body.action === 'done' ? 'done' : req.body.action === 'reopen' ? 'reopen' : '';
+    if (!action) {
+      setFlash(req, 'error', 'Unbekannte Aktion.');
+      return redirectBack(req, res, '/admin/nachrichten');
+    }
+    const now = nowIso();
+    if (action === 'done') {
+      db.prepare("UPDATE contact_messages SET status = 'done', handled_at = ?, handled_by = ? WHERE id = ?").run(now, req.user.id, message.id);
+      data.writeAudit(db, req.user, 'admin.message.done', 'contact_message', message.id, `Nachricht „${message.subject}“ als erledigt markiert`);
+      setFlash(req, 'success', 'Die Nachricht wurde als erledigt markiert.');
+    } else {
+      db.prepare("UPDATE contact_messages SET status = 'new', handled_at = NULL, handled_by = NULL WHERE id = ?").run(message.id);
+      data.writeAudit(db, req.user, 'admin.message.reopen', 'contact_message', message.id, `Nachricht „${message.subject}“ wieder geöffnet`);
+      setFlash(req, 'success', 'Die Nachricht wurde wieder geöffnet.');
+    }
+    return redirectBack(req, res, '/admin/nachrichten');
+  });
+
+  messagesRouter.post('/:id/delete', (req, res) => {
+    const id = parseId(req.params.id);
+    const message = id ? db.prepare('SELECT * FROM contact_messages WHERE id = ?').get(id) : null;
+    if (!message) {
+      setFlash(req, 'error', 'Die Nachricht existiert nicht.');
+      return redirectBack(req, res, '/admin/nachrichten');
+    }
+    db.prepare('DELETE FROM contact_messages WHERE id = ?').run(message.id);
+    data.writeAudit(db, req.user, 'admin.message.delete', 'contact_message', message.id, `Nachricht „${message.subject}“ gelöscht`);
+    setFlash(req, 'success', 'Die Nachricht wurde gelöscht.');
+    return redirectBack(req, res, '/admin/nachrichten');
+  });
+
+  router.use('/nachrichten', messagesRouter);
+
+  // ---------------------------------------------------------------------------
+  // Website-Einstellungen (nur Administrator)
+  // ---------------------------------------------------------------------------
+  const settingsRouter = express.Router();
+  settingsRouter.use(requireRole('admin'));
+  settingsRouter.use((req, res, next) => {
+    res.locals.adminSection = 'settings';
+    next();
+  });
+
+  settingsRouter.get('/', (req, res) => {
+    const settings = data.readSettings(db);
+    res.render('admin/settings', {
+      pageTitle: 'Einstellungen | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'settings',
+      values: {
+        support_email: settings.support_email,
+        announcement: settings.announcement,
+        registration_open: settings.registration_open,
+      },
+      errors: {},
+    });
+  });
+
+  settingsRouter.post('/', (req, res) => {
+    const { values, errors } = validateSettings(req.body);
+    if (Object.keys(errors).length) {
+      return res.status(422).render('admin/settings', {
+        pageTitle: 'Einstellungen | Admin',
+        bodyClass: 'admin-page',
+        adminSection: 'settings',
+        values,
+        errors,
+      });
+    }
+    data.setSetting(db, 'support_email', values.support_email);
+    data.setSetting(db, 'announcement', values.announcement);
+    data.setSetting(db, 'registration_open', values.registration_open);
+    data.writeAudit(
+      db,
+      req.user,
+      'admin.settings.update',
+      'settings',
+      null,
+      `Support-Adresse: ${values.support_email}; Registrierung: ${values.registration_open === '1' ? 'offen' : 'geschlossen'}; Hinweis: ${values.announcement ? 'gesetzt' : 'leer'}`
+    );
+    setFlash(req, 'success', 'Die Einstellungen wurden gespeichert.');
+    return res.redirect('/admin/einstellungen');
+  });
+
+  router.use('/einstellungen', settingsRouter);
+
+  // ---------------------------------------------------------------------------
+  // Protokoll (nur Administrator)
+  // ---------------------------------------------------------------------------
+  const auditRouter = express.Router();
+  auditRouter.use(requireRole('admin'));
+  auditRouter.use((req, res, next) => {
+    res.locals.adminSection = 'audit';
+    next();
+  });
+
+  auditRouter.get('/', (req, res) => {
+    const entries = db
+      .prepare('SELECT * FROM audit_log ORDER BY created_at DESC, id DESC LIMIT 200')
+      .all();
+    res.render('admin/audit', {
+      pageTitle: 'Protokoll | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'audit',
+      entries,
+    });
+  });
+
+  router.use('/protokoll', auditRouter);
+
+  return router;
+};

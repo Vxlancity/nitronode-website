@@ -1,0 +1,87 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Einstellungen</p>
+    <h1>Website-Einstellungen</h1>
+    <p class="admin-page-lead">Steuere Support-Adresse, Hinweisbalken und Registrierung. Diese Einstellungen gelten sofort für alle öffentlichen Seiten.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/" target="_blank" rel="noopener">Website ansehen</a>
+  </div>
+</div>
+
+<div class="admin-columns admin-columns--settings">
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Öffentlicher Auftritt</p>
+        <h2>Einstellungen</h2>
+      </div>
+    </div>
+
+    <% if (Object.keys(errors).length) { %>
+      <div class="form-alert" role="alert">
+        <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+        Bitte prüfe die markierten Felder.
+      </div>
+    <% } %>
+
+    <form class="admin-form" method="post" action="/admin/einstellungen">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="field<%= errors.support_email ? ' has-error' : '' %>">
+        <label for="settings-support-email">Support-E-Mail-Adresse <span class="req" aria-hidden="true">*</span></label>
+        <input id="settings-support-email" name="support_email" type="email" value="<%= values.support_email %>" required maxlength="254" autocomplete="email"<%= errors.support_email ? ' aria-invalid="true" aria-describedby="settings-support-email-error"' : '' %>>
+        <% if (errors.support_email) { %>
+          <p class="field-error" id="settings-support-email-error"><%= errors.support_email %></p>
+        <% } %>
+        <p class="field-hint">Wird auf der Kontaktseite und im Footer angezeigt. Die rechtlichen Angaben im Impressum bleiben davon unberührt.</p>
+      </div>
+
+      <div class="field<%= errors.announcement ? ' has-error' : '' %>">
+        <label for="settings-announcement">Hinweisbalken <span class="field-optional">optional</span></label>
+        <textarea id="settings-announcement" name="announcement" rows="3" maxlength="240"<%= errors.announcement ? ' aria-invalid="true" aria-describedby="settings-announcement-error"' : '' %>><%= values.announcement %></textarea>
+        <% if (errors.announcement) { %>
+          <p class="field-error" id="settings-announcement-error"><%= errors.announcement %></p>
+        <% } %>
+        <p class="field-hint">Erscheint als schmaler Balken über dem Header auf allen öffentlichen Seiten. Leer lassen, um den Balken auszublenden.</p>
+      </div>
+
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" name="registration_open" value="1"<%= values.registration_open === '1' ? ' checked' : '' %>>
+          <span>Registrierung neuer Nutzerkonten erlauben</span>
+        </label>
+        <p class="field-hint">Wenn deaktiviert, zeigt die Registrierungsseite einen Hinweis und neue Konten können nicht angelegt werden. Bestehende Konten können sich weiterhin anmelden.</p>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" type="submit">Einstellungen speichern <%- include('../partials/arrow') %></button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="admin-panel admin-info-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Gut zu wissen</p>
+        <h2>Rechtliches &amp; Betrieb</h2>
+      </div>
+    </div>
+    <div class="admin-info-body">
+      <h3>Impressum und Datenschutz</h3>
+      <p>Die Anbieterangaben (Jason Hattel, Bachstraße 10, 96123 Litzendorf) und die Datenschutzerklärung stehen als Vorlagen in <code>views/impressum.ejs</code> und <code>views/datenschutz.ejs</code>. Änderungen an Anschrift, Telefonnummer oder Hosting-Anbieter werden dort vorgenommen.</p>
+      <h3>Statusseite</h3>
+      <p>Der Gesamtstatus wird automatisch aus den Statusdiensten berechnet. Die Reihenfolge: Störung vor Beeinträchtigung vor Wartung vor Betriebsbereit.</p>
+      <h3>Kontaktpostfach</h3>
+      <p>Das Formular speichert Nachrichten in der Datenbank. Es wird keine E-Mail-Benachrichtigung versendet – neue Nachrichten erscheinen unter „Nachrichten“ und als Zähler in der Navigation.</p>
+      <h3>Adminzugang</h3>
+      <p>Der Adminbereich ist nur für angemeldete Konten mit der Rolle Moderator oder Administrator erreichbar. Zusätzlich kann in der <code>.env</code> mit <code>ADMIN_ALLOWED_IPS</code> eine IP-Freigabe erzwungen werden.</p>
+    </div>
+  </aside>
+</div>
+
+<%- include('partials/end') %>

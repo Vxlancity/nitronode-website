@@ -1,0 +1,72 @@
+<div class="admin-shell">
+  <header class="admin-mobile-bar">
+    <a class="brand-link" href="/admin" aria-label="NitroNode Admin"><%- include('../../partials/logo') %></a>
+    <button class="admin-menu-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      Menü
+    </button>
+  </header>
+  <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin-Navigation">
+    <div class="admin-sidebar-head">
+      <a class="brand-link" href="/admin" aria-label="NitroNode Admin – zur Übersicht">
+        <%- include('../../partials/logo') %>
+      </a>
+      <span class="admin-badge">Admin</span>
+    </div>
+
+    <nav class="admin-nav" aria-label="Bereiche">
+      <p class="admin-nav-label">Verwaltung</p>
+      <a class="admin-nav-link<%= adminSection === 'dashboard' ? ' is-active' : '' %>" href="/admin"<%= adminSection === 'dashboard' ? ' aria-current="page"' : '' %>>
+        <%- include('nav-icon', { icon: 'dashboard' }) %><span>Übersicht</span>
+      </a>
+      <% if (currentUser.role === 'admin') { %>
+        <a class="admin-nav-link<%= adminSection === 'users' ? ' is-active' : '' %>" href="/admin/nutzer"<%= adminSection === 'users' ? ' aria-current="page"' : '' %>>
+          <%- include('nav-icon', { icon: 'users' }) %><span>Nutzer</span>
+        </a>
+      <% } %>
+      <a class="admin-nav-link<%= adminSection === 'status' ? ' is-active' : '' %>" href="/admin/status"<%= adminSection === 'status' ? ' aria-current="page"' : '' %>>
+        <%- include('nav-icon', { icon: 'status' }) %><span>Statusdienste</span>
+      </a>
+      <a class="admin-nav-link<%= adminSection === 'incidents' ? ' is-active' : '' %>" href="/admin/meldungen"<%= adminSection === 'incidents' ? ' aria-current="page"' : '' %>>
+        <%- include('nav-icon', { icon: 'incidents' }) %><span>Meldungen</span>
+      </a>
+      <a class="admin-nav-link<%= adminSection === 'messages' ? ' is-active' : '' %>" href="/admin/nachrichten"<%= adminSection === 'messages' ? ' aria-current="page"' : '' %>>
+        <%- include('nav-icon', { icon: 'messages' }) %><span>Nachrichten</span>
+        <% if (adminNewMessages > 0) { %><span class="admin-nav-badge" aria-label="<%= adminNewMessages %> neue"><%= adminNewMessages %></span><% } %>
+      </a>
+
+      <% if (currentUser.role === 'admin') { %>
+        <p class="admin-nav-label admin-nav-label--second">System</p>
+        <a class="admin-nav-link<%= adminSection === 'settings' ? ' is-active' : '' %>" href="/admin/einstellungen"<%= adminSection === 'settings' ? ' aria-current="page"' : '' %>>
+          <%- include('nav-icon', { icon: 'settings' }) %><span>Einstellungen</span>
+        </a>
+        <a class="admin-nav-link<%= adminSection === 'audit' ? ' is-active' : '' %>" href="/admin/protokoll"<%= adminSection === 'audit' ? ' aria-current="page"' : '' %>>
+          <%- include('nav-icon', { icon: 'audit' }) %><span>Protokoll</span>
+        </a>
+      <% } %>
+    </nav>
+
+    <div class="admin-sidebar-foot">
+      <a class="admin-site-link" href="/" target="_blank" rel="noopener">
+        Website ansehen
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 12L12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </a>
+      <div class="admin-user">
+        <span class="admin-avatar" aria-hidden="true"><%= getInitials(currentUser.name) %></span>
+        <div>
+          <strong><%= currentUser.name %></strong>
+          <span><%= ROLES[currentUser.role].label %></span>
+        </div>
+      </div>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="admin-logout" type="submit">
+          <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v12h4M11 5.5L15.5 9 11 12.5M7 9h8"/></svg>
+          Abmelden
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="admin-main-wrap">
+    <main id="inhalt" class="admin-main">
