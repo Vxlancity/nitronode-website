@@ -59,6 +59,13 @@ function seedDefaults(db) {
       now
     );
   }
+
+  // Schema-Version festhalten, damit Migrationen und Updater den Stand erkennen.
+  db.prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(
+    'schema_version',
+    '1',
+    now
+  );
 }
 
 function resolveAdminPassword(config) {
@@ -66,6 +73,11 @@ function resolveAdminPassword(config) {
   if (!password) {
     throw new Error(
       'ADMIN_PASSWORD fehlt. Bitte ADMIN_EMAIL und ADMIN_PASSWORD setzen und "npm run seed" ausführen.'
+    );
+  }
+  if (!config.allowDevAdminDefaults && config.devAdminPassword && password === config.devAdminPassword) {
+    throw new Error(
+      'ADMIN_PASSWORD darf in Produktion nicht das bekannte Entwicklungs-Passwort sein. Bitte ein eigenes, starkes Passwort setzen.'
     );
   }
   if (password.length < 10 || Buffer.byteLength(password, 'utf8') > 72) {
@@ -129,4 +141,4 @@ function ensureInitialAdmin(db, config) {
   return ensureAdmin(db, config);
 }
 
-module.exports = { seedDefaults, ensureAdmin, ensureInitialAdmin, DEFAULT_SERVICES };
+module.exports = { seedDefaults, ensureAdmin, ensureInitialAdmin, resolveAdminPassword, DEFAULT_SERVICES };

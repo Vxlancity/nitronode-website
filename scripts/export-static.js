@@ -25,6 +25,32 @@ const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const OUT_DIR = path.resolve(process.env.EXPORT_OUT_DIR || path.join(ROOT, 'dist'));
 
+// Der Export löscht das Zielverzeichnis vor dem Schreiben. Deshalb darf das Ziel
+// weder das Wurzelverzeichnis noch das Projekt selbst oder ein Quellordner sein.
+function assertSafeOutDir(outDir) {
+  const rawResolved = path.resolve(outDir);
+  const resolved = fs.existsSync(rawResolved) ? fs.realpathSync(rawResolved) : rawResolved;
+  const rootReal = fs.realpathSync(ROOT);
+  const publicReal = fs.realpathSync(PUBLIC_DIR);
+  const defaultDist = path.join(rootReal, 'dist');
+
+  if (resolved === path.parse(resolved).root) {
+    throw new Error('EXPORT_OUT_DIR darf nicht das Wurzelverzeichnis sein.');
+  }
+  const relToRoot = path.relative(rootReal, resolved);
+  if (relToRoot === '') {
+    throw new Error('EXPORT_OUT_DIR darf nicht das Projektverzeichnis selbst sein.');
+  }
+  if (resolved === defaultDist) return;
+  const relToPublic = path.relative(publicReal, resolved);
+  if (relToPublic === '' || (!relToPublic.startsWith('..') && !path.isAbsolute(relToPublic))) {
+    throw new Error('EXPORT_OUT_DIR darf nicht im Ordner public/ liegen.');
+  }
+  if (!relToRoot.startsWith('..') && !path.isAbsolute(relToRoot)) {
+    throw new Error('EXPORT_OUT_DIR darf innerhalb des Projekts nur der Ordner dist/ sein.');
+  }
+}
+
 const PAGES = [
   { route: '/', file: 'index.html', depth: 0 },
   { route: '/team', file: 'team/index.html', depth: 1 },
@@ -98,6 +124,7 @@ function startServer(app) {
 }
 
 async function exportStatic() {
+  assertSafeOutDir(OUT_DIR);
   // Der Export braucht keine Produktions-Secrets; die In-Memory-Datenbank wird frisch befüllt.
   const baseConfig = loadConfig({ ...process.env, NODE_ENV: 'development' });
   const config = { ...baseConfig, staticExport: true, cookieSecure: false };

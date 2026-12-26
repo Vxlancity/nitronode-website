@@ -83,6 +83,7 @@ function createApp({ db, config }) {
 
   const sessionStore = new SQLiteSessionStore(db);
   app.locals.sessionStore = sessionStore;
+  app.locals.appVersion = config.appVersion;
 
   app.use(
     session({
@@ -185,11 +186,17 @@ function createApp({ db, config }) {
       title: 'Zu viele Nachrichten',
       message: 'Du hast in kurzer Zeit mehrere Nachrichten gesendet. Bitte warte einen Moment.',
     }),
+    account: makeLimiter({
+      windowMs: 15 * 60 * 1000,
+      limit: 15,
+      title: 'Zu viele Versuche',
+      message: 'Zu viele Passwortänderungen in kurzer Zeit. Bitte warte einen Moment.',
+    }),
   };
 
   app.use(publicRoutes({ db, config, limiters }));
   app.use(authRoutes({ db, config, limiters }));
-  app.use(accountRoutes({ db, config }));
+  app.use(accountRoutes({ db, config, limiters }));
   app.use('/admin', adminRoutes({ db, config }));
 
   app.use((req, res) => {
@@ -205,8 +212,10 @@ function createApp({ db, config }) {
   // eslint-disable-next-line no-unused-vars
   app.use((error, req, res, next) => {
     const isTooLarge = error && error.type === 'entity.too.large';
-    const status = isTooLarge ? 413 : 500;
-    if (!isTooLarge) console.error('[nitronode] Anfrage fehlgeschlagen:', error);
+    const isBadRequest =
+      !isTooLarge && error && (error.type === 'entity.parse.failed' || (error.status >= 400 && error.status < 500 && error.expose));
+    const status = isTooLarge ? 413 : isBadRequest ? 400 : 500;
+    if (status === 500) console.error('[nitronode] Anfrage fehlgeschlagen:', error);
     if (res.headersSent) return next(error);
 
     res.locals.site = res.locals.site || content.site;
@@ -222,12 +231,14 @@ function createApp({ db, config }) {
     res.locals.adminNewMessages = 0;
 
     return res.status(status).render('error', {
-      pageTitle: isTooLarge ? 'Anfrage zu groß' : 'Interner Fehler',
+      pageTitle: isTooLarge ? 'Anfrage zu groß' : isBadRequest ? 'Ungültige Anfrage' : 'Interner Fehler',
       code: status,
-      title: isTooLarge ? 'Anfrage zu groß' : 'Da ist etwas schiefgelaufen',
+      title: isTooLarge ? 'Anfrage zu groß' : isBadRequest ? 'Ungültige Anfrage' : 'Da ist etwas schiefgelaufen',
       message: isTooLarge
         ? 'Die übermittelten Daten sind zu umfangreich. Bitte kürze deine Eingaben.'
-        : 'Der Server konnte die Anfrage nicht verarbeiten. Bitte versuche es später erneut.',
+        : isBadRequest
+          ? 'Die Anfrage konnte nicht verarbeitet werden. Bitte prüfe deine Eingaben und versuche es erneut.'
+          : 'Der Server konnte die Anfrage nicht verarbeiten. Bitte versuche es später erneut.',
       bodyClass: 'error-page',
     });
   });

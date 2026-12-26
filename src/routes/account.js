@@ -8,8 +8,9 @@ const { validatePasswordChange } = require('../validation');
 const { requireAuth, newCsrfToken, setFlash } = require('../middleware');
 const { regenerateSession, saveSession } = require('./auth');
 
-module.exports = function accountRoutes({ db, config }) {
+module.exports = function accountRoutes({ db, config, limiters }) {
   const router = express.Router();
+  const passwordLimiter = limiters && limiters.account ? limiters.account : (req, res, next) => next();
 
   function activeSessionCount(userId) {
     return db
@@ -31,7 +32,7 @@ module.exports = function accountRoutes({ db, config }) {
 
   router.get('/konto', requireAuth, (req, res) => renderAccount(req, res));
 
-  router.post('/konto/password', requireAuth, async (req, res) => {
+  router.post('/konto/password', passwordLimiter, requireAuth, async (req, res) => {
     const { currentPassword, newPassword, errors } = validatePasswordChange(req.body);
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
 

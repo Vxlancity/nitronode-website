@@ -100,6 +100,11 @@ function openDatabase(dbPath) {
 
 function migrate(db) {
   db.exec(SCHEMA);
+  db.prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(
+    'schema_version',
+    '1',
+    new Date().toISOString()
+  );
 }
 
 module.exports = { openDatabase, migrate };
