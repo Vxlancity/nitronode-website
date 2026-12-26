@@ -1,79 +1,90 @@
 # NitroNode – Website & Backend
 
-Neue Website für **nitronode.de** mit eigenständigem Design, echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als statische Vorschau über **GitHub Pages** veröffentlicht; die vollständige Node-App mit Login, Konto und Adminbereich läuft weiterhin auf dem eigenen Server. **Auf nitronode.de selbst wurde nichts umgestellt.**
+```text
+ ███╗   ██╗██╗████████╗██████╗  ██████╗ ███╗   ██╗ ██████╗ ██████╗ ███████╗
+ ████╗  ██║██║╚══██╔══╝██╔══██╗██╔═══██╗████╗  ██║██╔═══██╗██╔══██╗██╔════╝
+ ██╔██╗ ██║██║   ██║   ██████╔╝██║   ██║██╔██╗ ██║██║   ██║██║  ██║█████╗
+ ██║╚██╗██║██║   ██║   ██╔══██╗██║   ██║██║╚██╗██║██║   ██║██║  ██║██╔══╝
+ ██║ ╚████║██║   ██║   ██║  ██║╚██████╔╝██║ ╚████║╚██████╔╝██████╔╝███████╗
+ ╚═╝  ╚═══╝╚═╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝ ╚═════╝ ╚══════╝
+```
 
-- Repository: https://github.com/Vxlancity/nitronode-website
-- Statische Vorschau (GitHub Pages): https://vxlancity.github.io/nitronode-website/
-- Pages-Vorschau und Live-Server sind getrennte Betriebsarten: Pages kann nur statisch hosten, ohne Login, Adminbereich, Datenbank oder Kontaktformular.
+**Website, Kundenkonto und Admin-Center für NitroNode (nitronode.de)** – eine vollständige Node.js-Anwendung mit eigenständigem Design, echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite, Kontaktformular, Update-Verwaltung und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als statische Vorschau über **GitHub Pages** veröffentlicht.
 
-- Stand: 26.12.2026
-- Sprache: Deutsch
-- Betreiber laut Impressum: Jason Hattel, Bachstraße 10, 96123 Litzendorf, Deutschland
-- Projekt-Inhaber: Vxlancity
+[![Deploy GitHub Pages](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml/badge.svg)](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-438cff)](package.json)
+[![Lizenz: proprietär](https://img.shields.io/badge/Lizenz-propriet%C3%A4r%20%C2%B7%20Vxlancity-35e0dc)](LICENSE.md)
 
-## Enthaltene Seiten und Funktionen
+- **Repository:** https://github.com/Vxlancity/nitronode-website
+- **Statische Vorschau (GitHub Pages):** https://vxlancity.github.io/nitronode-website/
+- **Sprache:** Deutsch · **Stand:** 26.12.2026 · **Version:** 1.1.0 (zentral in `package.json`)
+- **Betreiber laut Impressum:** Jason Hattel, Bachstraße 10, 96123 Litzendorf, Deutschland
+- **Projekt-Inhaber:** Vxlancity · **Lizenz:** proprietär, siehe [LICENSE.md](LICENSE.md)
 
-| Bereich | Pfad | Inhalt |
+> **Hinweis:** Auf nitronode.de selbst wurde nichts umgestellt. GitHub Pages und der Node-Server sind getrennte Betriebsarten: Pages kann nur statisch hosten (ohne Login, Konto, Adminbereich, Datenbank oder Kontaktformular). Die vollständige App läuft auf einem eigenen Server oder in Pterodactyl.
+
+---
+
+## Ansichten
+
+Alle öffentlichen Seiten nutzen das gleiche Designsystem: dunkler Hintergrund (`#060914`), Panels (`#0c1425`), Blau (`#438cff`) und Cyan (`#35e0dc`) als Akzente, helle Schrift (`#f5f8ff`), gedämpfte Nebentexte (`#91a0b8`), lokale Schriften (Archivo, JetBrains Mono) und dezente Animationen. Die Live-Ansicht der öffentlichen Seiten gibt es unter https://vxlancity.github.io/nitronode-website/.
+
+| Ansicht | Pfad | Beschreibung |
 | --- | --- | --- |
-| Startseite | `/` | Hero, Live-Konsole mit Dienststatus, Features, Über uns, CTAs |
-| Team | `/team` | Jason, Nico, Jonas, Blockheater, redberry in den Rollen der alten Seite |
-| Partner | `/partner` | Partnerschaftsmodelle und Ablauf, CTA zum Kontaktformular |
-| Status | `/status` | Gesamtstatus, Statusdienste nach Kategorie, offene und kürzlich behobene Meldungen |
-| Kontakt | `/kontakt` | Kontaktdaten, zentrale Kontaktstelle, Kontaktformular (speichert im Admin-Postfach); auf GitHub Pages statischer Hinweis mit `mailto:` |
-| Impressum | `/impressum` | Anbieter, zentrale Kontaktstelle, Verantwortung nach § 18 Abs. 2 MStV, Hinweise |
-| Datenschutz | `/datenschutz` | Vollständige, an die neue Website und Konten angepasste Fassung |
-| Anmeldung / Registrierung | `/login`, `/register` | Echte Konten mit bcrypt-Hashes und serverseitigen Sitzungen; auf GitHub Pages statische Info-Seite ohne Formular |
-| Mein Konto | `/konto` | Kontodaten, Rolle, aktive Sitzungen, Passwort ändern, Abmelden |
-| Adminbereich | `/admin` | Übersicht, Nutzer, Statusdienste, Meldungen, Nachrichten, Einstellungen, Protokoll |
+| **Startseite** | `/` | Hero mit Claim und Handlungsaufforderungen, animierte Live-Konsole mit den ersten Statusdiensten und dem Gesamtstatus aus der Datenbank, Feature-Karten, Über-uns-Bereich, Statistiken und Kontakt-CTA |
+| **Team** | `/team` | Vorstellung des Teams (Jason, Nico, Jonas, Blockheater, redberry) mit Rollen und eigenen SVG-Illustrationen |
+| **Partner** | `/partner` | Partnerschaftsmodelle, Ablauf und Vorteile, CTA zum Kontaktformular |
+| **Status** | `/status` | Gesamtstatus, Statusdienste nach Kategorie, offene und kürzlich behobene Meldungen (Wartung/Vorfall) – alles im Adminbereich pflegbar |
+| **Kontakt** | `/kontakt` | Kontaktdaten, zentrale Kontaktstelle und Kontaktformular mit Honeypot (speichert im Admin-Postfach, kein SMTP-Versand); im statischen Export mit `mailto:`-Hinweis statt Formular |
+| **Impressum** | `/impressum` | Anbieter, zentrale Kontaktstelle, Verantwortung nach § 18 Abs. 2 MStV, Hinweise |
+| **Datenschutz** | `/datenschutz` | Datenschutzerklärung, an die Website, Konten und Sitzungen angepasst |
+| **Anmeldung / Registrierung** | `/login`, `/register` | Echte Konten mit bcrypt-Hashes und serverseitigen Sitzungen; im statischen Export reine Info-Seiten ohne Formular |
+| **Mein Konto** | `/konto` | Kontodaten, Rolle, aktive Sitzungen, Passwort ändern (beendet andere Sitzungen), Abmelden |
+| **Adminbereich** | `/admin` | Dunkles Seitenleisten-Layout mit Übersicht, Nutzern, Statusdiensten, Meldungen, Nachrichten, Einstellungen, Protokoll und Updates |
 
-Weitere Funktionen:
+Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By Vxlancity“** mit Link auf https://github.com/Vxlancity (öffnet in neuem Tab). In den Installations- und Update-Skripten erscheint **„Made By Vxlancity · github.com/Vxlancity“** im Header und in der Zusammenfassung.
 
-- **Watermark:** Auf jeder Seite steht in der Fußzeile „Made By Vxlancity“; der Name verlinkt in einem neuen Tab auf https://github.com/Vxlancity.
-- **Dezente Animationen:** sanftes Einblenden von Sektionen und Karten per IntersectionObserver, feine Hover-Übergänge, ein langsam wandernder Lichtstreifen in der Hero-Konsole, pulsierende Status-Punkte und hochzählende Zahlen. Bei `prefers-reduced-motion` ist alles sofort und ohne Bewegung sichtbar.
-- Hinweisbalken, Support-E-Mail-Adresse und Registrierung (offen/geschlossen) lassen sich im Adminbereich setzen.
-- Kontaktanfragen landen im Admin-Postfach und können als erledigt markiert, wieder geöffnet oder gelöscht werden. Es wird **keine E-Mail versendet** (kein SMTP angebunden).
-- Statusdienste und Meldungen (Wartung/Vorfall, Entwurf oder veröffentlicht, behoben) werden im Adminbereich gepflegt und sind sofort auf `/status` sichtbar.
-- Alle schreibenden Aktionen werden im Protokoll (`/admin/protokoll`, letzte 200 Einträge) festgehalten.
+---
+
+## Funktionen
+
+- **Öffentliche Website** mit Startseite, Team, Partner, Status, Kontakt, Impressum und Datenschutz; vollständig responsiv, ohne externe Schriften, Skripte, Tracker oder Karten.
+- **Statusseite & Meldungen:** Statusdienste (online, Wartung, gestört, offline) und Meldungen (Wartung/Vorfall) mit Entwurf/Veröffentlicht/Behoben, sofort wirksam auf `/status`.
+- **Konten:** Registrierung (offen/geschlossen im Admin steuerbar), Anmeldung, Kontoübersicht, Passwortwechsel mit Sitzungsende für andere Geräte, serverseitiger Logout.
+- **Rollen:** `user` (Mitglied), `moderator` (Moderator) und `admin` (Administrator) mit klarer Rechteprüfung auf jeder Route – auch bei direkten POST-Aufrufen.
+- **Adminbereich:** Übersicht, Nutzerverwaltung (Suche, Filter, Rollen, Sperren/Entsperren, Löschen), Statusdienste, Meldungen, Kontaktpostfach (erledigt/offen/löschen), Einstellungen (Hinweisbalken, Support-Adresse, Registrierung), Protokoll (letzte 200 Einträge), Updates.
+- **Kontaktformular:** speichert Anfragen in der SQLite-Datenbank und zeigt sie im Admin-Postfach. Es wird **keine E-Mail versendet** (kein SMTP angebunden).
+- **Admin-Updater „Updates“:** zeigt die installierte Version, prüft eine konfigurierbare Update-Quelle (Standard: dieses GitHub-Repository), zeigt die Änderungen und installiert ein Update mit Datenbank-Backup, Prüfsummen-/Signaturprüfung, Migrationen, Neustart und Protokolleintrag (Details unten).
+- **Zwei Installationswege:** interaktives SSH-Skript mit FeatherPanel-artiger Terminal-Oberfläche oder Pterodactyl-Egg ohne SSH-Zugriff.
+- **Statischer Export** der öffentlichen Seiten für GitHub Pages mit relativen Links, ohne Formulare und ohne Zugangsdaten.
+- **Sicherheit:** CSRF-Schutz, sichere Header (CSP, HSTS, X-Frame-Options …), Rate-Limits, Brute-Force-Sperre, strikte Produktionsprüfungen.
+
+---
 
 ## Technik
 
-- **Node.js** (>= 20, entwickelt und getestet mit 24.22.1), **Express 5**, **EJS**
-- **SQLite** über `better-sqlite3`, inklusive eigenem Session-Store in derselben Datenbank
-- **bcryptjs** (Standard: 12 Runden), `express-session`, `helmet`, `compression`, `express-rate-limit`, `dotenv`
-- Tests: `node:test` und `supertest`
-- Schriften: **Archivo** und **JetBrains Mono** lokal unter `public/fonts/` (SIL Open Font License), keine externen Anfragen
-- Icons und Illustrationen: eigene SVGs, keine Icon-Bibliothek, keine externen Requests
+| Bereich | Verwendet |
+| --- | --- |
+| Laufzeit | Node.js ≥ 20 (entwickelt und getestet mit Node 22/24), npm |
+| Web | Express 5, EJS-Templates (serverseitig gerendert) |
+| Datenbank | SQLite über `better-sqlite3`, eigener Session-Store in derselben Datenbank, Schema-Version & Migrationen |
+| Sicherheit | `helmet`, `express-session`, `express-rate-limit`, `bcryptjs`, CSRF-Token pro Sitzung |
+| Sonstiges | `compression`, `dotenv` |
+| Tests | `node:test` (Test-Runner von Node), `supertest` |
+| Schriften | Archivo und JetBrains Mono lokal unter `public/fonts/` (SIL Open Font License), keine externen Anfragen |
+| Icons/Illustrationen | eigene SVGs und CSS, keine Icon-Bibliothek, keine externen Requests |
+| Deployment | systemd + nginx + Let's Encrypt (SSH) oder Pterodactyl-Egg; GitHub Pages für die statische Vorschau |
 
-### Projektstruktur
+### Voraussetzungen
 
-```text
-server.js                 Startpunkt (lädt .env, öffnet DB, startet App)
-scripts/seed.js           Seed-Skript (Dienste, Einstellungen, Admin-Konto)
-scripts/export-static.js  Statischer Export der öffentlichen Seiten nach dist/
-src/
-  app.js                  Express-App, Sicherheitsheader, Sessions, CSRF, Rate-Limits
-  config.js               Konfiguration und Produktionsprüfungen
-  db.js                   SQLite-Verbindung und Schema
-  seed.js                 Standarddaten und Admin-Konto
-  session-store.js        SQLite-Session-Store
-  middleware.js           Rollen, CSRF, Flash, optionale Admin-IP-Freigabe
-  routes/                 public.js, auth.js, account.js, admin.js
-  content.js              Team, Features, Partnertexte, Status- und Rollenbezeichnungen
-  validation.js           Eingabeprüfung
-  data.js, helpers.js     Datenzugriff und Formatierung
-views/                    EJS-Seiten (öffentlich und admin/)
-public/                   CSS, JS, Fonts, Favicon, robots.txt
-tests/app.test.js         Integrationstests
-tests/static-export.test.js  Test für den statischen Export
-deploy/CNAME.example     Vorlage für die Custom Domain nitronode.de
-.github/workflows/pages.yml  GitHub-Actions-Workflow für GitHub Pages
-data/                     SQLite-Datei (gitignored)
-dist/                     Build-Ausgabe des Exports (gitignored)
-```
+- **Lokal:** Node.js ≥ 20 und npm
+- **Produktion (SSH):** Debian/Ubuntu-Server mit root-Zugang, systemd, Domain mit DNS-Eintrag auf den Server, offene Ports 22/80/443
+- **Pterodactyl:** Panel mit Wings, ein Server mit Node.js-22-Image (`ghcr.io/parkervcp/yolks:nodejs_22`)
+- **GitHub Pages:** nichts weiter – der Workflow `.github/workflows/pages.yml` baut und veröffentlicht automatisch
 
-## Lokaler Start
+---
 
-Voraussetzungen: Node.js >= 20 und npm.
+## Schnellstart lokal
 
 ```bash
 npm install
@@ -85,8 +96,9 @@ npm start
 Danach läuft die Seite unter `http://localhost:3000`.
 
 - `npm run dev` startet mit `node --watch`.
-- `npm run seed` legt `data/nitronode.db` an, erstellt die drei Standard-Statusdienste und das Admin-Konto. Ein vorhandenes Admin-Konto wird nicht überschrieben.
-- `npm run export` baut den statischen Export für GitHub Pages nach `dist/` (siehe unten).
+- `npm run seed` legt `data/nitronode.db` an, erstellt die Standard-Statusdienste und das Admin-Konto. Ein vorhandenes Admin-Konto wird nicht überschrieben.
+- `npm run migrate` prüft/aktualisiert das Datenbankschema (`settings.schema_version`) und ist auch Teil des Updaters.
+- `npm run export` baut den statischen Export für GitHub Pages nach `dist/`.
 - Wird lokal kein `ADMIN_PASSWORD` gesetzt, verwendet das Seed-Skript das unten dokumentierte Entwicklungs-Standardpasswort.
 
 ### Admin-Zugang (nur lokale Entwicklung)
@@ -97,15 +109,221 @@ Danach läuft die Seite unter `http://localhost:3000`.
 | E-Mail | `admin@nitronode.de` |
 | Passwort | `NitroNode-Admin-2026!` |
 
-**Dieses Passwort ist nur für die lokale Entwicklung gedacht und darf in Produktion nicht verwendet werden.** In Produktion ist `ADMIN_PASSWORD` Pflicht (siehe unten).
+**Dieses Passwort ist nur für die lokale Entwicklung gedacht.** In Produktion (`NODE_ENV=production`) verweigert die App den Start mit dem bekannten Entwicklungs-Passwort oder einem zu schwachen `SESSION_SECRET` und nennt den Grund.
 
-Admin-Passwort zurücksetzen (beendet alle Sitzungen dieses Kontos):
+Admin-Passwort zurücksetzen (beendet alle Sitzungen dieses Kontos, entsperrt das Konto und bestätigt die Admin-Rolle):
 
 ```bash
 RESET_ADMIN_PASSWORD=1 npm run seed
 ```
 
-Dabei wird `ADMIN_PASSWORD` aus der `.env` verwendet (lokal ersatzweise das Standardpasswort). Das Konto wird entsperrt und die Admin-Rolle bestätigt.
+Dabei wird `ADMIN_PASSWORD` aus der `.env` verwendet (lokal ersatzweise das Standardpasswort). Ein späterer Lauf ohne `RESET_ADMIN_PASSWORD=1` lässt ein bestehendes Passwort unverändert.
+
+---
+
+## Installation per SSH (Debian/Ubuntu)
+
+Für einen frischen Linux-Server liegen drei Skripte im Repo-Wurzelverzeichnis:
+
+| Skript | Aufgabe |
+| --- | --- |
+| `install.sh` | Richtet alles ein: Node.js ≥ 20, Benutzer `nitronode`, Dateien nach `/opt/nitronode`, `.env` (interaktiv oder nicht interaktiv), `npm ci --omit=dev`, `npm run seed`, systemd-Dienst, nginx-Reverse-Proxy, Let's Encrypt, Firewall-Hinweis |
+| `update.sh` | Sichert Datenbank und App-Dateien, lädt den aktuellen Stand aus dem GitHub-Repo, installiert Abhängigkeiten, führt Migrationen aus, startet den Dienst neu und prüft die Antwort |
+| `uninstall.sh` | Entfernt Dienst und nginx-Konfiguration; mit `--purge` zusätzlich Installationsordner, Datenbank, Benutzer und Zertifikat |
+
+### Voraussetzungen
+
+- Debian oder Ubuntu mit root-Zugang (`sudo`), systemd und Internetzugang
+- Domain, deren A/AAAA-Eintrag auf den Server zeigt (für HTTPS per Let's Encrypt), Ports 80/443 erreichbar
+- Der Projektordner liegt auf dem Server (z. B. per `git clone https://github.com/Vxlancity/nitronode-website.git`)
+
+### Installation
+
+```bash
+sudo bash install.sh
+```
+
+Der Installer fragt interaktiv nach **Domain**, **Admin-E-Mail** und **Admin-Passwort** (verdeckte Eingabe, mindestens 10 Zeichen, Bestätigung); das `SESSION_SECRET` erzeugt er automatisch mit 48 Byte Zufall. Alternativ nicht interaktiv:
+
+```bash
+sudo bash install.sh --yes --domain nitronode.de --admin-email admin@nitronode.de
+# ADMIN_PASSWORD kann als Umgebungsvariable gesetzt werden; fehlt es bei --yes, wird ein starkes Passwort erzeugt und in der Zusammenfassung angezeigt.
+```
+
+**Trockenlauf (verändert nichts, ideal zum Prüfen):**
+
+```bash
+bash install.sh --dry-run
+```
+
+Ablauf in 13 Schritten mit großem ASCII-Logo, Farbverlauf in den NitroNode-Farben, Spinner/Häkchen, Fortschrittsbalken, Fehlerboxen und Abschluss-Zusammenfassung (URLs, Admin-Zugang, Pfade, Befehle). Wasserzeichen „Made By Vxlancity · github.com/Vxlancity“ im Header und am Ende.
+
+| Option | Wirkung |
+| --- | --- |
+| `--dry-run` | Trockenlauf: zeigt alle Schritte, verändert nichts |
+| `-y`, `--yes` | Nicht interaktiv (Werte aus Umgebung oder Standard) |
+| `--domain NAME` | Domain setzen (sonst `NITRONODE_DOMAIN` oder Abfrage) |
+| `--admin-email MAIL` | Admin-E-Mail setzen (sonst `NITRONODE_ADMIN_EMAIL` oder Abfrage) |
+| `--skip-tls` | Kein Let's-Encrypt-Zertifikat anfordern |
+| `--configure-firewall` | `ufw`-Regeln für OpenSSH und Nginx setzen, falls `ufw` vorhanden ist |
+| `--no-color` | Farben und Animationen ausschalten |
+| `-h`, `--help` | Hilfe |
+
+**Darstellung:** Reine Bash-Mittel (ANSI-Farben, Unicode-Rahmen und -Symbole, Spinner, Fortschrittsbalken; 24-Bit-Farben wenn `COLORTERM=truecolor`, sonst 256-Farben). Ist die Ausgabe kein TTY oder ist `NO_COLOR` gesetzt, erscheint automatisch ein einfacher Textmodus mit ASCII-Symbolen und `[dry-run]`-Zeilen.
+
+Was der Installer einrichtet:
+
+1. **Node.js ≥ 20:** vorhandene Version wird geprüft; fehlt sie oder ist sie zu alt, wird Node 22 LTS über NodeSource installiert.
+2. **Systembenutzer** `nitronode` (ohne Login-Shell).
+3. **Dateien** nach `/opt/nitronode` (ohne `node_modules`, `data`, `.git`, `.env`, `dist`, `backups`).
+4. **`.env`** in `/opt/nitronode/.env` mit `NODE_ENV=production`, `HOST=127.0.0.1`, `DATABASE_PATH=/opt/nitronode/data/nitronode.db`, zufälligem `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BCRYPT_ROUNDS=12`, `TRUST_PROXY=1`, `UPDATE_SOURCE`; Rechte `640`, Eigentümer `root:nitronode`.
+5. **`npm ci --omit=dev`** und **`npm run seed`** als Benutzer `nitronode`.
+6. **systemd-Dienst** `nitronode.service` (`/etc/systemd/system/nitronode.service`, `Restart=always`, `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=full`, `ProtectHome`), aktiviert und gestartet.
+7. **nginx-Reverse-Proxy** auf `127.0.0.1:3000` (`/etc/nginx/sites-available/nitronode`), Konfigurationstest und Reload.
+8. **Let's Encrypt** per `certbot --nginx --redirect`; schlägt die Ausstellung fehl (z. B. weil DNS noch nicht zeigt), läuft die Seite per HTTP weiter und der Installer nennt den Befehl für einen späteren Versuch.
+9. **Healthcheck** auf `http://127.0.0.1:3000/` und **Firewall-Hinweis** (`ufw allow OpenSSH`, `ufw allow 'Nginx Full'`).
+10. **Zusammenfassung** mit Website-URL, Admin-URL, Admin-Mail, Pfaden und Betriebsbefehlen.
+
+Pfade nach der Installation: App `/opt/nitronode`, Datenbank `/opt/nitronode/data/nitronode.db`, Backups `/opt/nitronode/data/backups`, Konfiguration `/opt/nitronode/.env`.
+
+### Update per SSH
+
+```bash
+sudo bash /opt/nitronode/update.sh
+bash /opt/nitronode/update.sh --dry-run     # Trockenlauf
+sudo bash /opt/nitronode/update.sh --tarball https://example.org/update.tar.gz
+```
+
+Der Ablauf: Backups (SQLite-Backup per Online-Backup-API nach `data/backups/nitronode-<zeitstempel>.db`, App-Backup `data/backups/app-<zeitstempel>.tar.gz`) → Archiv von `https://github.com/Vxlancity/nitronode-website/archive/refs/heads/main.tar.gz` (per `--tarball` oder `UPDATE_TARBALL_URL` änderbar) laden und entpacken → Dateien übernehmen (`data/`, `.env`, `node_modules` bleiben erhalten) → `npm ci --omit=dev` → `npm run migrate` → `systemctl restart nitronode` → Healthcheck. Bei einem Fehler nennt das Skript die Backup-Pfade und den Rollback-Befehl.
+
+> Für geprüfte **Releases** mit Prüfsumme/Signatur und automatischem Datenbank-Backup ist der Updater im Adminbereich gedacht (siehe unten). `update.sh` ist der unkomplizierte Weg für den jeweils aktuellen `main`-Stand.
+
+### Deinstallation
+
+```bash
+sudo bash /opt/nitronode/uninstall.sh           # Dienst + nginx entfernen, Daten bleiben in /opt/nitronode
+sudo bash uninstall.sh --purge                  # zusätzlich Installationsordner, Datenbank, Benutzer, Zertifikat
+bash uninstall.sh --dry-run
+```
+
+---
+
+## Installation per Pterodactyl
+
+Im Ordner [`deploy/pterodactyl/`](deploy/pterodactyl/README.md) liegen ein fertiges Egg, ein optionales Startskript und eine ausführliche Anleitung:
+
+| Datei | Zweck |
+| --- | --- |
+| [`deploy/pterodactyl/egg-nitronode.json`](deploy/pterodactyl/egg-nitronode.json) | Egg im Format `PTDL_v2` zum Importieren (Name **NitroNode**, Docker-Image `ghcr.io/parkervcp/yolks:nodejs_22`) |
+| [`deploy/pterodactyl/start.sh`](deploy/pterodactyl/start.sh) | Optionales Startskript (setzt Standardwerte und startet `node server.js`) |
+| [`deploy/pterodactyl/README.md`](deploy/pterodactyl/README.md) | Anleitung: Egg importieren, Variablen setzen, Port zuweisen, Backups |
+
+Kurzfassung:
+
+1. **Egg importieren:** Panel → Adminbereich → Nests → **Import Egg** → `egg-nitronode.json`.
+2. **Server anlegen** und Variablen setzen: `PORT` (muss dem Allokations-Port entsprechen), `SESSION_SECRET` (Pflicht, ≥ 32 Zeichen), `ADMIN_EMAIL`, `ADMIN_PASSWORD` (Pflicht, ≥ 10 Zeichen), `DATABASE_PATH` (Standard `data/nitronode.db`), optional `RUN_STATIC_EXPORT=1` für `npm run export` bei der Installation.
+3. **Port zuweisen:** Network-Allokation anlegen und denselben Wert in `PORT` eintragen.
+4. **Installation:** startet automatisch; das Installationsskript installiert `nodejs`, `npm`, `tar`, `curl` (Alpine), führt `npm ci --omit=dev`, `npm run seed` und optional `npm run export` aus.
+5. **Start:** Startbefehl `node server.js`; alle Daten liegen im Server-Volume (`/mnt/server`). **Kein SSH-Zugriff nötig** – Konsole, Dateimanager und Backups laufen über das Panel.
+
+Die vollständigen Hinweise zu Variablen, Admin-Passwort-Reset, Backups und HTTPS stehen in [`deploy/pterodactyl/README.md`](deploy/pterodactyl/README.md).
+
+---
+
+## Konfiguration (`.env`)
+
+Vorlage: [`.env.example`](.env.example). Die `.env` gehört nicht ins Git (steht in `.gitignore`).
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `production` aktiviert Produktionsprüfungen, sichere Cookies, HSTS und erzwingt starke Werte für `SESSION_SECRET` und `ADMIN_PASSWORD` |
+| `PORT` | `3000` | Port der Anwendung (in Pterodactyl: Allokations-Port) |
+| `HOST` | `0.0.0.0` | Bind-Adresse; hinter nginx `127.0.0.1` (Installationsskript setzt das automatisch) |
+| `DATABASE_PATH` | `./data/nitronode.db` | Pfad zur SQLite-Datei; Verzeichnis wird automatisch angelegt; Backups landen im Unterordner `backups/` daneben |
+| `SESSION_SECRET` | nur Entwicklungs-Fallback | **In Produktion Pflicht:** mindestens 32 Zeichen, mindestens 10 verschiedene Zeichen, nicht der bekannte Entwicklungswert. Erzeugen mit `openssl rand -hex 48` |
+| `ADMIN_EMAIL` | `admin@nitronode.de` | E-Mail des Admin-Kontos (in Produktion gültige E-Mail-Adresse); wird beim Seed angelegt |
+| `ADMIN_PASSWORD` | lokal Standardpasswort | **In Produktion Pflicht:** 10–72 Byte, nicht das Entwicklungs-Passwort. Wird für `npm run seed` und `RESET_ADMIN_PASSWORD=1 npm run seed` verwendet |
+| `BCRYPT_ROUNDS` | `12` | bcrypt-Kosten zwischen 4 und 15 |
+| `TRUST_PROXY` | `false` | Hinter nginx/Caddy/Proxy auf `1` setzen (oder Anzahl vertrauenswürdiger Proxys); wichtig für Client-IP, sichere Cookies und Rate-Limits. Ohne Wert warnt die App in Produktion |
+| `COOKIE_SECURE` | in Produktion `true` | Erzwingt (`true`/`1`) oder deaktiviert (`false`/`0`) das `Secure`-Cookie; in Produktion aktiv lassen |
+| `ADMIN_ALLOWED_IPS` | leer | Optional: kommagetrennte IPs, für die `/admin` erreichbar ist; alle anderen erhalten `404` |
+| `UPDATE_SOURCE` | `https://github.com/Vxlancity/nitronode-website` | Update-Quelle für den Adminbereich „Updates“ (GitHub-Repository mit Releases) |
+| `UPDATE_SIGNING_PUBLIC_KEY` | leer | Optionaler Ed25519-Public-Key (Hex, Base64 oder PEM) für Signaturen der Update-Datei (`<archiv>.sig`) |
+| `UPDATE_ALLOW_UNVERIFIED` | `0` | Nur im Notfall: `1` erlaubt Updates, für die keine Prüfsumme/Signatur vorliegt (Standard: Abbruch) |
+| `UPDATE_SKIP_INSTALL` | `0` | Nur für Tests/Entwicklung: überspringt `npm ci` nach dem Dateitausch |
+| `RESET_ADMIN_PASSWORD` | leer | Nur für `npm run seed`: `1` setzt das Admin-Passwort auf `ADMIN_PASSWORD` zurück, entsperrt das Konto und beendet dessen Sitzungen |
+
+Nur für Tests/Entwicklung (nicht in `.env.example`): `UPDATE_API_BASE` (abweichende GitHub-API-Basis für den Updater-Test) und `UPDATE_APP_ROOT` (abweichendes App-Verzeichnis für den Updater-Test).
+
+---
+
+## Adminbereich
+
+Der Adminbereich ist für Gäste nicht erreichbar (Umleitung auf `/login?next=…`), angemeldete Nutzer ohne passende Rolle erhalten `403`. Jede schreibende Anfrage benötigt ein gültiges CSRF-Token der Sitzung.
+
+| Seite | Pfad | Rolle | Inhalt |
+| --- | --- | --- | --- |
+| Übersicht | `/admin` | Moderator, Admin | Kennzahlen, letzte Meldungen und Nachrichten |
+| Nutzer | `/admin/nutzer` | Admin | Suche/Filter, Rolle ändern, sperren/entsperren, löschen; Schutz des eigenen Kontos und des letzten aktiven Admins |
+| Statusdienste | `/admin/status` | Moderator, Admin | Dienste anlegen/bearbeiten/löschen, Status und Kategorie pflegen |
+| Meldungen | `/admin/meldungen` | Moderator, Admin | Wartung/Vorfall als Entwurf oder veröffentlicht, bearbeiten, behoben, wieder öffnen, löschen |
+| Nachrichten | `/admin/nachrichten` | Moderator, Admin | Kontaktanfragen aus dem Formular: erledigt/offen, löschen |
+| Einstellungen | `/admin/einstellungen` | Admin | Hinweisbalken, Support-E-Mail-Adresse, Registrierung öffnen/schließen |
+| Protokoll | `/admin/protokoll` | Admin | Letzte 200 Protokolleinträge (wer hat wann was geändert) |
+| **Updates** | `/admin/updates` | Admin | Installierte Version, Update-Prüfung, Änderungen, Update installieren |
+
+Beim Sperren oder Löschen eines Kontos sowie beim Passwortwechsel und Admin-Passwort-Reset werden die betroffenen Sitzungen sofort gelöscht.
+
+### Admin-Updater „Updates“
+
+Die Seite `/admin/updates` ist ausschließlich für die Rolle `admin` zugänglich (inklusive der POST-Endpunkte `/admin/updates/check` und `/admin/updates/install`, jeweils mit CSRF-Token). Die installierte Version kommt zentral aus `package.json` (`version`, aktuell `1.1.0`) und wird auf der Updates-Seite angezeigt.
+
+Angezeigt werden: installierte Version, Update-Quelle, erkannte Betriebsart (systemd, PM2, Pterodactyl oder direkter Start), Art der Prüfung (SHA-256 bzw. SHA-256 + Signatur) und das Ergebnis der letzten Prüfung (wird 10 Minuten zwischengespeichert). „Jetzt prüfen“ ruft die Update-Quelle ab; gibt es ein neueres Release, erscheinen Version, Veröffentlichungsdatum, Link, die Änderungen (als Text, HTML-escaped) und – falls vorhanden – das Update-Archiv.
+
+Ein Update läuft so ab:
+
+1. **Prüfung:** Das Release muss eine höhere Version als die installierte haben und ein Archiv `nitronode-<version>.tar.gz` enthalten (GitHub-Release-Asset). Ohne Archiv ist kein Update möglich.
+2. **Download & Verifikation:** Das Archiv wird heruntergeladen (maximal 50 MB). Geprüft wird der **SHA-256-Hash** – aus dem GitHub-Release-Digest oder aus `checksums.txt`/`SHA256SUMS`/`checksum.sha256` im Release. Ist `UPDATE_SIGNING_PUBLIC_KEY` gesetzt, wird zusätzlich die **Ed25519-Signatur** verlangt: Asset `<archiv>.sig` (Base64) über die Archivdatei. Fehlt jede Prüfmöglichkeit, bricht der Updater ab, außer `UPDATE_ALLOW_UNVERIFIED=1` ist ausdrücklich gesetzt.
+3. **Backup:** Die SQLite-Datenbank wird über die Online-Backup-API nach `<Datenbankordner>/backups/nitronode-<zeitstempel>.db` gesichert; die bisherigen App-Dateien werden nach `<Datenbankordner>/backups/app-<zeitstempel>/` kopiert.
+4. **Dateien:** Das Archiv wird sicher entpackt (keine Pfade außerhalb des Zielordners, keine Symlinks) und über die App-Dateien kopiert. Geschützt bleiben `data/`, `node_modules/`, `.git/`, `dist/`, `backups/`, `.qa/`, `shots/` sowie `.env*`.
+5. **Abhängigkeiten & Migrationen:** `npm ci --omit=dev` (außer `UPDATE_SKIP_INSTALL=1`) und danach `npm run migrate` in einem eigenen Node-Prozess (`scripts/migrate.js`).
+6. **Neustart:** Die App erkennt ihre Betriebsart automatisch:
+   - **systemd** (`INVOCATION_ID`, `JOURNAL_STREAM`, `SYSTEMD_EXEC_PID`): Prozess beendet sich sauber, systemd startet neu.
+   - **PM2** (`pm_id`, `PM2_HOME`, `pm_exec_path`): PM2 startet den Prozess neu.
+   - **Pterodactyl/Wings** (`P_SERVER_UUID`, `P_SERVER_LOCATION`, `PTERODACTYL`): Der Server-Prozess wird neu gestartet; falls nicht, im Panel auf „Start“ klicken.
+   - **Direkter Start:** Die Seite nennt den passenden Hinweis, dass der Prozess von Hand neu gestartet werden muss.
+7. **Protokoll & Meldung:** Erfolg oder Fehler landen im Protokoll (`admin.update.install` / `admin.update.failed`) und im letzten Ergebnis auf der Updates-Seite. Schlägt ein Schritt nach dem Dateitausch fehl (z. B. `npm ci` oder Migration), werden die vorherigen App-Dateien **automatisch wiederhergestellt**; das Datenbank-Backup bleibt erhalten und die Fehlermeldung nennt den Rollback-Hinweis samt Backup-Pfaden.
+
+**Kein paralleles Update:** Während einer laufenden Installation ist ein zweiter Update-Vorgang gesperrt (Lock im Prozess, Schaltfläche deaktiviert, Hinweis auf der Seite).
+
+**Voraussetzungen für ein Update-Release im GitHub-Repo:**
+
+- Release mit Tag `v<version>` (z. B. `v1.2.0`) und passender Version in `package.json` des Archivs
+- Asset `nitronode-<version>.tar.gz` mit einem Wurzelordner, der `package.json`, `server.js`, `scripts/migrate.js`, `src/`, `views/`, `public/` usw. enthält
+- Prüfsumme: GitHub-Release-Digest oder Asset `checksums.txt`/`SHA256SUMS` mit `<sha256>  nitronode-<version>.tar.gz`
+- Optional Signatur: Asset `nitronode-<version>.tar.gz.sig` (Ed25519-Signatur über die Archivdatei, Base64) und `UPDATE_SIGNING_PUBLIC_KEY` in der `.env`
+
+**Grenzen:** Die GitHub-API wird ohne Token abgefragt (60 Anfragen pro Stunde und IP). Der Updater benötigt Schreibrechte des App-Benutzers auf das App-Verzeichnis sowie `npm` im `PATH` (bei systemd-Installation über `/usr/bin/npm`, siehe `install.sh`). Läuft die App in einem schreibgeschützten Dateisystem, schlägt das Update mit klarer Meldung fehl; dann `update.sh` bzw. das Panel-Backup nutzen.
+
+---
+
+## Sicherheit
+
+- **SQL-Injection:** Alle Abfragen nutzen Prepared Statements mit Platzhaltern; dynamische `WHERE`-Teile bestehen nur aus festen Textbausteinen. IDs werden strikt als Ziffernfolge (`/^\d{1,10}$/`) geprüft.
+- **XSS:** EJS escaped alle Ausgaben (`<%=`), auch in Admin-Listen, Meldungen, Kontaktnachrichten, Status-Einträgen und Update-Änderungen; keine Inline-Skripte/-Styles, CSP nur eigene Quellen.
+- **CSRF:** Token pro Sitzung, global vor allen schreibenden Routen (inklusive Logout, Konto, Admin und Updates).
+- **Sessions:** serverseitig in SQLite, Cookie `nitronode.sid` mit `HttpOnly`, `SameSite=Lax`, in Produktion `Secure`, 7 Tage Laufzeit; neue Sitzungskennung bei Registrierung, Anmeldung und Passwortwechsel; Logout zerstört die Sitzung serverseitig.
+- **Brute-Force & Rate-Limits:** Konto nach 10 Fehlversuchen 15 Minuten gesperrt; Limits für Anmeldung (30/15 Min.), Registrierung (10/Std.), Kontaktformular (5/15 Min.) und Passwortwechsel (15/15 Min.).
+- **Passwortregeln:** mindestens 10 Zeichen bei Registrierung/Wechsel, bcrypt mit 12 Runden, maximal 72 Byte; Admin-Passwort in Produktion mindestens 10 Zeichen, nicht das Entwicklungs-Passwort.
+- **Rechte & IDOR:** Rollenprüfung pro Route und Methode; Nutzeraktionen prüfen die Zugehörigkeit zur eigenen Sitzung bzw. ID; Moderator-Routen sind für `user` gesperrt, Admin-Routen zusätzlich für `moderator`; optional `ADMIN_ALLOWED_IPS`.
+- **Header:** Content Security Policy, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, HSTS in Produktion; interne Seiten mit `Cache-Control: no-store` und `X-Robots-Tag: noindex, nofollow`.
+- **Body-Limits:** 24 KB; kaputte oder zu große Anfragen beantwortet die App mit `400`/`413` statt `500`.
+- **Fehlerbehandlung:** generische Fehlerseiten ohne Stacktraces oder interne Pfade; Details nur im Server-Log.
+- **Sichere Defaults:** In Produktion bricht die App bei fehlendem/kurzem/schwachem `SESSION_SECRET`, beim bekannten Entwicklungs-Secret, beim Entwicklungs-Admin-Passwort oder ungültiger `ADMIN_EMAIL` mit klarer Meldung ab. Das Seed-Skript legt in Produktion kein Admin-Konto ohne `ADMIN_PASSWORD` an.
+- **Export-Pfade:** `npm run export` verweigert gefährliche `EXPORT_OUT_DIR`-Werte (Dateisystemwurzel, Projektordner, Quellordner außer `dist/`, `public/`), bevor etwas gelöscht wird.
+- **Updater:** nur Admin + CSRF, Prüfsumme/Signatur, sichere Archivextraktion, Backups, automatischer Rollback der App-Dateien, Lock gegen parallele Updates.
+
+---
 
 ## Tests
 
@@ -113,28 +331,68 @@ Dabei wird `ADMIN_PASSWORD` aus der `.env` verwendet (lokal ersatzweise das Stan
 npm test
 ```
 
-Die 14 Tests laufen mit In-Memory-SQLite, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis. Abgedeckt sind:
+34 Tests in vier Dateien (Stand 26.12.2026) laufen mit `node --test`, In-Memory-SQLite, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
 
-- Konfigurationsprüfung für Produktion, Seed-Schutz ohne `ADMIN_PASSWORD`, Passwort-Reset mit Sitzungsende
-- öffentliche Seiten, Rechtstexte, Sicherheitsheader und 404
-- Adminbereich für Gäste nicht erreichbar, CSRF-Schutz
-- Registrierung mit Validierung, bcrypt-Hash, Session-Cookie, Honeypot und Duplikatprüfung
-- Anmeldung, Fehlversuche, Logout und Passwortwechsel (inklusive Abmeldung anderer Sitzungen)
-- Rollen und Rechte für `user`, `moderator`, `admin`
-- Sperren, Entsperren, Löschen, Suchen/Filtern, Schutz des eigenen Kontos
-- Statusdienste anlegen/bearbeiten/löschen und sofortige Wirkung auf `/status`
-- Meldungen als Entwurf/veröffentlicht, bearbeiten, behoben, wieder öffnen, löschen
-- Kontaktformular, Admin-Postfach, Erledigt-Status und Escaping von HTML in Nachrichten
-- Einstellungen: Hinweisbalken, Support-Adresse, Registrierung schließen/öffnen
-- Protokoll und optionale `ADMIN_ALLOWED_IPS`-Freigabe
-- Watermark-Link „Made By Vxlancity“ auf öffentlichen Seiten, Auth-Seiten und im Adminbereich
-- statischer Export: alle Seiten vorhanden, keine Formulare, keine Root-URLs, alle internen Links und Assets auflösbar, relative Font-Pfade, `.nojekyll`, kein `CNAME`, keine Datenbank/Secrets
+| Datei | Inhalt |
+| --- | --- |
+| `tests/app.test.js` | Integration: Konfigurations- und Seed-Schutz, öffentliche Seiten und Rechtstexte, Auth, Rollen, Statusdienste, Meldungen, Kontakt, Einstellungen, Protokoll |
+| `tests/security.test.js` | Produktions-Defaults, Header/HSTS/Body-Limit, Session-Rotation/Logout/Sperre, CSRF, XSS, SQLi und strikte IDs, Rechte bei direkten POSTs, Lockout, Passwortregeln, Rate-Limits, Export-Pfadschutz |
+| `tests/static-export.test.js` | Statischer Export: Seiten vorhanden, keine Formulare, relative Links, Assets, `.nojekyll`, keine Datenbank/Secrets |
+| `tests/updater.test.js` | Updater: Versionsvergleich, Quellen, Laufzeit-Erkennung, Admin-Seite (XSS-sicher, nur Admin), Installation mit Backup/Migration/Protokoll/Neustart, Prüfsumme, `checksums.txt`, Ed25519, Rollback bei Migrationsfehler, Parallel-Lock, echtes `scripts/migrate.js` |
 
-Zusätzlich wurden die zentralen öffentlichen Seiten und Adminansichten im Browser in 390 px, 1024 px und 1440 px geprüft und auf horizontales Überlaufen kontrolliert. Der statische Export wurde unter einem Unterpfad wie `/nitronode-website/` in Desktop- und Mobilbreite geprüft.
+Weitere Prüfungen:
+
+```bash
+npm run export                 # Statischer Export nach dist/
+bash -n install.sh update.sh uninstall.sh
+bash install.sh --dry-run      # Trockenlauf Installer
+bash update.sh --dry-run       # Trockenlauf Update (im Projektordner oder mit NITRONODE_INSTALL_DIR)
+bash uninstall.sh --dry-run
+node -e "JSON.parse(require('fs').readFileSync('deploy/pterodactyl/egg-nitronode.json','utf8'))"
+```
+
+---
+
+## Projektstruktur
+
+```text
+server.js                    Startpunkt (lädt .env, öffnet DB, startet App, sauberer Shutdown)
+install.sh                   SSH-Installer (Debian/Ubuntu, TUI, systemd, nginx, Let's Encrypt)
+update.sh                    SSH-Update (Backups, GitHub-Stand, npm ci, Migrationen, Neustart)
+uninstall.sh                 Deinstallation (optional --purge)
+LICENSE.md                   Proprietäre Lizenz (Copyright 2026 Vxlancity)
+scripts/
+  seed.js                    Seed: Dienste, Einstellungen, Admin-Konto
+  migrate.js                 Schema-Version/Migrationen (auch vom Updater genutzt)
+  export-static.js           Statischer Export der öffentlichen Seiten nach dist/
+src/
+  app.js                     Express-App, Sicherheitsheader, Sessions, CSRF, Rate-Limits
+  config.js                  Konfiguration und Produktionsprüfungen
+  db.js                      SQLite-Verbindung, Schema, Migrationen
+  seed.js                    Standarddaten und Admin-Konto
+  session-store.js           SQLite-Session-Store
+  middleware.js              Rollen, CSRF, Flash, optionale Admin-IP-Freigabe
+  updater.js                 Update-Prüfung, Download, Prüfsumme/Signatur, Backup, Rollback, Laufzeit-Erkennung
+  routes/                    public.js, auth.js, account.js, admin.js
+  content.js                 Team, Features, Partnertexte, Status- und Rollenbezeichnungen, Audit-Aktionen
+  validation.js              Eingabeprüfung
+  data.js, helpers.js        Datenzugriff und Formatierung
+views/                       EJS-Seiten (öffentlich und admin/, inkl. admin/updates.ejs)
+public/                      CSS, JS, Fonts, Favicon, robots.txt
+tests/                       app.test.js, security.test.js, static-export.test.js, updater.test.js
+deploy/
+  CNAME.example              Vorlage für die Custom Domain nitronode.de
+  pterodactyl/               egg-nitronode.json, start.sh, README.md
+.github/workflows/pages.yml  GitHub-Actions-Workflow für GitHub Pages
+data/                        SQLite-Datei und Backups (gitignored)
+dist/                        Build-Ausgabe des Exports (gitignored)
+```
+
+---
 
 ## GitHub Pages – statische Vorschau
 
-Der Workflow `.github/workflows/pages.yml` baut die Seite bei jedem Push auf `main` (und manuell per *Actions → Deploy GitHub Pages → Run workflow*):
+Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) baut die Seite bei jedem Push auf `main` (und manuell per *Actions → Deploy GitHub Pages → Run workflow*):
 
 1. `npm ci`
 2. `npm test` (schließt den Exporttest ein)
@@ -147,12 +405,12 @@ Der Export `scripts/export-static.js` startet die Express-App mit `staticExport:
 | --- | --- |
 | Startseite | `index.html` |
 | Team, Partner, Status, Kontakt, Impressum, Datenschutz | `<seite>/index.html` |
-| Anmeldung / Konto | `login/index.html` (statische Info-Seite) |
+| Anmeldung / Konto | `login/index.html` (statische Info-Seite, Registrierung zusätzlich auf `login/#konto`) |
 
 Dabei passiert Folgendes:
 
 - Root-relative URLs (`/team`, `/css/site.css`, `/fonts/…`) werden in relative Pfade umgeschrieben (`./team/`, `../css/site.css`), damit der Export unter `/nitronode-website/` und unter einer eigenen Domain funktioniert.
-- `/login`, `/register`, `/konto` und `/admin` zeigen auf die statische Info-Seite `login/` (Registrierung zusätzlich auf `login/#konto`). Dort steht klar, dass Anmeldung, Registrierung und Adminbereich nur auf dem Node-Server verfügbar sind. Es gibt auf den statischen Seiten **kein** `<form>`-Element.
+- `/login`, `/register`, `/konto` und `/admin` zeigen auf die statische Info-Seite `login/`. Dort steht klar, dass Anmeldung, Registrierung und Adminbereich nur auf dem Node-Server verfügbar sind. Es gibt auf den statischen Seiten **kein** `<form>`-Element.
 - Auf `/kontakt` ersetzt ein Hinweispanel das Formular; als Ausweg bleibt ein `mailto:`-Link zur Support-Adresse.
 - `public/` wird mitkopiert (CSS, JS, Fonts, Favicon, `robots.txt`); die CSS-Schriften werden relativ über `../fonts/…` geladen. `.nojekyll` wird angelegt.
 - `dist/` wird nicht committet. Ein vorhandenes `public/CNAME` würde mitkopiert; im Repo liegt bewusst keines, damit die Custom Domain nicht hart erzwungen wird.
@@ -177,231 +435,54 @@ Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Vorschau später
 2. Beim DNS-Anbieter für die Apex-Domain `nitronode.de` A-Records auf `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` setzen (alternativ per ALIAS/ANAME auf `vxlancity.github.io`) und für `www` einen CNAME auf `vxlancity.github.io`.
 3. In den Pages-Einstellungen *Enforce HTTPS* aktivieren und warten, bis das TLS-Zertifikat ausgestellt ist.
 
-**Wichtig:** GitHub Pages liefert nur die statische Vorschau. Login, Konto, Adminbereich und Kontaktformular benötigen die Node-App. Wer `nitronode.de` auf den Node-Server zeigen lässt, sollte die Pages-Vorschau unter `vxlancity.github.io/nitronode-website/` lassen und dort keine Custom Domain setzen – sonst zeigt die Apex-Domain auf die statische Vorschau statt auf das Backend.
+**Wichtig:** GitHub Pages liefert nur die statische Vorschau. Login, Konto, Adminbereich und Kontaktformular benötigen die Node-App. Wer `nitronode.de` auf den Node-Server zeigen lässt, sollte die Pages-Vorschau unter `vxlancity.github.io/nitronode-website/` lassen und dort keine Custom Domain setzen – sonst zeigt die Apex-Domain auf die statische Vorschau statt auf das Backend. Die DNS-Einträge für eine Pages-Custom-Domain stehen in Konkurrenz zur Apex-Domain des Node-Servers.
 
-## Rollen und Rechte
+---
 
-| Funktion | `user` | `moderator` | `admin` |
-| --- | --- | --- | --- |
-| Eigenes Konto (`/konto`), Passwort ändern | ja | ja | ja |
-| Admin-Übersicht | – | ja | ja |
-| Statusdienste, Meldungen, Nachrichten | – | ja | ja |
-| Nutzerverwaltung (`/admin/nutzer`) | – | – | ja |
-| Einstellungen (`/admin/einstellungen`) | – | – | ja |
-| Protokoll (`/admin/protokoll`) | – | – | ja |
+## Vor dem Livegang – was Vxlancity noch tun muss
 
-- Nicht angemeldete Besucher werden von `/admin` und `/konto` auf `/login?next=…` umgeleitet.
-- Angemeldete Nutzer ohne passende Rolle erhalten `403 – Kein Zugriff`.
-- Jede schreibende Anfrage benötigt ein gültiges CSRF-Token der Sitzung.
-- Optional kann der gesamte Adminbereich zusätzlich auf bestimmte IP-Adressen begrenzt werden (`ADMIN_ALLOWED_IPS`); andere Adressen erhalten `404`.
+1. **Hosting festlegen:** EU-Server mit Node ≥ 20, persistentem Dateisystem und AVV (oder Pterodactyl-Server). Der Datenschutztext nennt allgemein „einen Anbieter … auf Servern innerhalb der Europäischen Union“ und geht von einem geschlossenen AVV aus – vor Veröffentlichung den echten Anbieter und die AVV eintragen und die Abschnitte „Hosting“ und „Server-Logfiles“ prüfen.
+2. **Domain & HTTPS:** `nitronode.de` per DNS auf den Node-Server zeigen lassen (nicht auf GitHub Pages), `install.sh` ausführen oder den Pterodactyl-Server einrichten und HTTPS aktivieren.
+3. **Echte Zugangsdaten:** `SESSION_SECRET` (`openssl rand -hex 48`), starkes `ADMIN_PASSWORD`, `NODE_ENV=production`, `TRUST_PROXY=1` hinter dem Proxy. Das lokale Standardpasswort `NitroNode-Admin-2026!` gilt in Produktion nicht.
+4. **Erstes Update-Release anlegen:** Die Update-Seite zeigt Updates erst an, wenn im GitHub-Repo ein Release mit höherer Version und Asset `nitronode-<version>.tar.gz` (plus `checksums.txt`/`SHA256SUMS`, optional `.sig`) veröffentlicht ist. Bis dahin meldet die Seite „noch kein Release veröffentlicht“. Für die Signaturprüfung ein Ed25519-Schlüsselpaar erzeugen und den Public Key als `UPDATE_SIGNING_PUBLIC_KEY` setzen.
+5. **Postfach `support@nitronode.de`** sicherstellen und festlegen, wer Kontaktanfragen unter `/admin/nachrichten` bearbeitet. Es gibt keinen automatischen E-Mail-Versand; gewünschte SMTP-Benachrichtigungen wären eine Erweiterung.
+6. **Rechtstexte rechtlich prüfen lassen.** Impressum und Datenschutz wurden aus den alten Seiten übernommen und an die neue Website angepasst (Stand 26.12.2026; alter Stand 10.12.2026), ersetzen aber keine Rechtsberatung. Besonders prüfen: Hosting-Anbieter/AVV, tatsächliche Server-Logfiles und Aufbewahrungsfristen, Kontaktformular-Speicherung, Konto- und Sessiondaten, Widerrufs-/Widerspruchsangaben.
+7. **Partner und Team bestätigen.** Für die Partner-Seite lagen keine echten Partnernamen oder Logos vor; sie beschreibt deshalb Partnerschaftsmodelle und den Ablauf. Teamangaben und Rollen stammen aus der alten Seite und sollten vor Livegang bestätigt werden.
+8. **Betrieb klären:** regelmäßige Backups (Panel oder `data/backups/`), Monitoring/Logrotate, wer den Status pflegt, und wie das Admin-Konto abgesichert wird (starkes Passwort, optional `ADMIN_ALLOWED_IPS`).
 
-### Nutzerverwaltung
-
-- Suche nach Name/E-Mail, Filter nach Rolle und Status (aktiv/gesperrt), Pagination
-- Rolle ändern (`Mitglied`, `Moderator`, `Administrator`)
-- Sperren und Entsperren; beim Sperren werden alle Sitzungen der Person sofort gelöscht
-- Dauerhaft löschen; auch dabei werden alle Sitzungen gelöscht
-- Schutzregeln: Das eigene Konto kann nicht gesperrt, gelöscht oder in der Rolle geändert werden. Der letzte aktive Administrator kann nicht gesperrt, gelöscht oder herabgestuft werden.
-
-## Sicherheit
-
-- Passwörter werden ausschließlich als bcrypt-Hash gespeichert (Standard 12 Runden, maximal 72 Byte).
-- Sitzungen liegen serverseitig in SQLite; das Cookie heißt `nitronode.sid`, ist `HttpOnly`, `SameSite=Lax`, in Produktion `Secure`, und läuft nach 7 Tagen ab.
-- Neue Sitzungskennung bei Registrierung, Anmeldung und Passwortwechsel; Passwortwechsel und Passwort-Reset beenden andere Sitzungen.
-- Nach 10 fehlgeschlagenen Anmeldeversuchen ist das Konto 15 Minuten gesperrt. Die Anmeldung gibt keine Auskunft darüber, ob die E-Mail-Adresse existiert.
-- CSRF-Schutz über ein Token pro Sitzung; HTML-Ausgabe wird von EJS escaped.
-- Rate-Limits: Anmeldung 30/15 Min., Registrierung 10/Std., Kontaktformular 5/15 Min. (pro Prozess im Speicher).
-- Sicherheitsheader über helmet: Content Security Policy nur eigene Quellen, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy; interne Seiten mit `Cache-Control: no-store` und `X-Robots-Tag: noindex, nofollow`.
-- Honeypot-Felder in Registrierung und Kontaktformular; Request-Body-Limit 24 KB.
-- Keine externen Schriften, Skripte, Tracker oder Karten; `upgrade-insecure-requests` und HSTS in Produktion.
-
-## Konfiguration (`.env`)
-
-| Variable | Standard | Bedeutung |
-| --- | --- | --- |
-| `NODE_ENV` | `development` | `production` aktiviert Produktionsprüfungen, sichere Cookies, HSTS und erzwingt `SESSION_SECRET` |
-| `PORT` | `3000` | Port der Anwendung |
-| `HOST` | `0.0.0.0` | Bind-Adresse; hinter Reverse Proxy z. B. `127.0.0.1` |
-| `DATABASE_PATH` | `./data/nitronode.db` | Pfad zur SQLite-Datei; Verzeichnis wird automatisch erstellt |
-| `SESSION_SECRET` | nur Entwicklungs-Fallback | In Produktion Pflicht, mindestens 32 Zeichen; erzeugen mit `openssl rand -hex 48` |
-| `ADMIN_EMAIL` | `admin@nitronode.de` | E-Mail des beim Seed anzulegenden Admin-Kontos |
-| `ADMIN_PASSWORD` | lokal Standardpasswort | In Produktion Pflicht (mindestens 10, höchstens 72 Byte); nur für Seed/Reset nötig |
-| `BCRYPT_ROUNDS` | `12` | bcrypt-Kosten zwischen 4 und 15 |
-| `TRUST_PROXY` | `false` | Hinter nginx/Caddy auf `1` setzen (oder Anzahl vertrauenswürdiger Proxys); wichtig für korrekte Client-IP |
-| `COOKIE_SECURE` | in Produktion `true` | Erzwingt bzw. deaktiviert das `Secure`-Cookie; sollte in Produktion aktiv bleiben |
-| `ADMIN_ALLOWED_IPS` | leer | Optional: kommagetrennte IPs, für die `/admin` erreichbar ist; alle anderen erhalten 404 |
-
-## Deployment in Produktion
-
-Die App braucht einen Server mit **Node.js >= 20**, dauerhaft beschreibbarem Speicher für die SQLite-Datei und einen Reverse Proxy für HTTPS. Klassisches PHP-only-Shared-Hosting ohne Node-Unterstützung reicht nicht aus; geeignet sind z. B. ein Linux-VPS/Server oder Managed-Node-Hosting mit persistentem Dateisystem.
-
-### 1. Domain und Server
-
-1. Server mit Standort in der EU wählen und dort **Auftragsverarbeitungsvertrag (AVV)** abschließen.
-2. DNS: A/AAAA-Eintrag für `nitronode.de` (und optional `www`) auf den Server richten.
-3. Firewall: nur 80/443 öffentlich, Port 3000 nur lokal.
-
-### 2. Anwendung einrichten
-
-```bash
-sudo useradd --system --create-home --home-dir /var/lib/nitronode --shell /usr/sbin/nologin nitronode
-sudo mkdir -p /opt/nitronode /var/lib/nitronode
-# Projekt nach /opt/nitronode kopieren (z. B. per git clone oder rsync)
-cd /opt/nitronode
-npm ci --omit=dev
-sudo chown -R nitronode:nitronode /opt/nitronode /var/lib/nitronode
-```
-
-Falls kein passendes Prebuilt-Binary für `better-sqlite3` vorhanden ist, werden Build-Werkzeuge (`python3`, `make`, `g++`) benötigt.
-
-`.env` in `/opt/nitronode/.env` anlegen (Rechte `chmod 600`, Eigentümer `nitronode`):
-
-```env
-NODE_ENV=production
-PORT=3000
-HOST=127.0.0.1
-DATABASE_PATH=/var/lib/nitronode/nitronode.db
-
-# Erzeugen mit: openssl rand -hex 48
-SESSION_SECRET=<mindestens 32 zufällige Zeichen>
-
-ADMIN_EMAIL=admin@nitronode.de
-ADMIN_PASSWORD=<starkes, einmaliges Passwort, mindestens 10 Zeichen>
-
-BCRYPT_ROUNDS=12
-TRUST_PROXY=1
-# COOKIE_SECURE=true
-# Optional, z. B. nur für feste Büro-/VPN-IPs:
-# ADMIN_ALLOWED_IPS=203.0.113.10
-```
-
-Wichtig: Ohne `SESSION_SECRET` (>= 32 Zeichen) startet die App in Produktion nicht. Ohne `ADMIN_PASSWORD` kann das erste Admin-Konto nicht angelegt werden. `HOST=127.0.0.1` setzt einen Reverse Proxy voraus.
-
-### 3. Datenbank und Admin anlegen
-
-```bash
-cd /opt/nitronode
-sudo -u nitronode npm run seed
-```
-
-Das Skript liest die `.env`, legt die Datenbank an, erstellt die Standarddienste und das Admin-Konto mit `ADMIN_PASSWORD`. Das Passwort wird nicht protokolliert. Ein späterer Passwort-Reset erfolgt mit `RESET_ADMIN_PASSWORD=1 npm run seed` (setzt `ADMIN_PASSWORD` in der `.env` voraus) und beendet alle Sitzungen des Admin-Kontos.
-
-### 4. Dienst mit systemd starten
-
-Beispiel `/etc/systemd/system/nitronode.service`:
-
-```ini
-[Unit]
-Description=NitroNode Website
-After=network.target
-
-[Service]
-Type=simple
-User=nitronode
-Group=nitronode
-WorkingDirectory=/opt/nitronode
-EnvironmentFile=/opt/nitronode/.env
-ExecStart=/usr/bin/node server.js
-Restart=on-failure
-RestartSec=3
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/var/lib/nitronode
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now nitronode
-sudo systemctl status nitronode
-```
-
-Node-Pfad ggf. mit `which node` prüfen und `ExecStart` anpassen.
-
-### 5. Reverse Proxy und HTTPS (nginx-Beispiel)
-
-```nginx
-server {
-    listen 80;
-    listen [::]:80;
-    server_name nitronode.de;
-
-    location /.well-known/acme-challenge/ {
-        root /var/www/html;
-    }
-
-    location / {
-        return 301 https://$host$request_uri;
-    }
-}
-
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
-    server_name nitronode.de;
-
-    ssl_certificate     /etc/letsencrypt/live/nitronode.de/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/nitronode.de/privkey.pem;
-
-    client_max_body_size 64k;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-- Zertifikat mit Let's Encrypt (z. B. `certbot`) ausstellen; die Konfiguration ggf. mit `certbot --nginx` ergänzen.
-- Optional `www.nitronode.de` per eigenem Server-Block dauerhaft auf `https://nitronode.de` umleiten.
-- `TRUST_PROXY=1` nur setzen, wenn tatsächlich ein vertrauenswürdiger Reverse Proxy davorsteht. `ADMIN_ALLOWED_IPS` arbeitet mit `req.ip` und funktioniert nur mit korrekt konfiguriertem Proxy.
-- Danach `curl -I https://nitronode.de/` prüfen und im Browser `/admin` öffnen.
-
-### 6. Backups
-
-Die Datenbank läuft im WAL-Modus (`nitronode.db` plus `-wal`/`-shm`). Für ein konsistentes Backup im laufenden Betrieb:
-
-```bash
-sqlite3 /var/lib/nitronode/nitronode.db ".backup '/var/backups/nitronode-$(date +%F-%H%M).db'"
-```
-
-Alternativ den Dienst kurz stoppen und `nitronode.db`, `nitronode.db-wal` und `nitronode.db-shm` gemeinsam kopieren. Backups regelmäßig aufbewahren und gelegentlich eine Wiederherstellung testen. Die SQLite-Datei nicht in ein nicht persistentes Container-Dateisystem legen.
-
-### 7. Updates
-
-```bash
-# vorher Backup anlegen
-cd /opt/nitronode
-git pull                # bzw. neuen Stand einspielen
-npm ci --omit=dev
-sudo systemctl restart nitronode
-```
-
-Das Schema wird beim Start mit `CREATE TABLE IF NOT EXISTS` ergänzt; es gibt derzeit keine separaten Migrationen. Vor Updates mit geänderten Tabellen ein Backup einspielen können.
-
-## Vor dem Livegang – was Vxlancity braucht
-
-1. **Hosting-Anbieter festlegen** (EU-Server, Node >= 20, persistentes Dateisystem, AVV). Der Datenschutztext nennt derzeit allgemein „einen Anbieter … auf Servern innerhalb der Europäischen Union“ und geht von einem geschlossenen AVV aus. Vor Veröffentlichung den echten Anbieter und die AVV dort eintragen und die Abschnitte „Hosting“ und „Server-Logfiles“ prüfen.
-2. **Domain `nitronode.de`** auf den neuen Server zeigen lassen (DNS), HTTPS einrichten und entscheiden, ob `www.` auf die Hauptdomain umleitet. Die GitHub-Pages-Vorschau bleibt bis dahin unter https://vxlancity.github.io/nitronode-website/ erreichbar; die DNS-Einträge für eine Pages-Custom-Domain (siehe Abschnitt GitHub Pages) stehen in Konkurrenz zur Apex-Domain des Node-Servers. GitHub Pages im Repo unter *Settings → Pages* auf *Source: GitHub Actions* prüfen. Der `gh`-CLI-Login auf dem Entwicklungsrechner ist nicht nötig, solange Pushes über die verbundene GitHub-App oder einen eigenen Git-Login erfolgen.
-3. **Echte Zugangsdaten setzen:** `SESSION_SECRET` (`openssl rand -hex 48`), starkes `ADMIN_PASSWORD`, `NODE_ENV=production`, `DATABASE_PATH` außerhalb des Projektordners, `TRUST_PROXY=1` hinter dem Proxy. Das lokale Standardpasswort `NitroNode-Admin-2026!` darf live nicht gelten.
-4. **Postfach `support@nitronode.de`** sicherstellen und festlegen, wer Kontaktanfragen aus `/admin/nachrichten` bearbeitet. Es gibt keinen automatischen E-Mail-Versand; gewünschte SMTP-Benachrichtigungen wären eine Erweiterung.
-5. **Rechtstexte rechtlich prüfen lassen.** Impressum und Datenschutz wurden vollständig aus den alten Seiten übernommen und an die neue Website angepasst (Stand 26.12.2026; alter Stand 10.12.2026), ersetzen aber keine Rechtsberatung. Besonders prüfen: Hosting-Anbieter/AVV, tatsächliche Server-Logfiles und Aufbewahrungsfristen, Kontaktformular-Speicherung, Konto- und Sessiondaten, Widerrufs-/Widerspruchsangaben. Nicht mehr genutzte Dienste (Google Fonts, MyFonts, Google Translate, PayPal, Cookie-Consent-Tool) wurden aus der Erklärung entfernt.
-6. **Partner und Team bestätigen.** Für die Partner-Seite lagen keine echten Partnernamen oder Logos vor; sie beschreibt deshalb Partnerschaftsmodelle und den Ablauf, ohne Namen zu erfinden. Bestätigte Partner können später ergänzt werden. Teamangaben und Rollen stammen aus der alten Seite und sollten vor Livegang bestätigt werden.
-7. **Betrieb klären:** regelmäßige Backups, Monitoring/Logrotate, wer den Status pflegt und wie das Admin-Konto abgesichert wird (starkes Passwort, optional `ADMIN_ALLOWED_IPS`). Die Statusanzeige ist manuell; automatische Prüfungen der Dienste sind nicht eingebaut.
+---
 
 ## Bekannte Grenzen
 
-- **Kontaktformular:** speichert nur in der Datenbank und zeigt Anfragen im Adminbereich; kein SMTP-Versand, keine E-Mail-Benachrichtigung. Das Kontaktformular schützt sich gegen Spam durch Honeypot und Rate-Limit; ein externer Captcha-Dienst ist bewusst nicht eingebunden.
-- **SQLite:** gut geeignet für eine einzelne Serverinstanz. Mehrere App-Prozesse oder horizontale Skalierung mit geteiltem Speicher sind nicht ausgelegt; Backups im laufenden Betrieb per `.backup` erstellen.
-- **Passwort vergessen:** Es gibt keinen Selbstbedienungs-Reset per E-Mail. Angemeldete Nutzer ändern ihr Passwort unter `/konto`; ein vergessenes Passwort wird über den Support bzw. Admin-Reset (`RESET_ADMIN_PASSWORD=1`) behandelt.
-- **Startseite:** Die Live-Konsole zeigt die ersten Dienste und den Gesamtstatus aus der Datenbank; es werden keine externen Monitoring-Dienste abgefragt.
+- **Kontaktformular:** speichert nur in der Datenbank und zeigt Anfragen im Adminbereich; kein SMTP-Versand, keine E-Mail-Benachrichtigung. Schutz gegen Spam durch Honeypot und Rate-Limit; ein externer Captcha-Dienst ist bewusst nicht eingebunden.
+- **SQLite:** gut geeignet für eine einzelne Serverinstanz. Mehrere App-Prozesse oder horizontale Skalierung mit geteiltem Speicher sind nicht ausgelegt; Backups im laufenden Betrieb per Online-Backup-API (Updater) oder `.backup`.
+- **Passwort vergessen:** Es gibt keinen Selbstbedienungs-Reset per E-Mail. Angemeldete Nutzer ändern ihr Passwort unter `/konto`; ein vergessenes Passwort wird über den Support bzw. `RESET_ADMIN_PASSWORD=1` behandelt.
+- **Statusanzeige:** Die Statusdienste und die Live-Konsole auf der Startseite zeigen gepflegte Daten aus der Datenbank; automatische Prüfungen externer Dienste sind nicht eingebaut.
 - **Gespeicherte Sitzungen:** Angemeldete Sitzungen bleiben bis zum Ablauf (7 Tage) oder bis zum Abmelden gültig; Sperren, Löschen, Passwortwechsel und Admin-Passwort-Reset beenden die betroffenen Sitzungen.
+- **Updater:** Nutzt die GitHub-API ohne Token (60 Anfragen/Stunde und IP) und braucht Schreibrechte auf das App-Verzeichnis sowie `npm` im `PATH`. Automatischer Neustart funktioniert nur unter einer Prozessverwaltung (systemd, PM2, Pterodactyl); beim direkten Start (`node server.js`) muss der Prozess von Hand neu gestartet werden.
+
+---
+
+## Rechtliche Hinweise
+
+- **Impressum:** `/impressum` – Anbieter Jason Hattel, Bachstraße 10, 96123 Litzendorf, Deutschland; zentrale Kontaktstelle und Verantwortung nach § 18 Abs. 2 MStV.
+- **Datenschutz:** `/datenschutz` – beschreibt Website, Konten und Sitzungen, die lokale Speicherung von Schriften und die Kontaktformular-Speicherung. Es werden keine externen Schriften, Skripte, Tracker oder Karten geladen.
+- **Wasserzeichen:** Das sichtbare Wasserzeichen „Made By Vxlancity“ (Fußzeile, mit Link auf https://github.com/Vxlancity) sowie „Made By Vxlancity · github.com/Vxlancity“ in Installer/Updater und in der Dokumentation müssen sichtbar bleiben und dürfen nicht entfernt oder unkenntlich gemacht werden.
+- **Keine Rechtsberatung:** Die Rechtstexte ersetzen keine anwaltliche Prüfung.
+
+---
+
+## Lizenz
+
+Dieses Projekt ist **proprietär**. Es gilt die Lizenz in [LICENSE.md](LICENSE.md):
+
+- **Copyright 2026 Vxlancity. Alle Rechte vorbehalten.**
+- Nutzung, Kopieren, Bearbeiten und Weitergabe sind nur mit vorheriger ausdrücklicher Zustimmung von Vxlancity erlaubt.
+- Die Wasserzeichen („Made By Vxlancity“ / „Made By Vxlancity · github.com/Vxlancity“) müssen sichtbar bleiben und dürfen nicht entfernt werden.
+- Bei einem Verstoß behält sich Vxlancity alle Rechte vor.
+
+In `package.json` ist die Lizenz als `"SEE LICENSE IN LICENSE.md"` eingetragen. Maßgeblich ist ausschließlich der vollständige Text in [LICENSE.md](LICENSE.md).
+
+---
+
+<p align="center"><sub>Made By Vxlancity · <a href="https://github.com/Vxlancity">github.com/Vxlancity</a></sub></p>
