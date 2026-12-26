@@ -1,0 +1,30 @@
+name: Restore readme final fix
+
+on:
+  push:
+    paths:
+      - '.github/workflows/restore-6.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: README zusammensetzen
+        run: |
+          awk "/cat <<'B64' > \\.readme-part2\\.b64/{flag=1;next} flag && /^ *B64 *$/{exit} flag" .github/workflows/restore-5.yml | sed 's/^ *//' | tr -d '\n' | sed 's|QIV/gW6emMNJe|QIV/IV/gW6emMNJe|' > .readme-part2.b64
+          tr -d '\r\n' < .readme-part1.b64 > .readme-all.b64
+          cat .readme-part2.b64 >> .readme-all.b64
+          base64 -d < .readme-all.b64 | gunzip > README.md
+          echo '5396cff4ce97073cbeb9ca3a7ff652512b0cd4571b9336a9b478cae7c5b7536c  README.md' | sha256sum -c -
+          rm -f .readme-part1.b64 .readme-part2.b64 .readme-all.b64
+          git rm -f .readme-part1.b64
+          git rm -f .github/workflows/restore-files.yml .github/workflows/restore-1.yml .github/workflows/restore-2.yml .github/workflows/restore-3.yml .github/workflows/restore-4.yml .github/workflows/restore-5.yml .github/workflows/restore-6.yml
+          git config user.name 'Vxlancity'
+          git config user.email 'vxlancity.contact@yahoo.com'
+          git add README.md
+          git commit -m 'README neu: Header, Badges, Features, Installation, Konfiguration, Admin und Updater, Lizenz'
+          git push
