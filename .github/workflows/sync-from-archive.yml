@@ -1,0 +1,30 @@
+name: Sync source archive
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-from-archive.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply archive
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/change.tar.gz "https://tmpfiles.org/dl/1798304310.8b01c450cc8a6d5c/w9ADNKYS8tlZ/nitronode-change.tar.gz"
+          echo "f4b8b997f533e9bac622762af97b45b16ab0f6628afd56b6913390a55cc142ac  /tmp/change.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/change.tar.gz -C .
+          chmod +x install.sh update.sh uninstall.sh deploy/pterodactyl/start.sh
+          git config user.name "Vxlancity"
+          git config user.email "vxlancity.contact@yahoo.com"
+          git add -A
+          git status --short | head -80
+          git commit -m "Setup-Assistent, Demo-Inhalte und Version 1.0.0"
+          git rm .github/workflows/sync-from-archive.yml
+          git commit -m "Temporären Sync-Workflow entfernen"
+          git push origin HEAD:main
