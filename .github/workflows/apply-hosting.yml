@@ -25,7 +25,7 @@ jobs:
       - name: Apply and push
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b4b1a321844ad937b41a41aef652fb003d3178fe"
+          git merge-base --is-ancestor b4b1a321844ad937b41a41aef652fb003d3178fe HEAD
           git config user.name "Vxlancity"
           git config user.email "vxlancity.contact@yahoo.com"
           git apply --check /tmp/hosting.patch
