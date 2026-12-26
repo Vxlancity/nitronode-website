@@ -12,7 +12,7 @@
 **Website, Kundenkonto und Admin-Center für NitroNode (nitronode.de)** – eine vollständige Node.js-Anwendung mit eigenständigem Design, Browser-Setup-Assistent, Demo-Vorschau, echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite, Kontaktformular, Update-Verwaltung und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als statische Vorschau über **GitHub Pages** veröffentlicht.
 
 [![Deploy GitHub Pages](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml/badge.svg)](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-438cff)](package.json)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022-438cff)](package.json)
 [![Lizenz: proprietär](https://img.shields.io/badge/Lizenz-propriet%C3%A4r%20%C2%B7%20Vxlancity-35e0dc)](LICENSE.md)
 
 - **Repository:** https://github.com/Vxlancity/nitronode-website
@@ -66,7 +66,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 
 | Bereich | Verwendet |
 | --- | --- |
-| Laufzeit | Node.js ≥ 20 (entwickelt und getestet mit Node 22/24), npm |
+| Laufzeit | Node.js ≥ 22 (entwickelt und getestet mit Node 22/24), npm |
 | Web | Express 5, EJS-Templates (serverseitig gerendert) |
 | Datenbank | SQLite über `better-sqlite3`, eigener Session-Store in derselben Datenbank, Schema-Version & Migrationen |
 | Sicherheit | `helmet`, `express-session`, `express-rate-limit`, `bcryptjs`, CSRF-Token pro Sitzung |
@@ -78,9 +78,10 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 
 ### Voraussetzungen
 
-- **Lokal:** Node.js ≥ 20 und npm
+- **Lokal:** Node.js ≥ 22 und npm
 - **Produktion (SSH):** Debian/Ubuntu-Server mit root-Zugang, systemd, Domain mit DNS-Eintrag auf den Server, offene Ports 22/80/443
 - **Pterodactyl:** Panel mit Wings, ein Server mit Node.js-22-Image (`ghcr.io/parkervcp/yolks:nodejs_22`)
+- **Raspberry Pi / ARM64:** 64-Bit-Raspberry-Pi-OS (aarch64) und Node.js ≥ 22 nötig; 32-Bit-Systeme (armv7l) werden von `better-sqlite3` nicht unterstützt
 - **GitHub Pages:** nichts weiter – der Workflow `.github/workflows/pages.yml` baut und veröffentlicht automatisch
 
 ---
@@ -120,7 +121,7 @@ Für einen frischen Linux-Server liegen drei Skripte im Repo-Wurzelverzeichnis:
 
 | Skript | Aufgabe |
 | --- | --- |
-| `install.sh` | Richtet alles ein: Node.js ≥ 20, Benutzer `nitronode`, Dateien nach `/opt/nitronode`, `.env` (interaktiv oder nicht interaktiv), `npm ci --omit=dev`, `npm run seed` (Demo-Daten), systemd-Dienst, nginx-Reverse-Proxy, Let's Encrypt, Firewall-Hinweis – am Ende mit dem Link `https://<domain>/setup` |
+| `install.sh` | Richtet alles ein: Node.js ≥ 22, Benutzer `nitronode`, Dateien nach `/opt/nitronode`, `.env` (interaktiv oder nicht interaktiv), `npm ci --omit=dev`, `npm run seed` (Demo-Daten), systemd-Dienst, nginx-Reverse-Proxy, Let's Encrypt, Firewall-Hinweis – am Ende mit dem Link `https://<domain>/setup` |
 | `update.sh` | Sichert Datenbank und App-Dateien, lädt den aktuellen Stand aus dem GitHub-Repo, installiert Abhängigkeiten, führt Migrationen aus, startet den Dienst neu und prüft die Antwort |
 | `uninstall.sh` | Entfernt Dienst und nginx-Konfiguration; mit `--purge` zusätzlich Installationsordner, Datenbank, Benutzer und Zertifikat |
 
@@ -129,6 +130,7 @@ Für einen frischen Linux-Server liegen drei Skripte im Repo-Wurzelverzeichnis:
 - Debian oder Ubuntu mit root-Zugang (`sudo`), systemd und Internetzugang
 - Domain, deren A/AAAA-Eintrag auf den Server zeigt (für HTTPS per Let's Encrypt), Ports 80/443 erreichbar
 - Der Projektordner liegt auf dem Server (z. B. per `git clone https://github.com/Vxlancity/nitronode-website.git`)
+- **Raspberry Pi / ARM64:** 64-Bit-Raspberry-Pi-OS (z. B. Debian 13, aarch64) verwenden; 32-Bit-Raspberry-Pi-OS wird von `better-sqlite3` nicht unterstützt. Der Installer bricht auf 32-Bit-ARM (armv6l/armv7l) mit einem Hinweis ab
 
 ### Installation
 
@@ -167,7 +169,7 @@ Ablauf in 13 Schritten mit großem ASCII-Logo, Farbverlauf in den NitroNode-Farb
 
 Was der Installer einrichtet:
 
-1. **Node.js ≥ 20:** vorhandene Version wird geprüft; fehlt sie oder ist sie zu alt, wird Node 22 LTS über NodeSource installiert.
+1. **Node.js ≥ 22:** vorhandene Version wird geprüft; fehlt sie oder ist sie älter als 22, wird Node 22 LTS über NodeSource installiert. Vor `npm ci` prüft der Installer die Version erneut und bricht mit einer klaren Fehlerbox samt Installationshinweis ab, falls Node < 22 ist.
 2. **Systembenutzer** `nitronode` (ohne Login-Shell).
 3. **Dateien** nach `/opt/nitronode` (ohne `node_modules`, `data`, `.git`, `.env`, `dist`, `backups`).
 4. **`.env`** in `/opt/nitronode/.env` mit `NODE_ENV=production`, `HOST=127.0.0.1`, `DATABASE_PATH=/opt/nitronode/data/nitronode.db`, zufälligem `SESSION_SECRET`, `BCRYPT_ROUNDS=12`, `TRUST_PROXY=1`, `UPDATE_SOURCE`; Rechte `640`, Eigentümer `root:nitronode`.
@@ -438,7 +440,7 @@ Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Vorschau später
 
 ## Vor dem Livegang – was Vxlancity noch tun muss
 
-1. **Hosting festlegen:** EU-Server mit Node ≥ 20, persistentem Dateisystem und AVV (oder Pterodactyl-Server). Der Hosting-Anbieter wird im Setup bzw. unter „Einstellungen“ eingetragen und direkt in die Datenschutzerklärung eingesetzt; die Abschnitte „Hosting“ und „Server-Logfiles“ vor Veröffentlichung prüfen.
+1. **Hosting festlegen:** EU-Server mit Node ≥ 22, persistentem Dateisystem und AVV (oder Pterodactyl-Server). Der Hosting-Anbieter wird im Setup bzw. unter „Einstellungen“ eingetragen und direkt in die Datenschutzerklärung eingesetzt; die Abschnitte „Hosting“ und „Server-Logfiles“ vor Veröffentlichung prüfen.
 2. **Domain & HTTPS:** `nitronode.de` per DNS auf den Node-Server zeigen lassen (nicht auf GitHub Pages), `install.sh` ausführen oder den Pterodactyl-Server einrichten und HTTPS aktivieren.
 3. **Zugangsdaten & Setup:** `SESSION_SECRET` (`openssl rand -hex 48`), `NODE_ENV=production`, `TRUST_PROXY=1` hinter dem Proxy; danach das Browser-Setup unter `https://<domain>/setup` abschließen und dort ein starkes Admin-Passwort setzen. Das lokale Standardpasswort `NitroNode-Admin-2026!` gilt in Produktion nicht.
 4. **Update-Release:** Das erste Release `v1.0.0` mit `nitronode-1.0.0.tar.gz` und `checksums.txt` ist angelegt; die Updates-Seite findet es und bietet es nur an, wenn die installierte Version älter ist. Für künftige Updates ein Release mit höherer Version und passendem Archiv veröffentlichen (optional mit `.sig` und `UPDATE_SIGNING_PUBLIC_KEY`).

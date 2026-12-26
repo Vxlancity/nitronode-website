@@ -51,7 +51,7 @@ Neuen Server mit dem Nest und dem Egg **NitroNode** erstellen. Im Reiter **Start
 Die Installation startet automatisch beim ersten Serverstart (bzw. über **Settings → Reinstall Server**).
 Das Installationsskript erledigt:
 
-1. `apk add nodejs npm tar curl` (Alpine, Node.js 22)
+1. `apk add nodejs npm tar curl` (Alpine, Node.js ≥ 22; das Skript prüft die Node-Version)
 2. Datenordner anlegen
 3. `npm ci --omit=dev`
 4. `npm run seed` (legt Datenbank, Demo-Einstellungen, Demo-Team und Statusdienste an – noch **kein** Admin-Konto)

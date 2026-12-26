@@ -351,6 +351,20 @@ preflight() {
     os_name="${PRETTY_NAME:-${ID:-unbekannt}}"
   fi
   info "System: $os_name"
+  local arch
+  arch="$(uname -m 2>/dev/null || echo unbekannt)"
+  case "$arch" in
+    armv6l|armv7l|armv8l)
+      error_box "32-Bit-ARM wird nicht unterstützt" \
+        "Erkannte Architektur: $arch (32-Bit)." \
+        "better-sqlite3 benötigt 64-Bit (aarch64)." \
+        "Bitte 64-Bit-Raspberry-Pi-OS installieren und install.sh erneut starten."
+      exit 1
+      ;;
+    aarch64|arm64)
+      ok "Architektur: $arch (64-Bit-ARM)."
+      ;;
+  esac
   if [[ -r /etc/os-release ]]; then
     case " ${ID:-} ${ID_LIKE:-} " in
       *debian*|*ubuntu*) ok "Debian/Ubuntu erkannt." ;;
@@ -375,29 +389,56 @@ preflight() {
   fi
 }
 
+# Prüft Node.js vor npm ci. Bricht mit klarer Fehlerbox ab, falls Node < 22.
+require_node22() {
+  local major=0
+  if command -v node >/dev/null 2>&1; then
+    major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+  fi
+  if [[ "$major" -ge "$NODE_MAJOR" ]]; then
+    return 0
+  fi
+  local found="nicht installiert"
+  if command -v node >/dev/null 2>&1; then
+    found="$(node -v)"
+  fi
+  if [[ "$DRY_RUN" == 1 ]]; then
+    warn "Node.js ${found} gefunden – benötigt wird Node.js ≥ ${NODE_MAJOR}. Im echten Lauf wird Node ${NODE_MAJOR} LTS über NodeSource installiert."
+    return 0
+  fi
+  error_box "Node.js ≥ ${NODE_MAJOR} erforderlich" \
+    "Gefunden: Node.js ${found}; benötigt wird Node.js ≥ ${NODE_MAJOR}." \
+    "better-sqlite3 13 und helmet 9 brauchen Node.js ≥ ${NODE_MAJOR}." \
+    "Unter Node 20 droht ein Segmentation fault." \
+    "Node ${NODE_MAJOR} LTS installieren (NodeSource):" \
+    "curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | sudo -E bash -" \
+    "sudo apt-get install -y nodejs" \
+    "Danach install.sh erneut starten."
+  exit 1
+}
+
 ensure_node() {
-  step "Node.js ≥ 20 prüfen und bei Bedarf installieren"
+  step "Node.js ≥ ${NODE_MAJOR} prüfen und bei Bedarf installieren"
   local current_major=0
   if command -v node >/dev/null 2>&1; then
     current_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
   fi
-  if [[ "$current_major" -ge 20 ]]; then
-    ok "Node.js $(node -v) wird verwendet (empfohlen: Node ${NODE_MAJOR})."
-    if [[ "$current_major" -lt "$NODE_MAJOR" ]]; then
-      warn "Einige Abhängigkeiten sind für Node ${NODE_MAJOR} ausgelegt. Ein Upgrade wird empfohlen."
-    fi
+  if [[ "$current_major" -ge "$NODE_MAJOR" ]]; then
+    ok "Node.js $(node -v) wird verwendet (benötigt: Node.js ≥ ${NODE_MAJOR})."
     return 0
   fi
-  info "Node.js fehlt oder ist älter als 20 – Node ${NODE_MAJOR} LTS wird installiert."
+  local current_label="nicht installiert"
+  if command -v node >/dev/null 2>&1; then
+    current_label="$(node -v)"
+  fi
+  info "Node.js ${current_label} ist älter als ${NODE_MAJOR} – Node ${NODE_MAJOR} LTS wird über NodeSource installiert."
   run_cmd "Paketquellen aktualisieren" bash -c 'export DEBIAN_FRONTEND=noninteractive; apt-get update -y'
+  run_cmd "Benötigte Werkzeuge installieren (curl, ca-certificates)" bash -c 'export DEBIAN_FRONTEND=noninteractive; apt-get install -y curl ca-certificates'
   run_cmd "Node.js-Repository (NodeSource ${NODE_MAJOR}.x) einrichten" bash -c "export DEBIAN_FRONTEND=noninteractive; curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x -o /tmp/nodesource_setup.sh && bash /tmp/nodesource_setup.sh"
-  run_cmd "Node.js installieren" bash -c 'export DEBIAN_FRONTEND=noninteractive; apt-get install -y nodejs'
+  run_cmd "Node.js ${NODE_MAJOR} LTS installieren" bash -c 'export DEBIAN_FRONTEND=noninteractive; apt-get install -y nodejs'
   if [[ "$DRY_RUN" != 1 ]]; then
-    current_major="$(node -p 'process.versions.node.split(".")[0]')"
-    if [[ "$current_major" -lt 20 ]]; then
-      error_box "Node.js zu alt" "Nach der Installation ist Node $(node -v) aktiv, benötigt wird mindestens 20." "Bitte Node.js manuell installieren und install.sh erneut starten."
-      exit 1
-    fi
+    hash -r
+    require_node22
   fi
   ok "Node.js bereit."
 }
@@ -461,6 +502,7 @@ EOF
 
 install_deps() {
   step "Abhängigkeiten installieren (npm ci --omit=dev)"
+  require_node22
   run_cmd "Eigentümer von $INSTALL_DIR setzen" bash -c "chown -R $APP_USER:$APP_USER '$INSTALL_DIR' && chown root:$APP_USER '$INSTALL_DIR/.env' && chmod 640 '$INSTALL_DIR/.env'"
   run_cmd "npm ci --omit=dev" bash -c "cd '$INSTALL_DIR' && runuser -u $APP_USER -- npm ci --omit=dev --no-audit --no-fund"
   ok "Abhängigkeiten installiert."

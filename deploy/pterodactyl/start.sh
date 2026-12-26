@@ -23,5 +23,12 @@ if [ "$DB_DIR" != "." ] && [ "$DB_DIR" != "/" ]; then
   mkdir -p "$DB_DIR"
 fi
 
-echo "NitroNode startet: http://${HOST}:${PORT} (NODE_ENV=${NODE_ENV}, Datenbank=${DATABASE_PATH})"
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+if [ "$NODE_MAJOR" -lt 22 ]; then
+  echo "FEHLER: Node.js >= 22 erforderlich, gefunden: $(node -v 2>/dev/null || echo 'nicht installiert')." >&2
+  echo "better-sqlite3 13 und helmet 9 laufen nicht zuverlässig unter Node 20. Bitte Node.js 22 LTS installieren." >&2
+  exit 1
+fi
+
+echo "NitroNode startet: http://${HOST}:${PORT} (NODE_ENV=${NODE_ENV}, Datenbank=${DATABASE_PATH}, Node.js $(node -v))"
 exec node server.js

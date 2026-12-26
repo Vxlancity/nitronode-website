@@ -53,10 +53,10 @@ function systemChecks(config, req) {
   checks.push({
     key: 'node',
     label: 'Node.js',
-    status: nodeMajor >= 20 ? 'ok' : 'error',
-    detail: nodeMajor >= 20
-      ? `Version ${nodeVersion} – erfüllt die Anforderung (mindestens 20).`
-      : `Version ${nodeVersion} ist zu alt. Bitte Node.js 20 oder neuer installieren.`,
+    status: nodeMajor >= 22 ? 'ok' : 'error',
+    detail: nodeMajor >= 22
+      ? `Version ${nodeVersion} – erfüllt die Anforderung (mindestens 22).`
+      : `Version ${nodeVersion} ist zu alt. Bitte Node.js 22 LTS oder neuer installieren.`,
   });
 
   const dbIsMemory = config.dbPath === ':memory:';
