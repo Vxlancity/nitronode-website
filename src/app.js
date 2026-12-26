@@ -128,7 +128,8 @@ function createApp({ db, config }) {
     res.locals.AUDIT_ACTIONS = content.AUDIT_ACTIONS;
     res.locals.siteSettings = settings;
     res.locals.setupComplete = settings.setup_complete === '1';
-    res.locals.isDemo = settings.setup_complete !== '1' && !config.staticExport;
+    // Statische Exporte sind immer eine Demo-Vorschau (ohne Setup, Login und Adminbereich).
+    res.locals.isDemo = Boolean(config.staticExport) || settings.setup_complete !== '1';
     res.locals.extraScript = '';
     res.locals.registrationOpen = settings.registration_open === '1';
     res.locals.staticExport = Boolean(config.staticExport);

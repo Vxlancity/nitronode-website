@@ -1,0 +1,32 @@
+# Netlify-Konfiguration für die statische Vorschau von NitroNode.
+# Build erzeugt dist/ (nur statische Seiten, Assets, robots.txt, 404.html, _headers)
+# und im Projektwurzelverzeichnis nitronode-static.zip für Drag-and-Drop-Uploads.
+
+[build]
+  command = "npm run export"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Unbekannte Pfade liefern die exportierte 404-Seite mit Status 404.
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
+
+# Cache-Header für Assets (Sicherheitsheader und weitere Cache-Regeln stehen in public/_headers).
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

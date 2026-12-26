@@ -1,12 +1,4 @@
-<% if (typeof isDemo !== 'undefined' && isDemo) { %>
-  <div class="demo-bar" role="status">
-    <div class="container demo-bar-inner">
-      <span class="demo-bar-tag">Demo</span>
-      <span>Demo-Vorschau – noch nicht eingerichtet. Die Inhalte sind Beispieldaten.</span>
-      <a class="demo-bar-link" href="/setup">Setup starten &rarr;</a>
-    </div>
-  </div>
-<% } %>
+<%- include('demo-bar') %>
 <% if (siteSettings.announcement && siteSettings.announcement_on === '1') { %>
   <div class="announcement" role="status">
     <div class="container announcement-inner">

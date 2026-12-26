@@ -5,7 +5,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { execFileSync } = require('node:child_process');
+
+const { openDatabase } = require('../src/db');
+const { seedDefaults } = require('../src/seed');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -18,25 +22,122 @@ const EXPORTED_PAGES = new Map([
   ['impressum/index.html', '/impressum'],
   ['datenschutz/index.html', '/datenschutz'],
   ['login/index.html', '/login'],
+  ['404.html', '/404'],
 ]);
 
-test('Statischer Export für GitHub Pages', () => {
-  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-export-'));
+const DEMO_BAR_TEXT = 'Demo-Vorschau – statische Seite ohne Setup, Login und Adminbereich.';
+const PNG_BYTES = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=',
+  'base64'
+);
+const PNG_DATA_URI = `data:image/png;base64,${PNG_BYTES.toString('base64')}`;
+
+function listDistFiles(dir) {
+  const files = [];
+  (function walk(current, relative) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(current, entry.name);
+      const rel = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(full, rel);
+      else if (entry.isFile()) files.push(rel);
+    }
+  })(dir, '');
+  return files;
+}
+
+// Liest ein ZIP über das zentrale Verzeichnis (ohne externe Werkzeuge) ein.
+function readZipEntries(zipPath) {
+  const buf = fs.readFileSync(zipPath);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0; i -= 1) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  assert.ok(eocd >= 0, 'ZIP-Enddatensatz fehlt');
+  const count = buf.readUInt16LE(eocd + 10);
+  const cdSize = buf.readUInt32LE(eocd + 12);
+  const cdOffset = buf.readUInt32LE(eocd + 16);
+  assert.equal(cdOffset + cdSize, eocd, 'ZIP-Zentralverzeichnis muss direkt vor dem Enddatensatz liegen');
+
+  const entries = new Map();
+  let pos = cdOffset;
+  for (let i = 0; i < count; i += 1) {
+    assert.equal(buf.readUInt32LE(pos), 0x02014b50, 'ZIP-Eintrag im Zentralverzeichnis erwartet');
+    const method = buf.readUInt16LE(pos + 10);
+    const crc = buf.readUInt32LE(pos + 16);
+    const compSize = buf.readUInt32LE(pos + 20);
+    const uncompSize = buf.readUInt32LE(pos + 24);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const localOffset = buf.readUInt32LE(pos + 42);
+    const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString('utf8');
+    pos += 46 + nameLen + extraLen + commentLen;
+
+    assert.equal(buf.readUInt32LE(localOffset), 0x04034b50, `Lokaler ZIP-Kopf fehlt: ${name}`);
+    const localNameLen = buf.readUInt16LE(localOffset + 26);
+    const localExtraLen = buf.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    const content = method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw);
+    assert.equal(content.length, uncompSize, `ZIP-Größe stimmt nicht: ${name}`);
+    if (typeof zlib.crc32 === 'function') {
+      assert.equal(zlib.crc32(content) >>> 0, crc, `ZIP-PRÜFSUMME stimmt nicht: ${name}`);
+    }
+    assert.equal(entries.has(name), false, `ZIP-Eintrag doppelt: ${name}`);
+    entries.set(name, content);
+  }
+  assert.equal(pos, eocd, 'ZIP-Zentralverzeichnis muss vollständig gelesen sein');
+  return entries;
+}
+
+function assertZipMatchesDist(zipPath, distDir) {
+  const entries = readZipEntries(zipPath);
+  const distFiles = listDistFiles(distDir);
+  assert.deepEqual([...entries.keys()].sort(), [...distFiles].sort(), 'ZIP muss dieselben Dateien wie dist/ enthalten');
+  for (const file of distFiles) {
+    assert.ok(entries.get(file).equals(fs.readFileSync(path.join(distDir, file))), `ZIP-Inhalt weicht ab: ${file}`);
+  }
+  assert.equal(fs.existsSync(path.join(distDir, 'nitronode-static.zip')), false, 'ZIP darf nicht in dist/ liegen');
+}
+
+function runExport({ outDir, zipPath, dbPath }) {
+  return execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'export-static.js')], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      EXPORT_OUT_DIR: outDir,
+      EXPORT_ZIP_PATH: zipPath,
+      DATABASE_PATH: dbPath,
+      NODE_ENV: 'development',
+    },
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+}
+
+test('Statischer Export für Netlify & Co.: Demo-Inhalt, sauberer Ordner, ZIP und 404', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-export-'));
+  const outDir = path.join(tmpRoot, 'dist');
+  const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
+  const dbPath = path.join(tmpRoot, 'keine-datenbank', 'nitronode.db');
 
   try {
-    const log = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'export-static.js')], {
-      cwd: ROOT,
-      env: { ...process.env, EXPORT_OUT_DIR: outDir, NODE_ENV: 'development' },
-      encoding: 'utf8',
-      timeout: 60000,
-    });
+    const log = runExport({ outDir, zipPath, dbPath });
     assert.match(log, /Statischer Export abgeschlossen/);
+    assert.match(log, /Statischer ZIP-Export: .*nitronode-static\.zip/);
+    assert.match(log, /Datenquelle: Demo-Daten \(In-Memory\)/);
+    assert.equal(fs.existsSync(dbPath), false, 'Ohne lokale Datenbank darf keine DB-Datei angelegt werden');
 
     for (const file of EXPORTED_PAGES.keys()) {
       assert.ok(fs.existsSync(path.join(outDir, file)), `${file} muss exportiert werden`);
     }
 
     assert.ok(fs.existsSync(path.join(outDir, '.nojekyll')), '.nojekyll muss vorhanden sein');
+    assert.ok(fs.existsSync(path.join(outDir, '_headers')), '_headers muss vorhanden sein');
+    assert.ok(fs.existsSync(path.join(outDir, 'robots.txt')), 'robots.txt muss vorhanden sein');
     assert.ok(fs.existsSync(path.join(outDir, 'css', 'site.css')));
     assert.ok(fs.existsSync(path.join(outDir, 'css', 'site-sections.css')));
     assert.ok(fs.existsSync(path.join(outDir, 'css', 'site-pages.css')));
@@ -45,22 +146,40 @@ test('Statischer Export für GitHub Pages', () => {
     assert.ok(fs.existsSync(path.join(outDir, 'fonts', 'archivo-latin-wght-normal.woff2')));
     assert.ok(fs.existsSync(path.join(outDir, 'fonts', 'jetbrains-mono-latin-wght-normal.woff2')));
     assert.ok(fs.existsSync(path.join(outDir, 'favicon.svg')));
-    assert.equal(fs.existsSync(path.join(outDir, 'CNAME')), false, 'Custom Domain darf nicht hart erzwungen sein');
-    assert.equal(fs.existsSync(path.join(outDir, 'data')), false, 'Keine Datenbank im Export');
-    assert.equal(fs.existsSync(path.join(outDir, '.env')), false, 'Keine Secrets im Export');
+    assert.ok(fs.existsSync(path.join(outDir, 'branding', 'theme.css')));
 
-    const files = [];
-    (function walk(dir) {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (entry.name.endsWith('.html')) files.push(full);
-      }
-    })(outDir);
-    assert.equal(files.length, EXPORTED_PAGES.size);
+    // Weder Server-Code noch Setup-/Admin-Dateien oder Datenbank/Secrets im Upload-Ordner.
+    for (const forbidden of [
+      'server.js',
+      'package.json',
+      'package-lock.json',
+      'netlify.toml',
+      '.env',
+      '.env.example',
+      'views',
+      'src',
+      'scripts',
+      'tests',
+      'data',
+      'setup',
+      'css/setup.css',
+      'css/admin.css',
+      'js/setup.js',
+      'CNAME',
+    ]) {
+      assert.equal(fs.existsSync(path.join(outDir, forbidden)), false, `${forbidden} darf nicht in dist/ sein`);
+    }
+    const distFiles = listDistFiles(outDir);
+    for (const file of distFiles) {
+      assert.doesNotMatch(file, /\.(ejs|db|sqlite|zip)$/, `Unpassende Datei in dist/: ${file}`);
+      assert.doesNotMatch(file, /(^|\/)(server\.js|setup\.js|setup\.css|admin\.css)$/);
+    }
 
-    for (const file of files) {
-      const relative = path.relative(outDir, file);
+    const htmlFiles = distFiles.filter((file) => file.endsWith('.html'));
+    assert.equal(htmlFiles.length, EXPORTED_PAGES.size);
+
+    for (const relative of htmlFiles) {
+      const file = path.join(outDir, relative);
       const html = fs.readFileSync(file, 'utf8');
       const baseDir = path.dirname(file);
 
@@ -68,6 +187,9 @@ test('Statischer Export für GitHub Pages', () => {
       assert.doesNotMatch(html, /\b(?:href|src|action)="\//, `${relative} darf keine Root-URLs enthalten`);
       assert.doesNotMatch(html, /<script[^>]+src="https?:/i, `${relative} darf keine externen Skripte laden`);
       assert.doesNotMatch(html, /<link[^>]+href="https?:/i, `${relative} darf keine externen Ressourcen laden`);
+      assert.ok(html.includes(DEMO_BAR_TEXT), `${relative} muss den Demo-Hinweisbalken enthalten`);
+      assert.ok(html.includes('class="demo-bar"'), `${relative} muss die Demo-Leiste enthalten`);
+      assert.doesNotMatch(html, /href="[^"]*setup/i, `${relative} darf nicht auf eine Setup-Route verlinken`);
 
       assert.ok(
         html.includes('<span class="made-by">Made By <a href="https://github.com/Vxlancity" target="_blank" rel="noopener noreferrer">Vxlancity</a></span>'),
@@ -130,6 +252,7 @@ test('Statischer Export für GitHub Pages', () => {
     const login = fs.readFileSync(path.join(outDir, 'login', 'index.html'), 'utf8');
     assert.match(login, /Konten gibt es auf dem/);
     assert.match(login, /statische[n]? Vorschau/i);
+    assert.match(login, /Netlify/);
     assert.match(login, /Made By/);
     assert.doesNotMatch(login, /name="password"/);
     assert.doesNotMatch(login, /type="password"/);
@@ -143,6 +266,18 @@ test('Statischer Export für GitHub Pages', () => {
     assert.match(datenschutz, /Datenschutz-Grundverordnung/);
     assert.match(datenschutz, /nitronode\.sid/);
     assert.match(datenschutz, /lokal eingebundene Schriftarten/);
+
+    const notFound = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');
+    assert.match(notFound, /Seite nicht gefunden/);
+    assert.match(notFound, /href="\.\/"/);
+    assert.match(notFound, /href="\.\/kontakt\/"/);
+
+    const headers = fs.readFileSync(path.join(outDir, '_headers'), 'utf8');
+    assert.match(headers, /X-Frame-Options: DENY/);
+    assert.match(headers, /X-Content-Type-Options: nosniff/);
+    assert.match(headers, /Content-Security-Policy: default-src 'self'/);
+    assert.match(headers, /Cache-Control: public, max-age=3600/);
+    assert.match(headers, /Cache-Control: public, max-age=86400/);
 
     const css = [
       fs.readFileSync(path.join(outDir, 'css', 'site.css'), 'utf8'),
@@ -162,7 +297,116 @@ test('Statischer Export für GitHub Pages', () => {
     assert.match(js, /prefers-reduced-motion: reduce/);
     assert.match(js, /data-count/);
     assert.match(js, /reveal-in/);
+
+    assert.ok(fs.existsSync(zipPath), 'nitronode-static.zip muss erzeugt werden');
+    assertZipMatchesDist(zipPath, outDir);
+
+    // netlify.toml: Build, Publish, Node 22, 404-Fallback und Cache-Header.
+    const netlify = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+    assert.match(netlify, /command = "npm run export"/);
+    assert.match(netlify, /publish = "dist"/);
+    assert.match(netlify, /NODE_VERSION = "22"/);
+    assert.match(netlify, /from = "\/\*"[\s\S]*to = "\/404\.html"[\s\S]*status = 404/);
+    assert.match(netlify, /for = "\/fonts\/\*"[\s\S]*immutable/);
+    assert.match(netlify, /for = "\/css\/\*"/);
+    assert.match(netlify, /for = "\/js\/\*"/);
   } finally {
-    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus der lokalen Datenbank', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-export-db-'));
+  const outDir = path.join(tmpRoot, 'dist');
+  const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
+  const dbPath = path.join(tmpRoot, 'nitronode.db');
+
+  try {
+    const db = openDatabase(dbPath);
+    seedDefaults(db);
+    const now = new Date().toISOString();
+    const setSetting = db.prepare(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+    );
+    setSetting.run('setup_complete', '1', now);
+    setSetting.run('site_name', 'Export Hosting', now);
+    setSetting.run('site_description', 'Beschreibung aus der lokalen Datenbank.', now);
+    setSetting.run('color_blue', '#3377ff', now);
+    setSetting.run('color_bg', '#101820', now);
+    setSetting.run('logo_data', PNG_DATA_URI, now);
+    setSetting.run('favicon_data', PNG_DATA_URI, now);
+    setSetting.run('site_contact_email', 'export@example.test', now);
+    setSetting.run('support_email', 'export@example.test', now);
+    setSetting.run('announcement', 'Hinweis aus dem lokalen Setup', now);
+    setSetting.run('announcement_on', '1', now);
+
+    const member = db.prepare('SELECT id FROM team_members ORDER BY sort_order ASC, id ASC LIMIT 1').get();
+    db.prepare('UPDATE team_members SET name = ?, role = ?, area = ?, avatar = ? WHERE id = ?').run(
+      'Export Team',
+      'Export Rolle',
+      'Export Aufgabe',
+      PNG_DATA_URI,
+      member.id
+    );
+    db.prepare('UPDATE services SET name = ?, description = ?, url = ?, status = ? WHERE id = (SELECT id FROM services ORDER BY sort_order ASC, id ASC LIMIT 1)').run(
+      'Export Dienst',
+      'Dienst aus der lokalen Datenbank.',
+      'https://example.test/status',
+      'operational'
+    );
+    db.close();
+
+    const log = runExport({ outDir, zipPath, dbPath });
+    assert.match(log, /Datenquelle: .*nitronode\.db/);
+    assert.match(log, /Statischer Export abgeschlossen/);
+
+    const home = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+    assert.match(home, /Export Hosting/);
+    assert.match(home, /Beschreibung aus der lokalen Datenbank\./);
+    assert.match(home, /Hinweis aus dem lokalen Setup/);
+    assert.match(home, /Branding-Logo|brand-logo/);
+    assert.match(home, /src="\.\/branding\/logo\.png"/);
+    assert.match(home, /href="\.\/branding\/favicon\.png"/);
+    // Auch nach abgeschlossenem lokalem Setup bleibt der statische Export als Demo gekennzeichnet.
+    assert.ok(home.includes(DEMO_BAR_TEXT), 'Demo-Hinweisbalken muss auch bei Datenbank-Export erscheinen');
+    assert.doesNotMatch(home, /href="[^"]*setup/i);
+
+    const theme = fs.readFileSync(path.join(outDir, 'branding', 'theme.css'), 'utf8');
+    assert.match(theme, /--blue:#3377ff/);
+    assert.match(theme, /--bg:#101820/);
+
+    assert.ok(fs.readFileSync(path.join(outDir, 'branding', 'logo.png')).equals(PNG_BYTES));
+    assert.ok(fs.readFileSync(path.join(outDir, 'branding', 'favicon.png')).equals(PNG_BYTES));
+
+    const team = fs.readFileSync(path.join(outDir, 'team', 'index.html'), 'utf8');
+    assert.match(team, /Export Team/);
+    assert.match(team, /Export Rolle/);
+    assert.match(team, /Export Aufgabe/);
+    assert.match(team, new RegExp(`src="\\.\\.\\/media\\/team\\/${member.id}\\.png"`));
+    assert.ok(fs.readFileSync(path.join(outDir, 'media', 'team', `${member.id}.png`)).equals(PNG_BYTES));
+
+    const status = fs.readFileSync(path.join(outDir, 'status', 'index.html'), 'utf8');
+    assert.match(status, /Export Dienst/);
+    assert.match(status, /Dienst aus der lokalen Datenbank\./);
+    assert.match(status, /href="https:\/\/example\.test\/status"/);
+
+    const kontakt = fs.readFileSync(path.join(outDir, 'kontakt', 'index.html'), 'utf8');
+    assert.match(kontakt, /mailto:export@example\.test/);
+
+    const notFound = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');
+    assert.ok(notFound.includes(DEMO_BAR_TEXT));
+    assert.match(notFound, /Seite nicht gefunden/);
+
+    // Keine Datenbank, keine Nutzer- oder Serverdateien im Upload-Ordner.
+    const distFiles = listDistFiles(outDir);
+    for (const file of distFiles) {
+      assert.doesNotMatch(file, /\.(ejs|db|sqlite|zip|env)$/i, `Unpassende Datei in dist/: ${file}`);
+      assert.doesNotMatch(file, /(^|\/)(server\.js|views|src|scripts|tests|data\/|setup\.js|setup\.css|admin\.css)/);
+    }
+    assert.equal(distFiles.some((file) => file.includes('nitronode.db')), false);
+
+    assertZipMatchesDist(zipPath, outDir);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });

@@ -470,7 +470,7 @@ copy_files() {
   if [[ "$DRY_RUN" == 1 ]]; then
     run_cmd "Projektdateien nach $INSTALL_DIR kopieren (ohne node_modules, data, .git, .env)" tar -C "$src_dir" -cf - .
   else
-    run_cmd "Projektdateien nach $INSTALL_DIR kopieren (ohne node_modules, data, .git, .env)" bash -c "tar -C '$src_dir' --exclude='./node_modules' --exclude='./data' --exclude='./.git' --exclude='./.env' --exclude='./dist' --exclude='./backups' --exclude='./.qa' --exclude='./shots' --exclude='*.log' -cf - . | tar -C '$INSTALL_DIR' -xf -"
+    run_cmd "Projektdateien nach $INSTALL_DIR kopieren (ohne node_modules, data, .git, .env)" bash -c "tar -C '$src_dir' --exclude='./node_modules' --exclude='./data' --exclude='./.git' --exclude='./.env' --exclude='./dist' --exclude='./nitronode-static.zip' --exclude='./backups' --exclude='./.qa' --exclude='./shots' --exclude='*.log' -cf - . | tar -C '$INSTALL_DIR' -xf -"
   fi
   run_cmd "Datenordner anlegen" mkdir -p "$INSTALL_DIR/data"
   ok "Dateien kopiert."
