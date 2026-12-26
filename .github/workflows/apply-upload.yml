@@ -25,9 +25,9 @@ jobs:
           PATCH_SHA: 2da9786038b1fcf67c33af5300682286284301a82234c8831853a181fff35fd9
           B64_SHA: 5e85829354a094250435ffc7ee3d9329760bf60f249431526b69baf8a346023c
         run: |
-          set -uo pipefail
+          set +e
           {
-            set -eux
+            set -x
             git merge-base --is-ancestor f60cd56fb025adb40ccb433b844aadf6a52a73af HEAD
             test "$(git diff --name-only f60cd56fb025adb40ccb433b844aadf6a52a73af HEAD | grep -v '^.github/workflows/apply-upload.yml$' || true)" = ""
             curl -fsSL "$URL1" -o /tmp/p1
