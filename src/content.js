@@ -200,6 +200,8 @@ const AUDIT_ACTIONS = {
   'admin.message.reopen': 'Nachricht wieder geöffnet',
   'admin.message.delete': 'Nachricht gelöscht',
   'admin.settings.update': 'Einstellungen geändert',
+  'admin.update.install': 'Update installiert',
+  'admin.update.failed': 'Update fehlgeschlagen',
 };
 
 const legalUpdated = '26. Dezember 2026';

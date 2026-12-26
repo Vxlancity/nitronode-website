@@ -1,0 +1,148 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Updates</p>
+    <h1>Updates</h1>
+    <p class="admin-page-lead">
+      Prüfe, ob eine neue Version von NitroNode verfügbar ist, und installiere sie mit einem Klick. Vor jedem Update wird die Datenbank gesichert; bei einem Fehler werden die vorherigen Dateien wiederhergestellt.
+    </p>
+  </div>
+  <div class="admin-page-actions">
+    <form method="post" action="/admin/updates/check">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-secondary btn-sm" type="submit">Jetzt prüfen</button>
+    </form>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid--compact">
+  <div class="stat-card">
+    <span class="mono-label">Installierte Version</span>
+    <strong>v<%= installedVersion %></strong>
+    <span class="stat-note">aus package.json</span>
+  </div>
+  <div class="stat-card">
+    <span class="mono-label">Update-Quelle</span>
+    <strong class="update-source"><%= source %></strong>
+    <span class="stat-note">per UPDATE_SOURCE änderbar</span>
+  </div>
+  <div class="stat-card">
+    <span class="mono-label">Betriebsart</span>
+    <strong><%= runtime.label %></strong>
+    <span class="stat-note"><%= runtime.autoRestart ? 'Neustart wird automatisch angestoßen' : 'Neustart von Hand nötig' %></span>
+  </div>
+  <div class="stat-card">
+    <span class="mono-label">Prüfung der Update-Datei</span>
+    <strong><%= signingEnabled ? 'SHA-256 + Signatur' : 'SHA-256' %></strong>
+    <span class="stat-note"><%= verification %></span>
+  </div>
+</div>
+
+<div class="admin-stack">
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Stand</p>
+        <h2>Verfügbares Update</h2>
+      </div>
+      <% if (updateRunning) { %><span class="tag tag--info">Update läuft</span><% } %>
+    </div>
+
+    <% if (check && check.ok && check.noRelease) { %>
+      <p class="admin-empty">Die Update-Quelle hat noch kein Release veröffentlicht. Sobald ein Release mit einem Update-Archiv (nitronode-&lt;version&gt;.tar.gz) erscheint, wird es hier angezeigt.</p>
+    <% } else if (check && check.ok && check.updateAvailable && check.release) { %>
+      <div class="update-box">
+        <div class="admin-incident-tags">
+          <span class="tag tag--ok">Neue Version</span>
+          <span class="tag tag--plain">v<%= check.latestVersion %></span>
+          <% if (check.release.prerelease) { %><span class="tag tag--warn">Vorabversion</span><% } %>
+        </div>
+        <h3 class="update-title"><%= check.release.name || ('Version ' + check.latestVersion) %></h3>
+        <p class="incident-admin-meta">
+          Installiert: v<%= installedVersion %> · Verfügbar: v<%= check.latestVersion %>
+          <% if (check.release.publishedAt) { %> · Veröffentlicht: <%= formatDate(check.release.publishedAt) %><% } %>
+          <% if (check.release.url) { %> · <a class="text-link" href="<%= check.release.url %>" target="_blank" rel="noopener noreferrer">Release ansehen</a><% } %>
+        </p>
+
+        <% if (check.release.notes) { %>
+          <div class="admin-legal-note update-notes">
+            <strong>Was sich ändert:</strong><br>
+            <% check.release.notes.split(/\r?\n/).forEach((line) => { %><%= line %><br><% }) %>
+          </div>
+        <% } else { %>
+          <p class="admin-empty">Das Release enthält keine Beschreibung der Änderungen.</p>
+        <% } %>
+
+        <% if (!check.release.archive) { %>
+          <div class="form-alert" role="alert">
+            <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 14v3M10 19v1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            Das Release enthält kein Update-Archiv (erwartet: nitronode-&lt;version&gt;.tar.gz). Ein Update ist darüber nicht möglich.
+          </div>
+        <% } else { %>
+          <p class="form-hint">
+            Archiv: <%= check.release.archive.name %> (<%= Math.max(1, Math.round(check.release.archive.size / 1024)) %> KB).
+            Vor dem Update wird die SQLite-Datenbank gesichert, außerdem werden die bisherigen App-Dateien für einen Rollback aufbewahrt.
+          </p>
+          <form method="post" action="/admin/updates/install" data-confirm="Update auf Version <%= check.latestVersion %> jetzt installieren? Die Datenbank wird vorher gesichert.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-primary btn-sm" type="submit"<%= updateRunning ? ' disabled' : '' %>>
+              Update auf v<%= check.latestVersion %> installieren <%- include('../partials/arrow') %>
+            </button>
+          </form>
+        <% } %>
+      </div>
+    <% } else if (check && check.ok) { %>
+      <p class="admin-empty">Du nutzt die neueste Version (v<%= installedVersion %>). Zuletzt geprüft: <%= formatDateTime(check.checked_at) %>.</p>
+    <% } else if (check && !check.ok) { %>
+      <div class="form-alert" role="alert">
+        <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+        Update-Prüfung fehlgeschlagen: <%= check.error %> (zuletzt geprüft: <%= formatDateTime(check.checked_at) %>)
+      </div>
+    <% } else { %>
+      <p class="admin-empty">Noch keine Prüfung durchgeführt. Klicke auf „Jetzt prüfen“.</p>
+    <% } %>
+
+    <% if (updateRunning) { %>
+      <p class="admin-legal-note">Es läuft gerade ein Update. Weitere Update-Vorgänge sind gesperrt, bis die Installation abgeschlossen ist.</p>
+    <% } %>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel-head">
+      <div>
+        <p class="mono-label">Ablauf</p>
+        <h2>So läuft ein Update</h2>
+      </div>
+    </div>
+    <ul class="admin-role-perms">
+      <li><span class="perm perm--yes">1</span>Release-Informationen und Änderungen von der Update-Quelle laden</li>
+      <li><span class="perm perm--yes">2</span>Update-Archiv herunterladen und per SHA-256 (und optional Ed25519-Signatur) prüfen</li>
+      <li><span class="perm perm--yes">3</span>SQLite-Datenbank und bisherige App-Dateien sichern</li>
+      <li><span class="perm perm--yes">4</span>Dateien ersetzen, Abhängigkeiten mit <code>npm ci --omit=dev</code> installieren, Migrationen ausführen</li>
+      <li><span class="perm perm--yes">5</span>Neustart anstoßen und Eintrag im Protokoll schreiben</li>
+    </ul>
+
+    <p class="form-hint">
+      Betriebsart: <strong><%= runtime.label %></strong>. <%= runtime.hint %>
+    </p>
+
+    <% if (backupDir) { %>
+      <p class="form-hint">Backups (Datenbank und App-Dateien) liegen unter <code><%= backupDir %></code>. Für einen manuellen Rollback die gewünschte Sicherung zurückkopieren und den Dienst neu starten.</p>
+    <% } else { %>
+      <p class="form-hint">Bei einer In-Memory-Datenbank entfällt das Datenbank-Backup.</p>
+    <% } %>
+
+    <% if (lastResult) { %>
+      <p class="admin-legal-note">
+        Letztes Update: v<%= lastResult.previousVersion %> → v<%= lastResult.version %> am <%= formatDateTime(lastResult.installed_at) %>.
+        Prüfung: <%= lastResult.verification %>.
+        <% if (lastResult.backupPath) { %>Datenbank-Backup: <code><%= lastResult.backupPath %></code>.<% } %>
+      </p>
+    <% } %>
+  </section>
+</div>
+
+<%- include('partials/end') %>
