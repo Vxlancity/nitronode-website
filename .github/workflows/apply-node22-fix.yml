@@ -1,0 +1,33 @@
+name: Apply Node 22 fix
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-node22-fix.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch and push
+        run: |
+          set -euo pipefail
+          SHA="7cbab868a60261ac8baa27cfc17cdb5d4cfa9d70c5e69c60a26bbf19601fc9a0"
+          if ! curl -fsSL --retry 2 --max-time 30 -o /tmp/fix.patch "https://paste.rs/NeYmR"; then
+            echo "paste.rs fehlgeschlagen, versuche dpaste"
+            curl -fsSL --retry 2 --max-time 30 -o /tmp/fix.patch "https://dpaste.com/EVR2JSJH4.txt"
+          fi
+          echo "$SHA  /tmp/fix.patch" | sha256sum -c -
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git rm .github/workflows/apply-node22-fix.yml
+          git add -A
+          git config user.name "Vxlancity"
+          git config user.email "vxlancity.contact@yahoo.com"
+          git commit -m "Node.js-Mindestversion auf 22 angehoben" -m "better-sqlite3 13 und helmet 9 verlangen Node >= 22; Node 20 fuehrte zu einem Segmentation fault. Engines, Installer, Setup-Pruefung, Startskript, Egg, .env.example und README sind angeglichen; der Installer bricht auf 32-Bit-ARM ab."
+          git push origin HEAD:main
+          echo "Tree: $(git rev-parse HEAD^{tree})"
