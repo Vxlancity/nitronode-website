@@ -13,14 +13,17 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Upload assets
+      - name: Build archive and upload assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 -o /tmp/nitronode-1.0.0.tar.gz "https://tmpfiles.org/dl/1798304310.8b01c450cc8a6d5c/w9ADNKYS8tlZ/nitronode-change.tar.gz"
-          echo "7f0463c5105f01832ae99d40f94c0c0b7b533c09b2f85bd4a76c3afeae691b00  /tmp/nitronode-1.0.0.tar.gz" | sha256sum -c -
-          printf '7f0463c5105f01832ae99d40f94c0c0b7b533c09b2f85bd4a76c3afeae691b00  nitronode-1.0.0.tar.gz\n' > /tmp/checksums.txt
+          git archive --format=tar --prefix=nitronode-1.0.0/ 7727509ad847583c79b9486a09456678515c1f37 | gzip -n -9 > /tmp/nitronode-1.0.0.tar.gz
+          SUM=$(sha256sum /tmp/nitronode-1.0.0.tar.gz | awk '{print $1}')
+          printf '%s  nitronode-1.0.0.tar.gz\n' "$SUM" > /tmp/checksums.txt
+          echo "Archiv-SHA256: $SUM"
+          ls -l /tmp/nitronode-1.0.0.tar.gz /tmp/checksums.txt
+          tar -tzf /tmp/nitronode-1.0.0.tar.gz | head -5
           gh release upload v1.0.0 /tmp/nitronode-1.0.0.tar.gz /tmp/checksums.txt --clobber
           git config user.name "Vxlancity"
           git config user.email "vxlancity.contact@yahoo.com"
