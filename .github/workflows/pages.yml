@@ -30,8 +30,11 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
-      - name: Tests und statischen Export ausführen
+      - name: Tests ausführen
         run: npm test
+
+      - name: Statischen Export erzeugen
+        run: npm run export
 
       - name: GitHub Pages konfigurieren
         uses: actions/configure-pages@v5
