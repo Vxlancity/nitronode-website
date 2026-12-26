@@ -2,6 +2,7 @@
 
 const express = require('express');
 const data = require('../data');
+const updater = require('../updater');
 const { ROLES, SERVICE_STATUSES, INCIDENT_STATUSES } = require('../content');
 const {
   aggregateStatus,
@@ -21,7 +22,8 @@ const {
 } = require('../validation');
 
 function parseId(value) {
-  const id = Number.parseInt(value, 10);
+  if (!/^\d{1,10}$/.test(String(value))) return null;
+  const id = Number.parseInt(String(value), 10);
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
@@ -742,6 +744,122 @@ module.exports = function adminRoutes({ db, config }) {
   });
 
   router.use('/protokoll', auditRouter);
+
+  // ---------------------------------------------------------------------------
+  // Updates (nur Administrator)
+  // ---------------------------------------------------------------------------
+  const updatesRouter = express.Router();
+  updatesRouter.use(requireRole('admin'));
+  updatesRouter.use((req, res, next) => {
+    res.locals.adminSection = 'updates';
+    next();
+  });
+
+  function readJsonSetting(key, fallback = null) {
+    const raw = data.getSetting(db, key);
+    if (!raw) return fallback;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  }
+
+  async function runUpdateCheck() {
+    let stored;
+    try {
+      const result = await updater.checkForUpdate(config);
+      stored = { ok: true, checked_at: nowIso(), ...result };
+    } catch (error) {
+      stored = { ok: false, checked_at: nowIso(), error: error.message || 'Update-Prüfung fehlgeschlagen.' };
+    }
+    data.setSetting(db, 'update_last_check', JSON.stringify(stored));
+    return stored;
+  }
+
+  function renderUpdates(req, res, { status = 200 } = {}) {
+    const check = readJsonSetting('update_last_check');
+    const lastResult = readJsonSetting('update_last_result');
+    return res.status(status).render('admin/updates', {
+      pageTitle: 'Updates | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'updates',
+      installedVersion: config.appVersion,
+      runtime: updater.getRuntimeInfo(process.env),
+      source: config.updateSource,
+      verification: updater.describeVerification(config),
+      signingEnabled: Boolean(config.updateSigningPublicKey),
+      check,
+      lastResult,
+      updateRunning: updater.isUpdateRunning(),
+      backupDir: updater.backupDirectory(config),
+    });
+  }
+
+  updatesRouter.get('/', async (req, res, next) => {
+    try {
+      if (!updater.isUpdateRunning()) {
+        const check = readJsonSetting('update_last_check');
+        const age = check && check.checked_at ? Date.now() - new Date(check.checked_at).getTime() : Infinity;
+        if (!check || !Number.isFinite(age) || age < 0 || age > config.updateCheckTtlMs) {
+          await runUpdateCheck();
+        }
+      }
+      return renderUpdates(req, res);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  updatesRouter.post('/check', async (req, res) => {
+    const result = await runUpdateCheck();
+    if (result.ok) {
+      if (result.noRelease) setFlash(req, 'success', 'Die Update-Quelle hat noch kein Release veröffentlicht.');
+      else if (result.updateAvailable) setFlash(req, 'success', `Neue Version verfügbar: v${result.latestVersion} (installiert: v${result.currentVersion}).`);
+      else setFlash(req, 'success', `Du nutzt bereits die neueste Version (v${result.currentVersion}).`);
+    } else {
+      setFlash(req, 'error', result.error);
+    }
+    return res.redirect('/admin/updates');
+  });
+
+  updatesRouter.post('/install', async (req, res) => {
+    if (updater.isUpdateRunning()) {
+      setFlash(req, 'error', 'Es läuft bereits ein Update. Bitte warte, bis es abgeschlossen ist.');
+      return res.redirect('/admin/updates');
+    }
+    const check = readJsonSetting('update_last_check');
+    if (!check || !check.ok || !check.updateAvailable) {
+      setFlash(req, 'error', 'Es ist keine neue Version bekannt. Bitte zuerst nach Updates suchen.');
+      return res.redirect('/admin/updates');
+    }
+    try {
+      const result = await updater.applyRelease({ db, config, release: check.release });
+      data.setSetting(db, 'update_last_check', '');
+      data.setSetting(db, 'update_last_result', JSON.stringify({ ...result, installed_at: nowIso() }));
+      data.writeAudit(
+        db,
+        req.user,
+        'admin.update.install',
+        'update',
+        null,
+        `Update von v${result.previousVersion} auf v${result.version} installiert (Prüfung: ${result.verification}; Backup: ${result.backupPath || 'nicht nötig (In-Memory-Datenbank)'})`
+      );
+      setFlash(req, 'success', `Update auf Version ${result.version} ist installiert. ${result.restartHint}`);
+      const requestRestart = req.app.locals.requestRestart;
+      if (result.restart && typeof requestRestart === 'function') {
+        res.on('finish', () => setTimeout(() => requestRestart(), 500));
+      }
+      return res.redirect('/admin/updates');
+    } catch (error) {
+      const message = error && error.message ? error.message : 'Unbekannter Fehler beim Update.';
+      data.writeAudit(db, req.user, 'admin.update.failed', 'update', null, `Update fehlgeschlagen: ${message}`.slice(0, 500));
+      setFlash(req, 'error', message);
+      return res.redirect('/admin/updates');
+    }
+  });
+
+  router.use('/updates', updatesRouter);
 
   return router;
 };
