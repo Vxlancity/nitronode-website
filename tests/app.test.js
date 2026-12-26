@@ -105,7 +105,7 @@ test('NitroNode Anwendung – Integration', async (t) => {
 
     const prodConfig = loadConfig({
       NODE_ENV: 'production',
-      SESSION_SECRET: 'x'.repeat(48),
+      SESSION_SECRET: 'Prod-Test-Geheimnis-7fK2#pQ9!xL4$vN8@zR3',
       ADMIN_EMAIL,
       DATABASE_PATH: ':memory:',
     });
