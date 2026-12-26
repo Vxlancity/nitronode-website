@@ -43,6 +43,9 @@
         <a class="admin-nav-link<%= adminSection === 'audit' ? ' is-active' : '' %>" href="/admin/protokoll"<%= adminSection === 'audit' ? ' aria-current="page"' : '' %>>
           <%- include('nav-icon', { icon: 'audit' }) %><span>Protokoll</span>
         </a>
+        <a class="admin-nav-link<%= adminSection === 'updates' ? ' is-active' : '' %>" href="/admin/updates"<%= adminSection === 'updates' ? ' aria-current="page"' : '' %>>
+          <%- include('nav-icon', { icon: 'updates' }) %><span>Updates</span>
+        </a>
       <% } %>
     </nav>
 

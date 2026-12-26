@@ -26,8 +26,21 @@ function main() {
     }
   });
 
+  if (config.isProd && config.trustProxy === false) {
+    console.warn(
+      'Hinweis: TRUST_PROXY ist in Produktion nicht gesetzt. Hinter nginx/Caddy bitte TRUST_PROXY=1 setzen, sonst teilen sich alle Nutzer dieselbe Rate-Limit-Adresse.'
+    );
+  }
+
   const cleanupTimer = setInterval(() => app.locals.sessionStore.cleanup(), 15 * 60 * 1000);
   cleanupTimer.unref();
+
+  // Wird vom Adminbereich „Updates“ nach einem Update gerufen: Prozess sauber beenden,
+  // damit systemd, PM2, Pterodactyl oder das Panel die App mit dem neuen Code neu startet.
+  app.locals.requestRestart = () => {
+    console.log('Neustart nach Update wird angestoßen …');
+    setTimeout(() => shutdown('UPDATE'), 300);
+  };
 
   let shuttingDown = false;
   function shutdown(signal) {
