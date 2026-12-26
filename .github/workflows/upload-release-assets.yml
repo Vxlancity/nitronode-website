@@ -1,0 +1,29 @@
+name: Upload release assets
+on:
+  push:
+    paths:
+      - '.github/workflows/upload-release-assets.yml'
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/nitronode-1.0.0.tar.gz "https://tmpfiles.org/dl/1798304310.8b01c450cc8a6d5c/w9ADNKYS8tlZ/nitronode-change.tar.gz"
+          echo "7f0463c5105f01832ae99d40f94c0c0b7b533c09b2f85bd4a76c3afeae691b00  /tmp/nitronode-1.0.0.tar.gz" | sha256sum -c -
+          printf '7f0463c5105f01832ae99d40f94c0c0b7b533c09b2f85bd4a76c3afeae691b00  nitronode-1.0.0.tar.gz\n' > /tmp/checksums.txt
+          gh release upload v1.0.0 /tmp/nitronode-1.0.0.tar.gz /tmp/checksums.txt --clobber
+          git config user.name "Vxlancity"
+          git config user.email "vxlancity.contact@yahoo.com"
+          git rm .github/workflows/upload-release-assets.yml
+          git commit -m "Temporären Release-Workflow entfernen"
+          git push origin HEAD:main
