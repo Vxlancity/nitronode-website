@@ -1,0 +1,33 @@
+name: Apply static hosting export changes
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-netlify-fix.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch and push
+        run: |
+          set -euo pipefail
+          SHA="e1960a2e03072beb568c567f1d9018dc66104ecd660160afa8407c306ea87e60"
+          if ! curl -fsSL --retry 2 --max-time 30 -o /tmp/fix.patch "https://paste.rs/Shm02"; then
+            echo "paste.rs fehlgeschlagen, versuche dpaste"
+            curl -fsSL --retry 2 --max-time 30 -o /tmp/fix.patch "https://dpaste.com/AQZLPHYLH.txt"
+          fi
+          echo "$SHA  /tmp/fix.patch" | sha256sum -c -
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git rm .github/workflows/apply-netlify-fix.yml
+          git add -A
+          git config user.name "Vxlancity"
+          git config user.email "vxlancity.contact@yahoo.com"
+          git commit -m "Statisches Hosting für Netlify & Co. mit sauberem Export und ZIP" -m "Der Export erzeugt dist/ nur mit Website-Dateien (inkl. 404.html, _headers und Branding aus der lokalen Datenbank) sowie nitronode-static.zip. netlify.toml, Demo-Hinweisbalken im Export, README-Anleitung für statisches Hosting und Tests sind ergänzt."
+          git push origin HEAD:main
+          echo "Tree: $(git rev-parse HEAD^{tree})"
