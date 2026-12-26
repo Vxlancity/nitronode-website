@@ -1,0 +1,7 @@
+# Cloudflare Pages: statische Vorschau von NitroNode.
+# Build-Befehl im Dashboard: npm run export
+# Build-Ausgabe: ./dist (wird auch von "wrangler pages deploy" genutzt)
+# Node-Version: .nvmrc steht auf 22; alternativ Umgebungsvariable NODE_VERSION=22 setzen.
+name = "nitronode-website"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-26"

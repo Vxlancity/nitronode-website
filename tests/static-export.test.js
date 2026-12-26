@@ -118,7 +118,7 @@ function runExport({ outDir, zipPath, dbPath }) {
   });
 }
 
-test('Statischer Export für Netlify & Co.: Demo-Inhalt, sauberer Ordner, ZIP und 404', () => {
+test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP und 404', () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-export-'));
   const outDir = path.join(tmpRoot, 'dist');
   const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
@@ -174,6 +174,37 @@ test('Statischer Export für Netlify & Co.: Demo-Inhalt, sauberer Ordner, ZIP un
       assert.doesNotMatch(file, /\.(ejs|db|sqlite|zip)$/, `Unpassende Datei in dist/: ${file}`);
       assert.doesNotMatch(file, /(^|\/)(server\.js|setup\.js|setup\.css|admin\.css)$/);
     }
+
+    // Genau diese Dateien liegen im Demo-Export: nichts Hosterspezifisches, das fremde Hoster stören könnte.
+    assert.deepEqual(
+      [...distFiles].sort(),
+      [
+        '.nojekyll',
+        '404.html',
+        '_headers',
+        'branding/theme.css',
+        'css/site-extra.css',
+        'css/site-pages.css',
+        'css/site-sections.css',
+        'css/site.css',
+        'datenschutz/index.html',
+        'favicon.svg',
+        'fonts/OFL-Archivo.txt',
+        'fonts/OFL-JetBrainsMono.txt',
+        'fonts/archivo-latin-wght-normal.woff2',
+        'fonts/jetbrains-mono-latin-wght-normal.woff2',
+        'impressum/index.html',
+        'index.html',
+        'js/site.js',
+        'kontakt/index.html',
+        'login/index.html',
+        'partner/index.html',
+        'robots.txt',
+        'status/index.html',
+        'team/index.html',
+      ].sort()
+    );
+    assert.equal(fs.existsSync(path.join(outDir, '_redirects')), false, 'Cloudflare/Vercel brauchen keine _redirects; 404.html genügt');
 
     const htmlFiles = distFiles.filter((file) => file.endsWith('.html'));
     assert.equal(htmlFiles.length, EXPORTED_PAGES.size);
@@ -253,6 +284,8 @@ test('Statischer Export für Netlify & Co.: Demo-Inhalt, sauberer Ordner, ZIP un
     assert.match(login, /Konten gibt es auf dem/);
     assert.match(login, /statische[n]? Vorschau/i);
     assert.match(login, /Netlify/);
+    assert.match(login, /Cloudflare Pages/);
+    assert.match(login, /Vercel/);
     assert.match(login, /Made By/);
     assert.doesNotMatch(login, /name="password"/);
     assert.doesNotMatch(login, /type="password"/);
@@ -406,6 +439,141 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     assert.equal(distFiles.some((file) => file.includes('nitronode.db')), false);
 
     assertZipMatchesDist(zipPath, outDir);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('Hosting-Konfigurationen (Vercel, Cloudflare, Node 22, _headers) sind valide und deploy-ftp.sh bleibt ohne Passwort im Skript', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-hosting-'));
+  const dist = path.join(tmpRoot, 'dist');
+  const fakeBin = path.join(tmpRoot, 'bin');
+
+  try {
+    // Vercel: Build, Output, Framework Other, 404-Route.
+    const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+    assert.equal(vercel.$schema, 'https://openapi.vercel.sh/vercel.json');
+    assert.equal(vercel.framework, null);
+    assert.equal(vercel.buildCommand, 'npm run export');
+    assert.equal(vercel.outputDirectory, 'dist');
+    assert.deepEqual(vercel.routes, [
+      { handle: 'filesystem' },
+      { src: '/(.*)', dest: '/404.html', status: 404 },
+    ]);
+    assert.equal('builds' in vercel, false, 'vercel.json soll keine veralteten builds-Einträge mischen');
+
+    // Cloudflare Pages: wrangler.toml mit Output-Ordner ./dist und Namen.
+    const wrangler = fs.readFileSync(path.join(ROOT, 'wrangler.toml'), 'utf8');
+    assert.match(wrangler, /^name = "nitronode-website"$/m);
+    assert.match(wrangler, /^pages_build_output_dir = "\.\/dist"$/m);
+    assert.match(wrangler, /^compatibility_date = "\d{4}-\d{2}-\d{2}"$/m);
+
+    // Node 22 für Cloudflare/Netlify (.nvmrc) und Vercel (engines.node in package.json + Lockfile-Wurzel).
+    assert.equal(fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8').trim(), '22');
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.equal(pkg.engines.node, '22.x');
+    const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+    assert.equal(lock.packages[''].engines.node, '22.x');
+
+    // _headers: unterstütztes Format für Netlify/Cloudflare Pages, keine _redirects mit 404-Rewrite.
+    assert.equal(fs.existsSync(path.join(ROOT, 'public', '_redirects')), false);
+    const headerLines = fs.readFileSync(path.join(ROOT, 'public', '_headers'), 'utf8').split(/\r?\n/);
+    let headerRules = 0;
+    for (const line of headerLines) {
+      if (!line.trim() || line.trim().startsWith('#')) continue;
+      if (/^\s/.test(line)) {
+        assert.match(line, /^\s+[A-Za-z0-9-]+:\s+\S/, `Ungültige Header-Zeile: ${line}`);
+        assert.ok(line.length <= 2000, 'Cloudflare Pages erlaubt max. 2000 Zeichen pro Header-Zeile');
+      } else {
+        assert.match(line, /^\/\S*$/, `Ungültige Pfad-Zeile in _headers: ${line}`);
+        assert.ok(line.length <= 2000);
+        headerRules += 1;
+      }
+    }
+    assert.ok(headerRules >= 3 && headerRules <= 100, 'Cloudflare Pages erlaubt max. 100 Regeln in _headers');
+
+    // FTP-Deploy-Skript: ausführbar, Syntax ok, keine Zugangsdaten fest verdrahtet.
+    const deployScript = path.join(ROOT, 'scripts', 'deploy-ftp.sh');
+    assert.ok(fs.statSync(deployScript).mode & 0o111, 'scripts/deploy-ftp.sh muss ausführbar sein');
+    execFileSync('bash', ['-n', deployScript], { encoding: 'utf8' });
+
+    fs.mkdirSync(path.join(dist, 'css'), { recursive: true });
+    fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>Test</title>');
+    fs.writeFileSync(path.join(dist, '404.html'), '<!doctype html><title>Nicht gefunden</title>');
+    fs.writeFileSync(path.join(dist, 'css', 'site.css'), 'body{}');
+
+    const secret = 'S3cr3t-Passwort-123';
+    const baseEnv = {
+      ...process.env,
+      NITRONODE_DEPLOY_DIST: dist,
+      NITRONODE_DEPLOY_HOST: 'ftp.example.test',
+      NITRONODE_DEPLOY_USER: 'demo',
+      NITRONODE_DEPLOY_PASSWORD: secret,
+      NITRONODE_DEPLOY_PROTOCOL: '',
+      NITRONODE_DEPLOY_PORT: '',
+      NITRONODE_DEPLOY_REMOTE_DIR: '',
+    };
+
+    const dryRun = execFileSync(
+      'bash',
+      [deployScript, '--dry-run', '--protocol', 'ftps', '--remote-dir', '/htdocs', '--no-delete'],
+      { cwd: ROOT, env: baseEnv, encoding: 'utf8' }
+    );
+    assert.match(dryRun, /\[dry-run\] Keine Verbindung, keine Änderungen/);
+    assert.match(dryRun, /set ftp:ssl-force true/);
+    assert.match(dryRun, /ftp:\/\/ftp\.example\.test:21/);
+    assert.match(dryRun, /mirror --reverse --verbose/);
+    assert.doesNotMatch(dryRun, /--delete/);
+    assert.ok(dryRun.includes('/htdocs'));
+    assert.equal(dryRun.includes(secret), false, 'Dry-Run darf das Passwort nicht ausgeben');
+
+    // Ohne Zugangsdaten zeigt der Dry-Run Platzhalter und verbindet nicht.
+    const dryRunNoEnv = execFileSync('bash', [deployScript, '--dry-run'], {
+      cwd: ROOT,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, NITRONODE_DEPLOY_DIST: dist },
+      encoding: 'utf8',
+    });
+    assert.match(dryRunNoEnv, /<user>@<host>:21\/public_html/);
+    assert.match(dryRunNoEnv, /LFTP_PASSWORD=<Passwort>/);
+    assert.match(dryRunNoEnv, /\(3 Dateien\)/);
+
+    // Echter Aufruf mit Fake-lftp: Argumente, Protokoll und Passwortübergabe nur über die Umgebung.
+    fs.mkdirSync(fakeBin, { recursive: true });
+    const fakeLftp = path.join(fakeBin, 'lftp');
+    const logPath = path.join(tmpRoot, 'lftp-args.log');
+    const pwPath = path.join(tmpRoot, 'lftp-env.log');
+    fs.writeFileSync(
+      fakeLftp,
+      '#!/bin/sh\nprintf "%s\\n" "$@" > "$FAKE_LOG"\nprintf "%s" "${LFTP_PASSWORD:-}" > "$FAKE_PW"\nexit 0\n'
+    );
+    fs.chmodSync(fakeLftp, 0o755);
+    const upload = execFileSync('bash', [deployScript, '--protocol', 'sftp', '--remote-dir', '/htdocs'], {
+      cwd: ROOT,
+      env: { ...baseEnv, PATH: `${fakeBin}:${process.env.PATH}`, FAKE_LOG: logPath, FAKE_PW: pwPath },
+      encoding: 'utf8',
+    });
+    assert.match(upload, /Upload abgeschlossen/);
+    const lftpLog = fs.readFileSync(logPath, 'utf8');
+    assert.match(lftpLog, /-c\nset net:timeout 20; set net:max-retries 2; set sftp:auto-confirm yes; open -u "demo" --env-password "sftp:\/\/ftp\.example\.test:22"; mirror --reverse --delete --verbose=1 --parallel=4 /);
+    assert.ok(lftpLog.includes(`"${dist}" "/htdocs"`), 'Spiegelt dist/ in den Zielordner');
+    assert.equal(lftpLog.includes(secret), false, 'Passwort darf nicht als Argument erscheinen');
+    assert.equal(fs.readFileSync(pwPath, 'utf8'), secret, 'Passwort wird lftp nur über LFTP_PASSWORD übergeben');
+
+    // Fehlerfälle: unbekanntes Protokoll und fehlender Export.
+    assert.throws(
+      () => execFileSync('bash', [deployScript, '--dry-run', '--protocol', 'xyz'], { cwd: ROOT, env: baseEnv, encoding: 'utf8', stdio: 'pipe' }),
+      (err) => err.status === 1 && /Unbekanntes Protokoll/.test(String(err.stderr))
+    );
+    assert.throws(
+      () =>
+        execFileSync('bash', [deployScript, '--dry-run'], {
+          cwd: ROOT,
+          env: { ...baseEnv, NITRONODE_DEPLOY_DIST: path.join(tmpRoot, 'fehlt') },
+          encoding: 'utf8',
+          stdio: 'pipe',
+        }),
+      (err) => err.status === 1 && /Kein fertiger Export/.test(String(err.stderr))
+    );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

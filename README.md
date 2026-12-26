@@ -9,7 +9,7 @@
  ╚═╝  ╚═══╝╚═╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝ ╚═════╝ ╚══════╝
 ```
 
-**Website, Kundenkonto und Admin-Center für NitroNode (nitronode.de)** – eine vollständige Node.js-Anwendung mit eigenständigem Design, Browser-Setup-Assistent, Demo-Vorschau, echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite, Kontaktformular, Update-Verwaltung und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als statische Vorschau über **GitHub Pages** veröffentlicht und lassen sich als reiner Datei-Export auch auf **Netlify & Co.** hochladen.
+**Website, Kundenkonto und Admin-Center für NitroNode (nitronode.de)** – eine vollständige Node.js-Anwendung mit eigenständigem Design, Browser-Setup-Assistent, Demo-Vorschau, echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite, Kontaktformular, Update-Verwaltung und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als statische Vorschau über **GitHub Pages** veröffentlicht und lassen sich als reiner Datei-Export auch auf **Netlify, Cloudflare Pages, Vercel, klassischem Webspace (FTP/SFTP) und anderen Upload-Hostern** veröffentlichen.
 
 [![Deploy GitHub Pages](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml/badge.svg)](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022-438cff)](package.json)
@@ -21,7 +21,7 @@
 - **Betreiber laut Impressum:** Jason Hattel, Bachstraße 10, 96123 Litzendorf, Deutschland
 - **Projekt-Inhaber:** Vxlancity · **Lizenz:** proprietär, siehe [LICENSE.md](LICENSE.md)
 
-> **Hinweis:** Auf nitronode.de selbst wurde nichts umgestellt. Statisches Hosting (GitHub Pages, Netlify & Co.) und der Node-Server sind getrennte Betriebsarten: Ein statischer Host kann nur Dateien ausliefern (ohne Setup, Login, Konto, Adminbereich, Datenbank oder Kontaktformular) und zeigt den Demo-Inhalt. Die vollständige App läuft auf einem eigenen Server oder in Pterodactyl.
+> **Hinweis:** Auf nitronode.de selbst wurde nichts umgestellt. Statisches Hosting (GitHub Pages, Netlify, Cloudflare Pages, Vercel, FTP-Webspace) und der Node-Server sind getrennte Betriebsarten: Ein statischer Host kann nur Dateien ausliefern (ohne Setup, Login, Konto, Adminbereich, Datenbank oder Kontaktformular) und zeigt den Demo-Inhalt. Die vollständige App läuft auf einem eigenen Server oder in Pterodactyl.
 
 ---
 
@@ -57,7 +57,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 - **Kontaktformular:** speichert Anfragen in der SQLite-Datenbank und zeigt sie im Admin-Postfach. Es wird **keine E-Mail versendet** (kein SMTP angebunden).
 - **Admin-Updater „Updates“:** zeigt die installierte Version, prüft eine konfigurierbare Update-Quelle (Standard: dieses GitHub-Repository), zeigt die Änderungen und installiert ein Update mit Datenbank-Backup, Prüfsummen-/Signaturprüfung, Migrationen, Neustart und Protokolleintrag (Details unten).
 - **Zwei Installationswege:** interaktives SSH-Skript mit FeatherPanel-artiger Terminal-Oberfläche oder Pterodactyl-Egg ohne SSH-Zugriff.
-- **Statischer Export** der öffentlichen Seiten für GitHub Pages, Netlify & Co. mit relativen Links, 404-Seite, Demo-Hinweisbalken, ohne Formulare, ohne Server-Code, ohne Setup und ohne Zugangsdaten; zusätzlich als `nitronode-static.zip` für Drag-and-Drop-Uploads.
+- **Statischer Export** der öffentlichen Seiten für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace mit relativen Links, 404-Seite, Demo-Hinweisbalken, ohne Formulare, ohne Server-Code, ohne Setup und ohne Zugangsdaten; zusätzlich als `nitronode-static.zip` für Drag-and-Drop- und ZIP-Uploads.
 - **Sicherheit:** CSRF-Schutz, sichere Header (CSP, HSTS, X-Frame-Options …), Rate-Limits, Brute-Force-Sperre, strikte Produktionsprüfungen.
 
 ---
@@ -66,7 +66,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 
 | Bereich | Verwendet |
 | --- | --- |
-| Laufzeit | Node.js ≥ 22 (entwickelt und getestet mit Node 22/24), npm |
+| Laufzeit | Node.js 22 LTS (`engines.node: 22.x`, `.nvmrc` mit `22`; mit Node 22 und 24 getestet), npm |
 | Web | Express 5, EJS-Templates (serverseitig gerendert) |
 | Datenbank | SQLite über `better-sqlite3`, eigener Session-Store in derselben Datenbank, Schema-Version & Migrationen |
 | Sicherheit | `helmet`, `express-session`, `express-rate-limit`, `bcryptjs`, CSRF-Token pro Sitzung |
@@ -74,7 +74,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 | Tests | `node:test` (Test-Runner von Node), `supertest` |
 | Schriften | Archivo und JetBrains Mono lokal unter `public/fonts/` (SIL Open Font License), keine externen Anfragen |
 | Icons/Illustrationen | eigene SVGs und CSS, keine Icon-Bibliothek, keine externen Requests |
-| Deployment | systemd + nginx + Let's Encrypt (SSH) oder Pterodactyl-Egg; GitHub Pages bzw. Netlify & Co. für die statische Vorschau |
+| Deployment | systemd + nginx + Let's Encrypt (SSH) oder Pterodactyl-Egg; GitHub Pages, Netlify, Cloudflare Pages, Vercel oder FTP-Webspace für die statische Vorschau |
 
 ### Voraussetzungen
 
@@ -83,7 +83,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 - **Pterodactyl:** Panel mit Wings, ein Server mit Node.js-22-Image (`ghcr.io/parkervcp/yolks:nodejs_22`)
 - **Raspberry Pi / ARM64:** 64-Bit-Raspberry-Pi-OS (aarch64) und Node.js ≥ 22 nötig; 32-Bit-Systeme (armv7l) werden von `better-sqlite3` nicht unterstützt
 - **GitHub Pages:** nichts weiter – der Workflow `.github/workflows/pages.yml` baut und veröffentlicht automatisch
-- **Netlify & andere Upload-Hoster:** Node.js ≥ 22 und npm für den lokalen Build (`npm run export`); kein Server, keine Datenbank nötig. `netlify.toml` ist im Repo enthalten, siehe Abschnitt „Statisches Hosting (Netlify & Co.)“
+- **Netlify, Cloudflare Pages, Vercel & klassischer Webspace:** Node.js 22 und npm für den lokalen Build (`npm run export`); kein Server, keine Datenbank nötig. Konfigurationen `netlify.toml`, `wrangler.toml`, `vercel.json`, `.nvmrc` und `scripts/deploy-ftp.sh` liegen im Repo, siehe Abschnitt „Statisches Hosting – Übersicht“
 
 ---
 
@@ -329,13 +329,13 @@ Ein Update läuft so ab:
 npm test
 ```
 
-47 Tests in fünf Dateien (Stand 26.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
+48 Tests in fünf Dateien (Stand 26.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
 
 | Datei | Inhalt |
 | --- | --- |
 | `tests/app.test.js` | Integration: Konfigurations- und Seed-Schutz, öffentliche Seiten und Rechtstexte, Auth, Rollen, Statusdienste, Meldungen, Kontakt, Einstellungen, Protokoll |
 | `tests/security.test.js` | Produktions-Defaults, Header/HSTS/Body-Limit, Session-Rotation/Logout/Sperre, CSRF, XSS, SQLi und strikte IDs, Rechte bei direkten POSTs, Lockout, Passwortregeln, Rate-Limits, Export-Pfadschutz |
-| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links, Assets, `_headers`, `.nojekyll`, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien; Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo/Favicon, Team-Avatar, Statusdienst) |
+| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links, Assets, `_headers`, `.nojekyll`, genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`; Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo/Favicon, Team-Avatar, Statusdienst); Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
 | `tests/updater.test.js` | Updater: Versionsvergleich, Quellen, Laufzeit-Erkennung, Admin-Seite (XSS-sicher, nur Admin), Installation mit Backup/Migration/Protokoll/Neustart, Prüfsumme, `checksums.txt`, Ed25519, Rollback bei Migrationsfehler, Parallel-Lock, echtes `scripts/migrate.js` |
 | `tests/setup.test.js` | Setup-Assistent: frischer Start leitet auf `/setup`, Demo-Seiten mit Hinweisbalken, CSRF-Schutz auf allen Setup-Routen, ungültige Eingaben (Admin, Website, Bilder, Inhalte), kompletter Durchlauf inklusive Abbruch/Fortsetzen, Sperre danach (`403`), Admin-Login direkt nach Setup, Admin-Einstellungen ändern Website/Team/Rechtstexte |
 
@@ -343,8 +343,11 @@ Weitere Prüfungen:
 
 ```bash
 npm run export                 # Statischer Export nach dist/ + nitronode-static.zip
-bash -n install.sh update.sh uninstall.sh
+bash -n install.sh update.sh uninstall.sh scripts/deploy-ftp.sh
 bash install.sh --dry-run      # Trockenlauf Installer
+bash scripts/deploy-ftp.sh --dry-run   # zeigt Dateien und lftp-Ziel, verbindet nicht
+python3 -c "import tomllib; tomllib.load(open('netlify.toml','rb')); tomllib.load(open('wrangler.toml','rb'))"
+node -e "JSON.parse(require('fs').readFileSync('vercel.json','utf8'))"
 bash update.sh --dry-run       # Trockenlauf Update (im Projektordner oder mit NITRONODE_INSTALL_DIR)
 bash uninstall.sh --dry-run
 node -e "JSON.parse(require('fs').readFileSync('deploy/pterodactyl/egg-nitronode.json','utf8'))"
@@ -364,6 +367,7 @@ scripts/
   seed.js                    Seed: Demo-Daten (Einstellungen, Team, Statusdienste); Admin nur mit SEED_ADMIN=1
   migrate.js                 Schema-Version/Migrationen (auch vom Updater genutzt)
   export-static.js           Statischer Export nach dist/ (inkl. 404.html, Branding aus DB) + nitronode-static.zip
+  deploy-ftp.sh              Upload von dist/ per FTP/FTPS/SFTP (lftp, --dry-run, Zugangsdaten per ENV/Abfrage)
 src/
   app.js                     Express-App, Sicherheitsheader, Sessions, CSRF, Rate-Limits
   config.js                  Konfiguration und Produktionsprüfungen
@@ -378,8 +382,11 @@ src/
   validation.js              Eingabeprüfung
   data.js, helpers.js        Datenzugriff und Formatierung
 views/                       EJS-Seiten (öffentlich, setup/, admin/ inkl. admin/updates.ejs)
-public/                      CSS, JS, Fonts, Favicon, robots.txt, _headers (Sicherheits-/Cache-Header für Netlify & Co.)
+public/                      CSS, JS, Fonts, Favicon, robots.txt, _headers (Sicherheits-/Cache-Header für Netlify und Cloudflare Pages)
 netlify.toml                 Netlify: Build (npm run export), Publish dist/, Node 22, 404-Fallback, Cache-Header
+wrangler.toml                Cloudflare Pages: name, pages_build_output_dir = "./dist", compatibility_date
+vercel.json                  Vercel: Build (npm run export), Output dist/, Framework Other, 404-Route
+.nvmrc                       Node 22 (Cloudflare Pages, Netlify, lokale nvm-Nutzung)
 tests/                       app.test.js, security.test.js, static-export.test.js, updater.test.js, setup.test.js
 deploy/
   CNAME.example              Vorlage für die Custom Domain nitronode.de
@@ -392,41 +399,96 @@ nitronode-static.zip         Upload-Archiv mit dem Inhalt von dist/ (gitignored,
 
 ---
 
-## Statisches Hosting (Netlify & Co.)
+## Statisches Hosting – Übersicht
 
-Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlichen, auf dem man nur Dateien ablegt (z. B. Netlify, Cloudflare Pages oder einfacher Webspace per FTP/ZIP-Upload). Der Upload-Ordner `dist/` enthält **nur** die Website: die statischen Seiten, CSS/JS, Schriften, Favicon, `robots.txt`, `404.html`, `_headers` und die Branding-Dateien aus der Datenbank. Weder Server-Code (`server.js`, `views/`, `src/`, `scripts/`) noch Setup (`/setup`, `setup.css`, `setup.js`) noch Datenbank, `.env` oder Zugangsdaten liegen darin.
+Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlichen, auf dem man Dateien ablegt oder ein Repository verbindet (Netlify, Cloudflare Pages, Vercel, GitHub Pages und klassischer Webspace per FTP/SFTP oder Dateimanager). Der Upload-Ordner `dist/` enthält **nur** die Website: die statischen Seiten, CSS/JS, Schriften, Favicon, `robots.txt`, `404.html`, `_headers` und die Branding-Dateien aus der Datenbank. Weder Server-Code (`server.js`, `views/`, `src/`, `scripts/`) noch Setup (`/setup`, `setup.css`, `setup.js`) noch Datenbank, `.env` oder Zugangsdaten liegen darin.
 
-**Wichtig:** Auf einem statischen Host gibt es **kein Setup, kein Login, keinen Adminbereich, keine Registrierung, kein Kontaktformular und keinen Updater**. Die Seiten zeigen den Demo-Inhalt und tragen im Export immer den Hinweisbalken „Demo-Vorschau – statische Seite ohne Setup, Login und Adminbereich“. Wer Setup, Login, Adminbereich, Kontaktformular und Updater braucht, nimmt Variante (c).
+**Wichtig:** Auf einem statischen Host gibt es **kein Setup, kein Login, keinen Adminbereich, keine Registrierung, kein Kontaktformular und keinen Updater**. Die Seiten zeigen den Demo-Inhalt und tragen im Export immer den Hinweisbalken „Demo-Vorschau – statische Seite ohne Setup, Login und Adminbereich“. Wer Setup, Login, Adminbereich, Kontaktformular und Updater braucht, nimmt den Server-Weg per SSH oder Pterodactyl.
 
-### (a) Netlify mit Git
+### Hoster im Überblick
 
-1. Das GitHub-Repository in Netlify verbinden (*Add new site → Import an existing project*).
-2. Netlify liest die mitgelieferte [`netlify.toml`](netlify.toml): Build-Befehl `npm run export`, Publish-Ordner `dist`, `NODE_VERSION="22"`.
-3. `netlify.toml` enthält außerdem Cache-Header für `/css/*`, `/js/*` und `/fonts/*` (Schriften ein Jahr, `immutable`) und den 404-Fallback (`/*` → `/404.html` mit Status 404). Die Sicherheitsheader (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) sowie weitere Cache-Regeln für `/branding/*` und `/media/*` stehen in `public/_headers` und landen als `_headers` in `dist/`.
-4. Jeder Push auf den verbundenen Branch baut die Seite neu. Im Netlify-Build gibt es keine lokale Datenbank; der Export nutzt dann die frischen Demo-Daten aus dem Seed.
+| Hoster | Was man braucht | Befehl / Datei | Besonderheiten |
+| --- | --- | --- | --- |
+| **Netlify (Git)** | Netlify-Konto, Repository verbunden | `netlify.toml` (Build `npm run export`, Publish `dist`, Node 22) | 404-Fallback und Cache-Header in `netlify.toml`; Sicherheitsheader + weitere Caches in `public/_headers` (wird `dist/_headers`); automatischer Build bei Push |
+| **Netlify (Drop/CLI)** | Fertiger Export oder Netlify CLI | `dist/` oder `nitronode-static.zip`; `npx netlify deploy --dir=dist` | `_headers` und `404.html` liegen im Upload und werden von Netlify ausgewertet; kein Git nötig |
+| **Cloudflare Pages (Git)** | Cloudflare-Konto, Repository verbunden | `npm run export`, Ausgabe `dist`; `wrangler.toml`, `.nvmrc` (22) | `_headers` wird unterstützt; `404.html` im Wurzelverzeichnis wird automatisch als Fehlerseite geliefert; keine `_redirects` nötig |
+| **Cloudflare Pages (Direct Upload)** | Cloudflare-Konto, Node 22 lokal oder Wrangler | `npx wrangler pages deploy dist --project-name=nitronode-website`; alternativ Dashboard-Upload von `dist/` bzw. `nitronode-static.zip` | `wrangler.toml` setzt `pages_build_output_dir = "./dist"`; `_headers` wird aus `dist/` gelesen; `404.html` automatisch |
+| **Vercel (Git/CLI)** | Vercel-Konto, Repository oder Vercel CLI | `vercel.json` (`buildCommand`, `outputDirectory: dist`, 404-Route); `package.json` `engines.node: 22.x` | Vercel hat kein Node-Feld in `vercel.json` (Node 22 kommt aus `engines.node` bzw. Projekteinstellungen); `404.html` wird als 404-Seite ausgeliefert; `_headers` wird nicht ausgewertet und stört nicht |
+| **GitHub Pages** | Repository auf GitHub | `.github/workflows/pages.yml` (baut und deployt `dist/`) | Keine Host-Konfiguration nötig; `.nojekyll` aus dem Export; Unterpfad `/<repo>/` funktioniert durch relative Links; `_headers` wird ignoriert |
+| **Klassischer Webhoster (IONOS, Strato, All-Inkl, Hetzner Webhosting & ähnliche)** | Webspace mit FTP/FTPS/SFTP oder Dateimanager | `npm run export`, dann Inhalt von `dist/` hochladen; `scripts/deploy-ftp.sh` (lftp) oder `rsync` | Kein Build und kein Node auf dem Hoster; Webroot je Anbieter (z. B. `public_html`, `htdocs`, `www`); `404.html` ggf. als Fehlerseite einstellen; `_headers` wird normalerweise nicht ausgewertet und stört nicht |
+| **Anderer Upload-Host / ZIP** | Beliebiger Hoster, der Dateien oder ZIPs annimmt | `dist/` oder `nitronode-static.zip` hochladen | `nitronode-static.zip` funktioniert überall, wo man Dateien hochladen kann; Inhalt identisch mit `dist/` |
 
-### (b) Netlify Drag-and-Drop oder anderer Upload-Host
+`nitronode-static.zip` funktioniert überall, wo man Dateien hochladen kann (Drag-and-Drop, ZIP-Upload, Dateimanager). Es liegt nach `npm run export` im Projektwurzelverzeichnis (gitignored) und enthält genau den Inhalt von `dist/`.
 
-1. Lokal Node.js ≥ 22 und npm bereithalten, Abhängigkeiten installieren (`npm ci`), optional das lokale Setup durchlaufen (siehe „Anpassungen für den statischen Export“).
-2. `npm run export` ausführen. Das erzeugt `dist/` und im Projektwurzelverzeichnis `nitronode-static.zip` mit genau demselben Inhalt (nicht im Repo, gitignored).
-3. Den Upload machen:
-   - **Netlify Drop:** den Ordner `dist/` oder die Datei `nitronode-static.zip` auf https://app.netlify.com/drop ziehen.
-   - **Netlify CLI:** `npx netlify deploy --dir=dist` (Test-URL) bzw. `npx netlify deploy --prod --dir=dist`.
-   - **Anderer Upload-Host/Webspace:** den Inhalt von `dist/` oder `nitronode-static.zip` hochladen, z. B. per FTP oder Dateimanager. Dort `404.html` als Fehlerseite hinterlegen, falls der Hoster das unterstützt.
-4. Fertig – es läuft kein Node-Server und es wird keine Datenbank gebraucht. Unbekannte Pfade liefert Netlify über `netlify.toml` als `404.html` mit Status 404 aus. Alle internen Links sind relativ, der Ordner funktioniert daher auch in einem Unterordner.
+### Netlify
 
-### (c) Richtiger Server per SSH oder Pterodactyl
+1. **Mit Git:** Repository in Netlify verbinden (*Add new site → Import an existing project*). Netlify liest [`netlify.toml`](netlify.toml) mit Build `npm run export`, Publish-Ordner `dist` und `NODE_VERSION="22"`.
+2. Die 404-Route (`/*` → `/404.html`, Status 404) und Cache-Header für `/css/*`, `/js/*`, `/fonts/*` stehen in `netlify.toml`; Sicherheitsheader und weitere Cache-Regeln für `/branding/*`, `/media/*` stehen in `public/_headers` (wird als `_headers` nach `dist/` kopiert).
+3. Jeder Push baut neu; im Git-Build gibt es keine lokale Datenbank, daher werden Demo-Daten aus dem Seed exportiert.
+4. **Drag-and-Drop/CLI:** `npm run export` ausführen und `dist/` oder `nitronode-static.zip` auf https://app.netlify.com/drop ziehen – oder `npx netlify deploy --dir=dist` (Test-URL) bzw. `npx netlify deploy --prod --dir=dist` nutzen. `_headers` und `404.html` liegen im Upload und werden von Netlify ausgewertet.
 
-Nur dieser Weg liefert die vollständige App mit **Setup unter `/setup`, Login, Kundenkonto, Adminbereich, Kontaktformular, Datenbank und Updater**. Die Installation läuft über `install.sh` (Abschnitt „Installation per SSH“) oder das Pterodactyl-Egg (Abschnitt „Pterodactyl“). Der statische Export ist dort nur die Vorschau für GitHub Pages/Netlify & Co. und ersetzt keinen Server.
+### Cloudflare Pages
+
+1. **Mit Git:** Im Cloudflare-Dashboard über *Workers & Pages → Create → Pages* das Repository verbinden; Production Branch `main`, Build-Befehl `npm run export`, Build-Ausgabe `dist`.
+2. Node 22: `.nvmrc` enthält `22` (Cloudflare Pages liest `.nvmrc`/`.node-version`); alternativ im Projekt unter *Settings → Environment variables* `NODE_VERSION=22` setzen. Laut Cloudflare-Doku ist Node 22 im Build-Image ohnehin der Standard.
+3. [`wrangler.toml`](wrangler.toml) enthält `name = "nitronode-website"`, `pages_build_output_dir = "./dist"` und `compatibility_date`; die Datei wird von Cloudflare Pages und Wrangler gelesen.
+4. `_headers` im Wurzelverzeichnis von `dist/` wird von Cloudflare Pages ausgewertet (gleiches Format wie bei Netlify: Regeln mit Einrückung, maximal 100 Regeln, 2000 Zeichen pro Zeile). `404.html` im Wurzelverzeichnis liefert Cloudflare Pages automatisch für nicht gefundene Pfade.
+5. Eine `_redirects` wird **nicht** mitgeliefert: Cloudflare Pages unterstützt dort keine 404-Rewrites (`/* /404.html 404` ist laut Doku nicht erlaubt); für die 404-Seite genügt `404.html`.
+6. **Direct Upload:** `npm run export`, dann `npx wrangler login` und `npx wrangler pages deploy dist --project-name=nitronode-website` (für CI: `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` als Umgebungsvariablen). Alternativ im Dashboard ein Direct-Upload-Projekt anlegen und `dist/` oder `nitronode-static.zip` hochladen.
+
+### Vercel
+
+1. Repository in Vercel importieren oder lokal `npx vercel` (Test-URL) bzw. `npx vercel --prod` im Projektordner ausführen; Vercel liest [`vercel.json`](vercel.json).
+2. `vercel.json` setzt `"framework": null` (Other), `"buildCommand": "npm run export"`, `"outputDirectory": "dist"` und die Routen `handle: filesystem` plus `/*` → `/404.html` mit Status 404. Vercel nutzt `404.html` im Output-Wurzelverzeichnis ohnehin automatisch als 404-Seite; die Route macht den Fallback explizit.
+3. Node 22: `vercel.json` hat kein Node-Version-Feld. Vercel liest `engines.node` aus `package.json`; dort steht `22.x` (ergibt laut Vercel-Doku die neueste Node-22-Version) und überschreibt die Projekteinstellung. Alternativ lässt sich die Version im Dashboard unter *Settings → Build and Deployment → Node.js Version* auf `22.x` stellen (ohne `engines.node`). `.nvmrc` mit `22` hilft lokal sowie bei Netlify und Cloudflare Pages; maßgeblich für Vercel ist `engines.node` in `package.json`.
+4. `_headers` kennt Vercel nicht: Die Datei bleibt als unverlinkte Textdatei im Export und stört nicht. Header für Vercel werden in `vercel.json` gepflegt (im aktuellen Stand nur Build, Output und 404-Route).
+5. Ohne lokale Datenbank im Git-Build verwendet der Export die Demo-Daten aus dem Seed.
+
+### GitHub Pages
+
+1. Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) baut bei jedem Push auf `main` (und manuell per *Actions → Deploy GitHub Pages → Run workflow*): `npm ci`, `npm test`, `npm run export`, dann Deploy von `dist/`.
+2. Es ist keine weitere Host-Konfiguration nötig; `.nojekyll` legt der Export an, und die relativen Links funktionieren auch im Unterpfad `/<repo>/`.
+3. `_headers` wird von GitHub Pages nicht ausgewertet (nur eine unverlinkte Datei, kein Fehler). `404.html` im Wurzelverzeichnis zeigt GitHub Pages bei unbekannten Pfaden.
+4. Ohne lokale Datenbank im Workflow werden die Demo-Daten aus dem Seed exportiert. Custom Domain siehe Abschnitt „GitHub Pages – statische Vorschau“.
+
+### Klassischer Webhoster (FTP/SFTP oder Dateimanager)
+
+Für IONOS, Strato, All-Inkl, Hetzner Webhosting und ähnliche Angebote ist auf dem Hoster **kein Node und kein Build** nötig – nur Webspace zum Hochladen der fertigen Dateien.
+
+1. Lokal mit Node 22 `npm ci` und `npm run export` ausführen; es entstehen `dist/` und `nitronode-static.zip`.
+2. Den Inhalt von `dist/` in den Webroot hochladen – per Dateimanager des Hosters oder als ZIP hochladen und dort entpacken. Wie der Webroot heißt, steht in den Angaben des Hosters (üblich sind z. B. `public_html`, `htdocs` oder `www`); vorher prüfen, dass dort nicht noch eine alte Website liegt.
+3. Per FTP/FTPS/SFTP mit lftp: Zuerst `bash scripts/deploy-ftp.sh --dry-run` ausführen – das zeigt Dateiliste, Zielordner und den lftp-Befehl, ohne sich zu verbinden. Für den echten Upload `NITRONODE_DEPLOY_HOST`, `NITRONODE_DEPLOY_USER` und `NITRONODE_DEPLOY_PASSWORD` setzen (oder das Skript fragt Host, Benutzer und Passwort verdeckt ab); Protokoll über `NITRONODE_DEPLOY_PROTOCOL=ftp|ftps|sftp` (`ftps` ist explizites FTPS/FTPES auf Port 21), Zielordner über `NITRONODE_DEPLOY_REMOTE_DIR` (Standard `public_html`), Port über `NITRONODE_DEPLOY_PORT`. Kein Passwort steht im Skript.
+4. Das Skript spiegelt `dist/` in den Zielordner und löscht dort standardmäßig Dateien, die in `dist/` fehlen (`--no-delete` schaltet das ab). Voraussetzung für den Upload ist `lftp` (z. B. `sudo apt-get install lftp`).
+5. Alternative über SSH mit rsync: `rsync -avz --delete -e ssh dist/ user@host:public_html/` (Pfad und Zugang an den Hoster anpassen).
+6. `404.html` liegt im Wurzelverzeichnis: Hoster mit eigener Fehlerseiten-Verwaltung dort auf `404.html` einstellen; ohne Einstellung bleibt die Datei direkt unter `/404.html` erreichbar. `_headers` und `_redirects` werden von klassischem Webspace normalerweise nicht ausgewertet; `_headers` ist nur eine unverlinkte Textdatei und kann bei Bedarf weggelassen werden.
+
+### Anderer Upload-Host / ZIP
+
+1. `npm run export` ausführen.
+2. `dist/` oder `nitronode-static.zip` beim Anbieter hochladen (bei ZIP-Upload den Inhalt von `dist/` ins Wurzelverzeichnis entpacken lassen, falls der Anbieter das so erwartet).
+3. `nitronode-static.zip` funktioniert überall, wo man Dateien hochladen kann; der Inhalt ist identisch mit `dist/`.
+4. Keine hosterspezifische Anpassung nötig: alle Links sind relativ, `404.html` ist direkt aufrufbar, und `_headers` stört Hoster nicht, die die Datei nicht kennen.
+
+### Richtiger Server per SSH oder Pterodactyl
+
+Nur dieser Weg liefert die vollständige App mit **Setup unter `/setup`, Login, Kundenkonto, Adminbereich, Kontaktformular, Datenbank und Updater**. Die Installation läuft über `install.sh` (Abschnitt „Installation per SSH“) oder das Pterodactyl-Egg (Abschnitt „Pterodactyl“). Der statische Export ist dort nur die Vorschau und ersetzt keinen Server.
+
+### Universeller Export
+
+- **Relative Links:** Alle internen Links und Assets sind relativ (`./`, `../`); es gibt keine Root-URLs. `dist/` funktioniert im Webroot und in jedem Unterordner.
+- **404-Seite:** `404.html` liegt im Wurzelverzeichnis, ist direkt unter `/404.html` erreichbar (Status 200 als Datei) und wird von Netlify, Vercel, Cloudflare Pages und GitHub Pages als Fehlerseite genutzt bzw. über `netlify.toml`/`vercel.json` eingebunden. Bei Hostern ohne automatischen Fallback `404.html` in der Fehlerseiten-Verwaltung eintragen (oder Besucher direkt darauf verweisen).
+- **`_headers`:** Konfigurationsdatei für Netlify und Cloudflare Pages; auf anderen Hostern ist sie eine unverlinkte Textdatei ohne Wirkung. Sie enthält keine Secrets.
+- **Keine `_redirects`:** Wird bewusst nicht mitgeliefert, weil Cloudflare Pages darin keine 404-Rewrites unterstützt und alle genannten Hoster mit `404.html` auskommen.
+- **`_headers`/`.nojekyll`/`robots.txt`:** `.nojekyll` braucht nur GitHub Pages und stört andere Hoster nicht; `robots.txt` ist Standard. Es gibt keine `.htaccess`, keine PHP-Datei, keinen Server-Code, kein Setup, keine Datenbank und keine Secrets in `dist/`.
 
 ### Anpassungen für den statischen Export (Website, Farben, Team, Status)
 
-Der Export liest die öffentlichen Inhalte aus der lokalen SQLite-Datenbank (`DATABASE_PATH` aus der Umgebung oder `data/nitronode.db`), falls diese Datei existiert. Gibt es keine lokale Datenbank (z. B. in CI oder im Netlify-Git-Build), werden frische Demo-Daten im Speicher verwendet. So wandern eigene Anpassungen in den Upload-Ordner:
+Der Export liest die öffentlichen Inhalte aus der lokalen SQLite-Datenbank (`DATABASE_PATH` aus der Umgebung oder `data/nitronode.db`), falls diese Datei existiert. Gibt es keine lokale Datenbank (z. B. in CI oder bei Git-Builds der Hoster), werden frische Demo-Daten im Speicher verwendet. So wandern eigene Anpassungen in den Upload-Ordner:
 
 1. **Lokal einrichten:** `npm ci`, optional `cp .env.example .env`, dann `npm start` und im Browser `http://localhost:3000/setup` durchgehen (oder die Demo-Daten in `scripts/seed.js`/`src/content.js` anpassen und `npm run seed` ausführen). Im Setup bzw. unter `/admin/einstellungen` und `/admin/status` landen Website-Name, Beschreibung, Kontakt- und GitHub-Angaben, Farben, Logo/Favicon, Team mit Avataren, Statusdienste mit URLs, Hinweisbalken sowie Impressum-/Datenschutz-Angaben in `data/nitronode.db`.
 2. **Export neu bauen:** `npm run export` erneut ausführen. Der Export öffnet die lokale Datenbank (fehlende Migrationen und Standarddaten werden ergänzt) und übernimmt die Einstellungen, das Team und die Statusdienste in die HTML-Seiten. Farben landen in `branding/theme.css`; Logo, Favicon und Team-Avatare werden als `branding/logo.<ext>`, `branding/favicon.<ext>` und `media/team/<id>.<ext>` mitgeschrieben. Nutzerkonten, Sitzungen und Kontaktnachrichten werden **nicht** exportiert.
-3. **Hochladen:** `dist/` bzw. `nitronode-static.zip` erneut hochladen (Netlify Drop, CLI oder anderer Hoster). Der Demo-Hinweisbalken bleibt im statischen Export sichtbar, weil auf dem Upload-Host kein Setup, Login und kein Adminbereich laufen – die Anpassungen wirken dort also als aktualisierte Demo-Seite.
-4. **GitHub Pages:** Der Pages-Workflow baut ohne lokale Datenbank und zeigt daher die Demo-Daten aus dem Repo. Eigene Inhalte für die Pages-Vorschau also in den Demo-Daten (`scripts/seed.js`, `src/content.js`) pflegen und committen; der Export aus der lokalen Datenbank ist für den eigenen Upload (Netlify & Co.) gedacht.
+3. **Hochladen:** `dist/` bzw. `nitronode-static.zip` erneut hochladen (Netlify Drop/CLI, Cloudflare Direct Upload/Wrangler, Vercel CLI, FTP-Skript oder anderer Hoster – siehe Übersicht oben). Der Demo-Hinweisbalken bleibt im statischen Export sichtbar, weil auf dem Upload-Host kein Setup, Login und kein Adminbereich laufen – die Anpassungen wirken dort also als aktualisierte Demo-Seite.
+4. **GitHub Pages:** Der Pages-Workflow baut ohne lokale Datenbank und zeigt daher die Demo-Daten aus dem Repo. Eigene Inhalte für die Pages-Vorschau also in den Demo-Daten (`scripts/seed.js`, `src/content.js`) pflegen und committen; der Export aus der lokalen Datenbank ist für den eigenen Upload (Netlify, Cloudflare Pages, Vercel, FTP-Webspace usw.) gedacht.
 
 ---
 
