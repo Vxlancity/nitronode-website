@@ -1,0 +1,105 @@
+name: Restore update and uninstall
+
+on:
+  push:
+    paths:
+      - '.github/workflows/restore-2.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: update.sh und uninstall.sh wiederherstellen
+        run: |
+          cat <<'B64' | base64 -d | gunzip > update.sh
+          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
+          SRSitSqW5v8CzMPnVos1AAA=
+          B64
+          echo '82104574f1c8f69dc88ed7868f6630cb3cba87f30664296b2f39e07a58bd86ab  update.sh' | sha256sum -c -
+          cat <<'B64' | base64 -d | gunzip > uninstall.sh
+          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
+          B64
+          echo 'a7fc30c69c9fcec905491b3b752c4dc3a6642efb40fd48494ceab82b8035ee19  uninstall.sh' | sha256sum -c -
+          git config user.name 'Vxlancity'
+          git config user.email 'vxlancity.contact@yahoo.com'
+          git add update.sh uninstall.sh
+          git commit -m 'Update- und Deinstallationsskript fuer SSH-Installationen'
+          git push
