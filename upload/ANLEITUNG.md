@@ -1,18 +1,29 @@
-# NitroNode – fertiger Server-Ordner
+# NitroNode – vollständige Server-App (echte Website)
 
-Dieser Ordner enthält die komplette NitroNode-Website mit Server-Teil:
+Dieser Ordner enthält die komplette, echte NitroNode-Website mit Server-Teil:
 Setup-Assistent, Login und Kundenkonto, Adminbereich, Statusseite, Meldungen,
-Kontaktformular und den Updater. Er ist für einen Server mit **Node.js 22**
-gedacht. Datenbank, `.env` und `node_modules` kommen erst auf dem Server dazu.
+Kontaktformular und den Updater. Das ist der Haupt-Download für die richtige
+Seite zum Nutzen – mit eigenen Inhalten aus der Datenbank. Er ist für einen
+Server mit **Node.js 22** gedacht. Datenbank, `.env` und `node_modules` kommen
+erst auf dem Server dazu.
+
+> **Abgrenzung zum statischen Export:** `npm run export` erzeugt aus der
+> Datenbank (bzw. `site-content.json`) die öffentlichen Seiten als statischen
+> Export (`dist/` und `nitronode-static.zip`) für reine Webhoster ohne Node.js.
+> Dieser statische Export zeigt die echten öffentlichen Inhalte, hat aber
+> **kein Setup, kein Login, kein Konto, keinen Adminbereich, kein
+> Kontaktformular und keinen Updater** – diese Funktionen laufen nur in dieser
+> Server-App.
 
 ## Inhalt
 
 - `server.js`, `src/`, `views/`, `public/` – die komplette App
+- `site-content.json` – öffentlicher Inhaltssnapshot für den statischen Export (ohne Nutzerkonten, Sitzungen und Kontaktnachrichten)
 - `package.json`, `package-lock.json` – Abhängigkeiten (Installation mit `npm ci`)
 - `.env.example` – Vorlage für die Konfiguration
 - `install.sh` – Installer für Debian/Ubuntu (Node 22, systemd, nginx, Let's Encrypt)
 - `update.sh`, `uninstall.sh` – Update- und Deinstallationsskript für SSH
-- `scripts/`, `deploy/` – Migrationen, Seed, FTP-Upload, Pterodactyl-Egg
+- `scripts/`, `deploy/` – Migrationen, Seed, Inhaltsexport, statischer Export, FTP-Upload, Pterodactyl-Egg
 - `README.md` – vollständige Dokumentation
 - `LICENSE.md` – **NitroNode Lizenz** (Copyright 2026 Vxlancity)
 
@@ -21,8 +32,9 @@ Nicht enthalten: `node_modules/`, `data/` (Datenbank und Backups), `.env`,
 
 ## So geht's
 
-1. Diesen Ordner herunterladen (im Repository unter `upload/`; z. B. das
-   Repository als ZIP herunterladen und den Ordner `upload` daraus entnehmen).
+1. Dieses Server-Paket herunterladen und entpacken: im GitHub-Release
+   `nitronode-<version>.tar.gz` (enthält den Ordner `nitronode-<version>/`)
+   oder im Repository den Ordner `upload/` (z. B. *Code → Download ZIP*).
 2. Den **Inhalt** des Ordners auf den Server in den Zielordner kopieren
    (z. B. `/opt/nitronode` oder einen eigenen Webspace-Ordner).
 3. Entweder:
@@ -34,8 +46,12 @@ Nicht enthalten: `node_modules/`, `data/` (Datenbank und Backups), `.env`,
      `npm ci && npm start` ausführen. Für Produktion zusätzlich `NODE_ENV=production`
      setzen.
 4. `https://<domain>/setup` im Browser öffnen und das Setup abschließen
-   (Admin-Konto anlegen). Danach unter `https://<domain>/login` anmelden; der
-   Adminbereich liegt unter `https://<domain>/admin`.
+   (Admin-Konto und Website-Inhalte anlegen). Danach unter `https://<domain>/login`
+   anmelden; der Adminbereich liegt unter `https://<domain>/admin`.
+5. Optional: Inhalte unter **Adminbereich → Einstellungen / Status** pflegen und
+   danach mit `npm run content:export` den Snapshot `site-content.json`
+   aktualisieren, wenn die öffentlichen Seiten ohne Datenbank gebaut werden
+   sollen (z. B. auf GitHub Pages).
 
 ## Updater
 

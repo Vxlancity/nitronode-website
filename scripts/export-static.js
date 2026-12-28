@@ -7,10 +7,12 @@
  * Die Node-App bleibt die Quelle der Wahrheit: Der Export startet sie mit
  * `staticExport: true`, ruft die öffentlichen Seiten ab und schreibt sie als
  * eigenständige HTML-Dateien in `dist/`. Als Datenquelle dient die lokale
- * Datenbank (`DATABASE_PATH` bzw. `data/nitronode.db`), falls vorhanden –
- * so wandern Einstellungen, Farben, Team, Statusdienste, Logo/Favicon und
- * Team-Avatare aus dem lokalen Setup in den Export. Ohne lokale Datenbank
- * werden frische Demo-Daten im Speicher verwendet.
+ * eingerichtete Datenbank (`DATABASE_PATH` bzw. `data/nitronode.db`) – so
+ * wandern Einstellungen, Farben, Team, Statusdienste, Logo/Favicon und
+ * Team-Avatare aus dem Setup in den Export. Ohne lokale Datenbank wird der
+ * versionierte Inhaltssnapshot `site-content.json` geladen. Demo-Daten werden
+ * nie exportiert: Fehlt beides oder ist die Website nicht eingerichtet, bricht
+ * der Export mit einer klaren Meldung ab.
  *
  * Alle internen Links und Assets werden relativ umgeschrieben, damit der
  * Export unter einem Unterpfad (GitHub Pages) genauso wie auf der Wurzel
@@ -30,6 +32,7 @@ const { seedDefaults } = require('../src/seed');
 const { createApp } = require('../src/app');
 const data = require('../src/data');
 const siteSettings = require('../src/site-settings');
+const { applySiteContent } = require('../src/site-content');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -37,6 +40,7 @@ const OUT_DIR = path.resolve(process.env.EXPORT_OUT_DIR || path.join(ROOT, 'dist
 const ZIP_FILE = path.resolve(
   process.env.EXPORT_ZIP_PATH || path.join(path.dirname(OUT_DIR), 'nitronode-static.zip')
 );
+const SITE_CONTENT_FILE = path.resolve(process.env.SITE_CONTENT_PATH || path.join(ROOT, 'site-content.json'));
 
 // Der Export löscht das Zielverzeichnis vor dem Schreiben. Deshalb darf das Ziel
 // weder das Wurzelverzeichnis noch das Projekt selbst oder ein Quellordner sein.
@@ -237,18 +241,37 @@ function addNotFoundCspHash(headersText, script) {
   return headersText.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`);
 }
 
-// Öffnet die Datenquelle: lokale SQLite-Datenbank, falls vorhanden, sonst Demo-Daten im Speicher.
-// Es werden nur öffentliche Inhalte gelesen; Nutzer, Sitzungen und Kontaktnachrichten werden nicht exportiert.
+// Öffnet die Datenquelle für den Export: die lokale, eingerichtete SQLite-Datenbank
+// oder den versionierten Inhaltssnapshot site-content.json. Demo-Daten werden nie
+// exportiert. Es werden nur öffentliche Inhalte gelesen; Nutzer, Sitzungen und
+// Kontaktnachrichten werden nicht exportiert.
 function openExportDatabase(config) {
   const dbPath = config.dbPath;
   if (dbPath && dbPath !== ':memory:' && fs.existsSync(dbPath) && fs.statSync(dbPath).isFile()) {
     const db = openDatabase(dbPath);
     seedDefaults(db);
-    return { db, source: 'database', label: path.relative(ROOT, dbPath) || dbPath };
+    if (data.getSetting(db, 'setup_complete') === '1') {
+      return { db, source: 'database', label: `${path.relative(ROOT, dbPath) || dbPath} (Datenbank)` };
+    }
+    db.close();
+    console.log(`  Hinweis        -> ${path.relative(ROOT, dbPath) || dbPath} ist nicht eingerichtet und wird nicht exportiert.`);
   }
-  const db = openDatabase(':memory:');
-  seedDefaults(db);
-  return { db, source: 'demo', label: 'Demo-Daten (In-Memory)' };
+
+  if (fs.existsSync(SITE_CONTENT_FILE) && fs.statSync(SITE_CONTENT_FILE).isFile()) {
+    const snapshot = JSON.parse(fs.readFileSync(SITE_CONTENT_FILE, 'utf8'));
+    const db = openDatabase(':memory:');
+    seedDefaults(db);
+    applySiteContent(db, snapshot);
+    return {
+      db,
+      source: 'snapshot',
+      label: `${path.relative(ROOT, SITE_CONTENT_FILE) || SITE_CONTENT_FILE} (Inhaltssnapshot)`,
+    };
+  }
+
+  throw new Error(
+    'Keine echte Datenquelle für den statischen Export gefunden: Die lokale Datenbank ist nicht eingerichtet oder fehlt, und site-content.json fehlt. Bitte das Setup abschließen und "npm run content:export" ausführen.'
+  );
 }
 
 // Sammelt Theme-CSS und Bilder aus der Datenbank für den statischen Export.

@@ -68,7 +68,7 @@ module.exports = function authRoutes({ db, config, limiters }) {
   function renderStaticExportNotice(res) {
     return res.render('static-login', {
       pageTitle: 'Anmeldung & Konto | NitroNode',
-      metaDescription: 'Anmeldung und Nutzerkonto bei NitroNode – Hinweis zur statischen Vorschau.',
+      metaDescription: 'Anmeldung und Nutzerkonto bei NitroNode – diese Bereiche laufen auf dem NitroNode-Server.',
       bodyClass: 'static-login-page',
       activeNav: '',
     });

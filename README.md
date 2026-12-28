@@ -9,19 +9,19 @@
  ╚═╝  ╚═══╝╚═╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝ ╚═════╝ ╚══════╝
 ```
 
-**Website, Kundenkonto und Admin-Center für NitroNode (nitronode.de)** – eine vollständige Node.js-Anwendung mit eigenständigem Design, Browser-Setup-Assistent, Demo-Vorschau, echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite, Kontaktformular, Update-Verwaltung und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als statische Vorschau über **GitHub Pages** veröffentlicht und lassen sich als reiner Datei-Export auch auf **Netlify, Cloudflare Pages, Vercel, klassischem Webspace (FTP/SFTP) und anderen Upload-Hostern** veröffentlichen.
+**Website, Kundenkonto und Admin-Center für NitroNode (nitronode.de)** – eine vollständige Node.js-Anwendung mit eigenständigem Design, Browser-Setup-Assistent, Demo-Vorschau (nur solange das Setup nicht abgeschlossen ist), echten Nutzerkonten, Administrationsbereich, pflegbarer Statusseite, Kontaktformular, Update-Verwaltung und den Rechtstexten. Die öffentlichen Seiten werden zusätzlich als **echte statische Website** über **GitHub Pages** veröffentlicht und lassen sich als reiner Datei-Export auch auf **Netlify, Cloudflare Pages, Vercel, klassischem Webspace (FTP/SFTP) und anderen Upload-Hostern** veröffentlichen – mit den echten Inhalten aus Datenbank bzw. Inhaltssnapshot, ohne Demo-Hinweis.
 
 [![Deploy GitHub Pages](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml/badge.svg)](https://github.com/Vxlancity/nitronode-website/actions/workflows/pages.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022-438cff)](package.json)
 [![Lizenz: proprietär](https://img.shields.io/badge/Lizenz-propriet%C3%A4r%20%C2%B7%20Vxlancity-35e0dc)](LICENSE.md)
 
 - **Repository:** https://github.com/Vxlancity/nitronode-website
-- **Statische Vorschau (GitHub Pages):** https://vxlancity.github.io/nitronode-website/
-- **Sprache:** Deutsch · **Stand:** 28.12.2026 · **Version:** 1.1.0 (zentral in `package.json`; Änderungen in `CHANGELOG.md`)
+- **Statische Website (GitHub Pages):** https://vxlancity.github.io/nitronode-website/ – echte öffentliche Seiten aus `site-content.json`
+- **Sprache:** Deutsch · **Stand:** 28.12.2026 · **Version:** 1.2.0 (zentral in `package.json`; Änderungen in `CHANGELOG.md`)
 - **Betreiber laut Impressum:** Jason Hattel, Bachstraße 10, 96123 Litzendorf, Deutschland
 - **Projekt-Inhaber:** Vxlancity · **Lizenz:** proprietär, siehe [LICENSE.md](LICENSE.md)
 
-> **Hinweis:** Auf nitronode.de selbst wurde nichts umgestellt. Statisches Hosting (GitHub Pages, Netlify, Cloudflare Pages, Vercel, FTP-Webspace) und der Node-Server sind getrennte Betriebsarten: Ein statischer Host kann nur Dateien ausliefern (ohne Setup, Login, Konto, Adminbereich, Datenbank oder Kontaktformular) und zeigt den Demo-Inhalt. Die vollständige App läuft auf einem eigenen Server oder in Pterodactyl.
+> **Hinweis:** Auf nitronode.de selbst wurde nichts umgestellt. Statisches Hosting (GitHub Pages, Netlify, Cloudflare Pages, Vercel, FTP-Webspace) und der Node-Server sind getrennte Betriebsarten: Ein statischer Host liefert die echte öffentliche Website mit den Inhalten aus Datenbank bzw. `site-content.json` aus – ohne Setup, Login, Konto, Adminbereich, Datenbank und Kontaktformular. Die vollständige App mit allen Funktionen läuft auf einem eigenen Server oder in Pterodactyl (`nitronode-<version>.tar.gz`, Haupt-Download).
 
 ---
 
@@ -32,7 +32,7 @@ Alle öffentlichen Seiten nutzen das gleiche Designsystem: dunkler Hintergrund (
 | Ansicht | Pfad | Beschreibung |
 | --- | --- | --- |
 | **Startseite** | `/` | Hero mit Claim und Handlungsaufforderungen, animierte Live-Konsole mit den ersten Statusdiensten und dem Gesamtstatus aus der Datenbank, Feature-Karten, Über-uns-Bereich, Statistiken und Kontakt-CTA |
-| **Team** | `/team` | Vorstellung des Teams aus der Datenbank (Demo-Datensatz: Jason, Nico, Jonas, Blockheater, redberry) mit Rollen, optionalen Avataren und eigenen SVG-Illustrationen |
+| **Team** | `/team` | Vorstellung des Teams aus der Datenbank bzw. dem Inhaltssnapshot (Jason, Nico, Jonas, Blockheater, redberry) mit Rollen, optionalen Avataren und eigenen SVG-Illustrationen |
 | **Partner** | `/partner` | Partnerschaftsmodelle, Ablauf und Vorteile, CTA zum Kontaktformular |
 | **Status** | `/status` | Gesamtstatus, Statusdienste nach Kategorie, offene und kürzlich behobene Meldungen (Wartung/Vorfall) – alles im Adminbereich pflegbar |
 | **Kontakt** | `/kontakt` | Kontaktdaten, zentrale Kontaktstelle und Kontaktformular mit Honeypot (speichert im Admin-Postfach, kein SMTP-Versand); im statischen Export mit `mailto:`-Hinweis statt Formular |
@@ -57,7 +57,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 - **Kontaktformular:** speichert Anfragen in der SQLite-Datenbank und zeigt sie im Admin-Postfach. Es wird **keine E-Mail versendet** (kein SMTP angebunden).
 - **Admin-Updater „Updates“:** zeigt die installierte Version, prüft eine konfigurierbare Update-Quelle (Standard: dieses GitHub-Repository), zeigt die Änderungen und installiert ein Update mit Datenbank-Backup, Prüfsummen-/Signaturprüfung, Migrationen, Neustart und Protokolleintrag (Details unten).
 - **Zwei Installationswege:** interaktives SSH-Skript mit FeatherPanel-artiger Terminal-Oberfläche oder Pterodactyl-Egg ohne SSH-Zugriff.
-- **Statischer Export** der öffentlichen Seiten für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace mit relativen Links, 404-Seite (funktioniert auch auf verschachtelten Pfaden), Demo-Hinweisbalken, ohne Formulare, ohne Server-Code, ohne Setup und ohne Zugangsdaten; zusätzlich als `nitronode-static.zip` für Drag-and-Drop- und ZIP-Uploads.
+- **Statischer Export (echte öffentliche Website)** für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace: echte Einstellungen, Farben, Team, Statusdienste, Meldungen und Rechtstexte aus der eingerichteten Datenbank bzw. dem versionierten Inhaltssnapshot `site-content.json`; mit relativen Links, 404-Seite (funktioniert auch auf verschachtelten Pfaden), ohne Demo-Hinweis, ohne Formulare, ohne Server-Code, ohne Setup und ohne Zugangsdaten; zusätzlich als `nitronode-static.zip` (Release-Asset `nitronode-static-1.2.0.zip`) für Drag-and-Drop- und ZIP-Uploads.
 - **Sicherheit:** CSRF-Schutz, sichere Header (CSP, HSTS, X-Frame-Options …), Rate-Limits, Brute-Force-Sperre, strikte Produktionsprüfungen.
 
 ---
@@ -74,7 +74,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 | Tests | `node:test` (Test-Runner von Node), `supertest` |
 | Schriften | Archivo und JetBrains Mono lokal unter `public/fonts/` (SIL Open Font License), keine externen Anfragen |
 | Icons/Illustrationen | eigene SVGs und CSS, keine Icon-Bibliothek, keine externen Requests |
-| Deployment | systemd + nginx + Let's Encrypt (SSH) oder Pterodactyl-Egg; GitHub Pages, Netlify, Cloudflare Pages, Vercel oder FTP-Webspace für die statische Vorschau |
+| Deployment | systemd + nginx + Let's Encrypt (SSH) oder Pterodactyl-Egg für die vollständige App; GitHub Pages, Netlify, Cloudflare Pages, Vercel oder FTP-Webspace für die statische öffentliche Website |
 
 ### Voraussetzungen
 
@@ -105,7 +105,8 @@ Danach läuft die Seite unter `http://localhost:3000`. Beim ersten Start ist noc
 - `npm run dev` startet mit `node --watch`.
 - `npm run seed` legt `data/nitronode.db` mit Demo-Daten an (Einstellungen, Team, Statusdienste) – **kein Admin-Konto**; das entsteht im Browser-Setup.
 - `npm run migrate` prüft/aktualisiert das Datenbankschema (`settings.schema_version`, aktuell 2, inklusive `services.url` und Tabelle `team_members`) und ist auch Teil des Updaters.
-- `npm run export` erzeugt zuerst den Server-Ordner `upload/` neu (wie `npm run build:upload`), baut dann den statischen Export nach `dist/` und erzeugt zusätzlich `nitronode-static.zip` (Projektwurzel, gitignored). So bleiben Website und Server-Ordner immer auf demselben Stand. Als Datenquelle dient die lokale Datenbank `data/nitronode.db` (bzw. `DATABASE_PATH`), falls vorhanden, sonst frische Demo-Daten im Speicher.
+- `npm run content:export` schreibt den öffentlichen Website-Inhalt (nur öffentliche Einstellungen, Team, Statusdienste und veröffentlichte Meldungen – ohne interne Merker, Nutzerkonten, Sitzungen oder Kontaktnachrichten) aus der eingerichteten lokalen Datenbank `data/nitronode.db` in den versionierten Snapshot `site-content.json`.
+- `npm run export` aktualisiert zuerst `site-content.json` (wie `npm run content:export`), erzeugt dann den Server-Ordner `upload/` neu (wie `npm run build:upload`) und baut danach den statischen Export nach `dist/` samt `nitronode-static.zip` (Projektwurzel, gitignored). Als Datenquelle dient die eingerichtete lokale Datenbank (`data/nitronode.db` bzw. `DATABASE_PATH`), sonst der Snapshot `site-content.json`. Demo-Daten werden nie exportiert: Fehlt eine eingerichtete Quelle, bricht der Export mit klarer Meldung ab. So bleiben Website, Server-Ordner und ZIP immer auf demselben Stand.
 - Fortsetzen: Der Setup-Fortschritt liegt in der Sitzung. `/setup` bietet den zuletzt erreichten Schritt an, solange das Setup nicht abgeschlossen ist.
 
 ### Admin-Konto im Setup
@@ -116,21 +117,33 @@ Das erste Admin-Konto wird im Schritt **Admin-Konto** des Assistenten angelegt (
 
 ---
 
+## Download-Pakete im GitHub-Release
+
+Jedes Release enthält zwei Pakete mit klar getrennten Aufgaben:
+
+| Datei | Inhalt | Wofür |
+| --- | --- | --- |
+| **`nitronode-1.2.0.tar.gz`** | Vollständige NitroNode-App für Node.js 22: echte Website, Setup-Assistent, Login, Kundenkonto, Adminbereich, Statusseite, Meldungen, Kontaktformular, Updater; enthält `ANLEITUNG.md`, `LICENSE.md`, `README.md`, `install.sh`, `update.sh`, `.env.example` | **Haupt-Download – die richtige Seite zum Nutzen.** Auf einem eigenen Server (SSH oder Pterodactyl) entpacken und installieren. Dient zugleich als Update-Archiv für `/admin/updates`. |
+| **`nitronode-static-1.2.0.zip`** | Echte öffentliche Website als statischer Export: Startseite, Team, Partner, Status, Kontakt, Impressum, Datenschutz, Login-Hinweis, 404-Seite, CSS/JS/Schriften, `LICENSE.md` | Für **reine Webhoster ohne Node.js** (Netlify, Cloudflare Pages, Vercel, FTP/Webspace): Inhalt in den Webroot entpacken. Enthält keine Anmeldung, kein Konto, keinen Adminbereich, kein Setup, kein Kontaktformular und keinen Updater – diese Funktionen laufen nur in der Server-App. |
+| **`checksums.txt`** | SHA-256-Prüfsummen der Archive | Integrität prüfen; der Admin-Updater liest die Prüfsumme für `nitronode-1.2.0.tar.gz` daraus. |
+
+---
+
 ## Fertiger Server-Ordner (`upload/`)
 
-Für einen schnellen Upload ohne Git-Kenntnisse liegt im Repository der fertige Ordner [`upload/`](upload/). Er enthält die komplette, lauffähige NitroNode-Website samt Server-Teil – also alles für Setup, Login, Konto, Adminbereich und Updater – und kann direkt heruntergeladen und auf einen Server mit Node.js 22 kopiert werden:
+Für einen schnellen Upload ohne Git-Kenntnisse liegt im Repository der fertige Ordner [`upload/`](upload/) – dieselbe vollständige Server-App wie im Release-Archiv `nitronode-<version>.tar.gz`. Er enthält die komplette, echte, lauffähige NitroNode-Website samt Server-Teil – also alles für Setup, Login, Konto, Adminbereich, Kontaktformular und Updater – und kann direkt heruntergeladen und auf einen Server mit Node.js 22 kopiert werden:
 
-1. Den Ordner `upload/` aus dem Repository herunterladen (z. B. *Code → Download ZIP* und daraus den Ordner `upload/` entnehmen).
+1. Das Server-Paket herunterladen und entpacken: `nitronode-<version>.tar.gz` aus dem GitHub-Release (enthält den Ordner `nitronode-<version>/`) oder im Repository den Ordner `upload/` (z. B. *Code → Download ZIP* und daraus den Ordner `upload/` entnehmen).
 2. Den **Inhalt** des Ordners auf dem Server in den Zielordner kopieren (z. B. `/opt/nitronode`).
 3. `sudo bash install.sh` ausführen (Debian/Ubuntu: richtet Node 22, `.env`, Abhängigkeiten, Datenbank, systemd, nginx und Let's Encrypt ein) **oder** ohne Installer: `.env.example` nach `.env` kopieren, ein sicheres `SESSION_SECRET` setzen und `npm ci && npm start` ausführen.
 4. `https://<domain>/setup` öffnen und das Setup abschließen; danach unter `https://<domain>/login` anmelden und den Adminbereich unter `https://<domain>/admin` nutzen.
 
-**Im Ordner:** `ANLEITUNG.md` (Kurzanleitung), `LICENSE.md`, `README.md`, `.env.example`, `.nvmrc`, `server.js`, `package.json`, `package-lock.json`, `install.sh`, `update.sh`, `uninstall.sh`, `src/`, `views/`, `public/`, `scripts/` und `deploy/`.
+**Im Ordner:** `ANLEITUNG.md` (Kurzanleitung), `LICENSE.md`, `README.md`, `site-content.json` (öffentlicher Inhaltssnapshot für den statischen Export), `.env.example`, `.nvmrc`, `server.js`, `package.json`, `package-lock.json`, `install.sh`, `update.sh`, `uninstall.sh`, `src/`, `views/`, `public/`, `scripts/` und `deploy/`.
 **Nicht im Ordner:** `node_modules/`, `data/` (Datenbank und Backups), `.env`, `.git/`, `dist/`, `nitronode-static.zip`, `.github/` und die Tests. Datenbank und `.env` entstehen erst auf dem Server: `install.sh` legt beides an, bei `npm ci && npm start` ohne Installer erzeugt die App die Datenbank im Ordner `data/`.
 
-Der Ordner wird mit `npm run build:upload` aus dem Projekt erzeugt und ist im Repo eingecheckt; die Tests prüfen, dass er vollständig, frei von Geheimnissen/Datenbank ist und mit dem Build-Skript übereinstimmt. **Der Ordner ist nicht Teil der statischen Demo:** Er liegt nicht in `dist/`, wird nicht im GitHub-Pages-Workflow hochgeladen, ist von keiner Demo-Seite verlinkt und unter der Pages-URL nicht erreichbar.
+Der Ordner wird mit `npm run build:upload` (bzw. `npm run export`) aus dem Projekt erzeugt und ist im Repo eingecheckt; die Tests prüfen, dass er vollständig, frei von Geheimnissen/Datenbank ist und mit dem Build-Skript übereinstimmt. **Der Ordner ist nicht Teil des statischen Exports:** Er liegt nicht in `dist/`, wird nicht im GitHub-Pages-Workflow hochgeladen, ist von keiner Seite der statischen Website verlinkt und unter der Pages-URL nicht erreichbar.
 
-**Lizenz und Updater in dieser Kopie:** `LICENSE.md` (NitroNode Lizenz, Copyright 2026 Vxlancity) liegt zusätzlich im Ordner und im statischen Export (`dist/` und `nitronode-static.zip`). Die Watermark „Made By Vxlancity“ mit Link auf https://github.com/Vxlancity bleibt unverändert. Der Admin-Updater „Updates“ braucht **kein Git**: Er vergleicht die Version aus `package.json` mit dem neuesten GitHub-Release, lädt das Release-Archiv `nitronode-<version>.tar.gz`, prüft die SHA-256-Prüfsumme (optional Ed25519-Signatur), ersetzt die App-Dateien und behält `data/`, `.env` und `node_modules/`. Ein lokaler Fake-Release-Test prüft den Ablauf in genau dieser `upload/`-Kopie ohne `.git`.
+**Lizenz und Updater in dieser Kopie:** `LICENSE.md` (NitroNode Lizenz, Copyright 2026 Vxlancity) liegt zusätzlich im Ordner und im statischen Export (`dist/` und `nitronode-static.zip` bzw. Release-Asset `nitronode-static-1.2.0.zip`). Die Watermark „Made By Vxlancity“ mit Link auf https://github.com/Vxlancity bleibt unverändert. Der Admin-Updater „Updates“ braucht **kein Git**: Er vergleicht die Version aus `package.json` mit dem neuesten GitHub-Release, lädt das Release-Archiv `nitronode-<version>.tar.gz`, prüft die SHA-256-Prüfsumme (optional Ed25519-Signatur), ersetzt die App-Dateien und behält `data/`, `.env` und `node_modules/`. Ein lokaler Fake-Release-Test prüft den Ablauf in genau dieser `upload/`-Kopie ohne `.git`.
 
 ---
 
@@ -291,7 +304,7 @@ Beim Sperren oder Löschen eines Kontos sowie beim Passwortwechsel und Admin-Pas
 
 ### Admin-Updater „Updates“
 
-Die Seite `/admin/updates` ist ausschließlich für die Rolle `admin` zugänglich (inklusive der POST-Endpunkte `/admin/updates/check` und `/admin/updates/install`, jeweils mit CSRF-Token). Die installierte Version kommt zentral aus `package.json` (`version`, aktuell `1.1.0`) und wird auf der Updates-Seite angezeigt.
+Die Seite `/admin/updates` ist ausschließlich für die Rolle `admin` zugänglich (inklusive der POST-Endpunkte `/admin/updates/check` und `/admin/updates/install`, jeweils mit CSRF-Token). Die installierte Version kommt zentral aus `package.json` (`version`, aktuell `1.2.0`) und wird auf der Updates-Seite angezeigt.
 
 Angezeigt werden: installierte Version, Update-Quelle, erkannte Betriebsart (systemd, PM2, Pterodactyl oder direkter Start), Art der Prüfung (SHA-256 bzw. SHA-256 + Signatur) und das Ergebnis der letzten Prüfung (wird 10 Minuten zwischengespeichert). „Jetzt prüfen“ ruft die Update-Quelle ab; gibt es ein neueres Release, erscheinen Version, Veröffentlichungsdatum, Link, die Änderungen (als Text, HTML-escaped) und – falls vorhanden – das Update-Archiv.
 
@@ -315,7 +328,7 @@ Ein Update läuft so ab:
 
 **Voraussetzungen für ein Update-Release im GitHub-Repo:**
 
-- Release mit Tag `v<version>` (z. B. `v1.2.0`) und passender Version in `package.json` des Archivs; das erste Release ist [`v1.0.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.0.0), aktuell ist [`v1.1.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.1.0) mit `nitronode-1.1.0.tar.gz`, `checksums.txt` und `nitronode-static.zip`
+- Release mit Tag `v<version>` (z. B. `v1.3.0`) und passender Version in `package.json` des Archivs; das erste Release ist [`v1.0.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.0.0), aktuell ist [`v1.2.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.2.0) mit `nitronode-1.2.0.tar.gz` (vollständige Server-App), `nitronode-static-1.2.0.zip` (echte öffentliche Website) und `checksums.txt`
 - Asset `nitronode-<version>.tar.gz` mit einem Wurzelordner, der `package.json`, `server.js`, `scripts/migrate.js`, `src/`, `views/`, `public/` usw. enthält
 - Prüfsumme: GitHub-Release-Digest oder Asset `checksums.txt`/`SHA256SUMS` mit `<sha256>  nitronode-<version>.tar.gz`
 - Optional Signatur: Asset `nitronode-<version>.tar.gz.sig` (Ed25519-Signatur über die Archivdatei, Base64) und `UPDATE_SIGNING_PUBLIC_KEY` in der `.env`
@@ -349,21 +362,22 @@ Ein Update läuft so ab:
 npm test
 ```
 
-52 Tests in sechs Dateien (Stand 28.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
+55 Tests in sechs Dateien (Stand 28.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
 
 | Datei | Inhalt |
 | --- | --- |
 | `tests/app.test.js` | Integration: Konfigurations- und Seed-Schutz, öffentliche Seiten und Rechtstexte, Auth, Rollen, Statusdienste, Meldungen, Kontakt, Einstellungen, Protokoll |
 | `tests/security.test.js` | Produktions-Defaults, Header/HSTS/Body-Limit, Session-Rotation/Logout/Sperre, CSRF, XSS, SQLi und strikte IDs, Rechte bei direkten POSTs, Lockout, Passwortregeln, Rate-Limits, Export-Pfadschutz |
-| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links inkl. Ankerprüfung, Assets, `_headers` inkl. CSP-Hash für das 404-Wurzel-Skript, `.nojekyll`, `LICENSE.md` (identisch mit Repo-Lizenz), genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`, kein `upload/` im Export und unter der Demo-URL (404-Selbsttest), Pages-Workflow deployt nur `dist/`; 404-Wurzel-Skript für verschachtelte Pfade (Simulation); Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo, JPEG-Favicon mit korrektem MIME-Typ, Team-Avatar, Statusdienst); Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
+| `tests/static-export.test.js` | Statischer Export: echte Seiten ohne Demo-Hinweis, Wasserzeichen, keine Formulare, relative Links inkl. Ankerprüfung, Assets, `_headers` inkl. CSP-Hash für das 404-Wurzel-Skript, `.nojekyll`, `LICENSE.md` (identisch mit Repo-Lizenz), genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`, kein `upload/` im Export und unter der Website-URL (404-Selbsttest), Pages-Workflow deployt nur `dist/`; 404-Wurzel-Skript für verschachtelte Pfade (Simulation); Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo, JPEG-Favicon mit korrektem MIME-Typ, Team-Avatar, Statusdienst); Inhaltssnapshot `site-content.json` (echte Inhalte, keine sensiblen Daten), Inhaltsexport aus der Datenbank, Export ohne Datenbank aus dem Snapshot, Ablehnung von Demo-Quellen; Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
 | `tests/updater.test.js` | Updater: Versionsvergleich, Quellen, Laufzeit-Erkennung, Admin-Seite (XSS-sicher, nur Admin), Installation mit Backup/Migration/Protokoll/Neustart, Prüfsumme, `checksums.txt`, Ed25519, Rollback bei Migrationsfehler, Parallel-Lock, echtes `scripts/migrate.js`, Admin-Updates in der Upload-Kopie ohne `.git` mit lokalem Fake-Release (Archiv laden, SHA-256 prüfen, `data/` und `.env` behalten) |
-| `tests/upload-folder.test.js` | Fertiger Server-Ordner `upload/`: Pflichtdateien, keine `node_modules`/Datenbank/`.env`/`.git`/`dist`, Lizenz identisch mit Repo, Anleitung, Sync mit `scripts/build-upload.js`, ausführbare Skripte, alle `package.json`-Skripte zeigen auf vorhandene Dateien, Lockfile passt, Root-Export baut `upload/` mit; Upload-Kopie startet ohne `.git` mit Setup, Login und Adminbereich |
+| `tests/upload-folder.test.js` | Fertiger Server-Ordner `upload/`: Pflichtdateien inkl. `site-content.json` und Inhaltsexport, keine `node_modules`/Datenbank/`.env`/`.git`/`dist`, Lizenz identisch mit Repo, Anleitung, Sync mit `scripts/build-upload.js`, ausführbare Skripte, alle `package.json`-Skripte zeigen auf vorhandene Dateien, Lockfile passt, Root-Export aktualisiert Snapshot, `upload/` und `dist/`; Upload-Kopie startet ohne `.git` mit Setup, Login und Adminbereich |
 | `tests/setup.test.js` | Setup-Assistent: frischer Start leitet auf `/setup`, Demo-Seiten mit Hinweisbalken, CSRF-Schutz auf allen Setup-Routen, ungültige Eingaben (Admin, Website, Bilder, Inhalte), kompletter Durchlauf inklusive Abbruch/Fortsetzen, Sperre danach (`403`), Admin-Login direkt nach Setup, Admin-Einstellungen ändern Website/Team/Rechtstexte |
 
 Weitere Prüfungen:
 
 ```bash
-npm run export                 # upload/ + dist/ + nitronode-static.zip neu erzeugen
+npm run export                 # site-content.json + upload/ + dist/ + nitronode-static.zip neu erzeugen
+npm run content:export         # nur den Inhaltssnapshot site-content.json aus der Datenbank aktualisieren
 npm run build:upload           # nur den fertigen Server-Ordner upload/ erzeugen
 bash -n install.sh update.sh uninstall.sh scripts/deploy-ftp.sh
 bash install.sh --dry-run      # Trockenlauf Installer
@@ -385,11 +399,13 @@ install.sh                   SSH-Installer (Debian/Ubuntu, TUI, systemd, nginx, 
 update.sh                    SSH-Update (Backups, GitHub-Stand, npm ci, Migrationen, Neustart)
 uninstall.sh                 Deinstallation (optional --purge)
 upload/                      Fertiger Server-Ordner zum Herunterladen (ohne node_modules, DB, .env, .git; per npm run build:upload)
+site-content.json            Öffentlicher Website-Inhalt für den statischen Export (ohne Konten/Sitzungen/Nachrichten; per npm run content:export)
 LICENSE.md                   Proprietäre Lizenz (Copyright 2026 Vxlancity; auch in upload/ und dist/)
 scripts/
   seed.js                    Seed: Demo-Daten (Einstellungen, Team, Statusdienste); Admin nur mit SEED_ADMIN=1
   migrate.js                 Schema-Version/Migrationen (auch vom Updater genutzt)
-  export-static.js           Statischer Export nach dist/ (inkl. 404.html, Branding aus DB, LICENSE.md) + nitronode-static.zip
+  export-content.js          Schreibt site-content.json aus der eingerichteten Datenbank (npm run content:export)
+  export-static.js           Statischer Export nach dist/ (echte Inhalte aus DB oder site-content.json, 404.html, Branding, LICENSE.md) + nitronode-static.zip
   build-upload.js            Baut den fertigen Server-Ordner upload/ (npm run build:upload)
   deploy-ftp.sh              Upload von dist/ per FTP/FTPS/SFTP (lftp, --dry-run, Zugangsdaten per ENV/Abfrage)
 src/
@@ -397,6 +413,7 @@ src/
   config.js                  Konfiguration und Produktionsprüfungen
   db.js                      SQLite-Verbindung, Schema, Migrationen
   seed.js                    Demo-Daten, Team- und Service-Seed, Legacy-Admin (ensureAdmin)
+  site-content.js            Öffentlicher Inhaltssnapshot: sammeln, prüfen, in die Export-Datenbank schreiben
   site-settings.js           Website-/Inhalts-/Recht-Validierung, Anwenden auf die DB, Theme-CSS, Bildprüfung
   session-store.js           SQLite-Session-Store
   middleware.js              Rollen, CSRF, Flash, optionale Admin-IP-Freigabe
@@ -425,9 +442,9 @@ nitronode-static.zip         Upload-Archiv mit dem Inhalt von dist/ (gitignored,
 
 ## Statisches Hosting – Übersicht
 
-Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlichen, auf dem man Dateien ablegt oder ein Repository verbindet (Netlify, Cloudflare Pages, Vercel, GitHub Pages und klassischer Webspace per FTP/SFTP oder Dateimanager). Der Upload-Ordner `dist/` enthält **nur** die Website: die statischen Seiten, CSS/JS, Schriften, Favicon, `robots.txt`, `404.html`, `_headers`, `LICENSE.md` und die Branding-Dateien aus der Datenbank. Weder Server-Code (`server.js`, `views/`, `src/`, `scripts/`) noch der Server-Ordner `upload/`, Setup (`/setup`, `setup.css`, `setup.js`), Datenbank, `.env` oder Zugangsdaten liegen darin.
+Die öffentliche Website lässt sich als echte statische Website auf jedem Webhost veröffentlichen, auf dem man Dateien ablegt oder ein Repository verbindet (Netlify, Cloudflare Pages, Vercel, GitHub Pages und klassischer Webspace per FTP/SFTP oder Dateimanager). Der Upload-Ordner `dist/` enthält **nur** die Website: die statischen Seiten, CSS/JS, Schriften, Favicon, `robots.txt`, `404.html`, `_headers`, `LICENSE.md` und die Branding-Dateien aus der Datenbank bzw. dem Inhaltssnapshot. Weder Server-Code (`server.js`, `views/`, `src/`, `scripts/`) noch der Server-Ordner `upload/`, Setup (`/setup`, `setup.css`, `setup.js`), Datenbank, `.env` oder Zugangsdaten liegen darin.
 
-**Wichtig:** Auf einem statischen Host gibt es **kein Setup, kein Login, keinen Adminbereich, keine Registrierung, kein Kontaktformular und keinen Updater**. Die Seiten zeigen den Demo-Inhalt und tragen im Export immer den Hinweisbalken „Demo-Vorschau – statische Seite ohne Setup, Login und Adminbereich“. Wer Setup, Login, Adminbereich, Kontaktformular und Updater braucht, nimmt den Server-Weg per SSH oder Pterodactyl.
+**Wichtig:** Auf einem statischen Host gibt es **kein Setup, kein Login, keinen Adminbereich, keine Registrierung, kein Kontaktformular und keinen Updater**. Die öffentlichen Seiten sind trotzdem echt: Sie zeigen die Inhalte aus der eingerichteten Datenbank bzw. dem versionierten Inhaltssnapshot `site-content.json` (Einstellungen, Farben, Team, Statusdienste, Meldungen, Rechtstexte) – ohne Demo-Hinweisbalken. Anmeldung/Konto und Kontakt erklären klar, dass diese Funktionen nur auf dem NitroNode-Server laufen. Wer die vollständige Seite mit Setup, Login, Adminbereich, Kontaktformular und Updater braucht, nimmt das Server-Paket (`nitronode-<version>.tar.gz`, Haupt-Download) per SSH oder Pterodactyl.
 
 ### Hoster im Überblick
 
@@ -442,13 +459,13 @@ Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlic
 | **Klassischer Webhoster (IONOS, Strato, All-Inkl, Hetzner Webhosting & ähnliche)** | Webspace mit FTP/FTPS/SFTP oder Dateimanager | `npm run export`, dann Inhalt von `dist/` hochladen; `scripts/deploy-ftp.sh` (lftp) oder `rsync` | Kein Build und kein Node auf dem Hoster; Webroot je Anbieter (z. B. `public_html`, `htdocs`, `www`); `404.html` ggf. als Fehlerseite einstellen; `_headers` wird normalerweise nicht ausgewertet und stört nicht |
 | **Anderer Upload-Host / ZIP** | Beliebiger Hoster, der Dateien oder ZIPs annimmt | `dist/` oder `nitronode-static.zip` hochladen | `nitronode-static.zip` funktioniert überall, wo man Dateien hochladen kann; Inhalt identisch mit `dist/` |
 
-`nitronode-static.zip` funktioniert überall, wo man Dateien hochladen kann (Drag-and-Drop, ZIP-Upload, Dateimanager). Es liegt nach `npm run export` im Projektwurzelverzeichnis (gitignored) und enthält genau den Inhalt von `dist/`.
+`nitronode-static.zip` funktioniert überall, wo man Dateien hochladen kann (Drag-and-Drop, ZIP-Upload, Dateimanager). Es liegt nach `npm run export` im Projektwurzelverzeichnis (gitignored) und enthält genau den Inhalt von `dist/`; im GitHub-Release heißt dasselbe Archiv `nitronode-static-1.2.0.zip`.
 
 ### Netlify
 
 1. **Mit Git:** Repository in Netlify verbinden (*Add new site → Import an existing project*). Netlify liest [`netlify.toml`](netlify.toml) mit Build `npm run export`, Publish-Ordner `dist` und `NODE_VERSION="22"`.
 2. Die 404-Route (`/*` → `/404.html`, Status 404) und Cache-Header für `/css/*`, `/js/*`, `/fonts/*` stehen in `netlify.toml`; Sicherheitsheader und weitere Cache-Regeln für `/branding/*`, `/media/*` stehen in `public/_headers` (wird als `_headers` nach `dist/` kopiert).
-3. Jeder Push baut neu; im Git-Build gibt es keine lokale Datenbank, daher werden Demo-Daten aus dem Seed exportiert.
+3. Jeder Push baut neu; im Git-Build gibt es keine lokale Datenbank, daher wird der versionierte Inhaltssnapshot `site-content.json` exportiert (echte Website-Inhalte, kein Demo). Nach Inhaltsänderungen lokal `npm run export` ausführen und `site-content.json` mit committen.
 4. **Drag-and-Drop/CLI:** `npm run export` ausführen und `dist/` oder `nitronode-static.zip` auf https://app.netlify.com/drop ziehen – oder `npx netlify deploy --dir=dist` (Test-URL) bzw. `npx netlify deploy --prod --dir=dist` nutzen. `_headers` und `404.html` liegen im Upload und werden von Netlify ausgewertet.
 
 ### Cloudflare Pages
@@ -466,14 +483,14 @@ Die Website lässt sich als reine Datei-Vorschau auf jedem Webhost veröffentlic
 2. `vercel.json` setzt `"framework": null` (Other), `"buildCommand": "npm run export"`, `"outputDirectory": "dist"` und die Routen `handle: filesystem` plus `/*` → `/404.html` mit Status 404. Vercel nutzt `404.html` im Output-Wurzelverzeichnis ohnehin automatisch als 404-Seite; die Route macht den Fallback explizit.
 3. Node 22: `vercel.json` hat kein Node-Version-Feld. Vercel liest `engines.node` aus `package.json`; dort steht `22.x` (ergibt laut Vercel-Doku die neueste Node-22-Version) und überschreibt die Projekteinstellung. Alternativ lässt sich die Version im Dashboard unter *Settings → Build and Deployment → Node.js Version* auf `22.x` stellen (ohne `engines.node`). `.nvmrc` mit `22` hilft lokal sowie bei Netlify und Cloudflare Pages; maßgeblich für Vercel ist `engines.node` in `package.json`.
 4. `_headers` kennt Vercel nicht: Die Datei bleibt als unverlinkte Textdatei im Export und stört nicht. Header für Vercel werden in `vercel.json` gepflegt (im aktuellen Stand nur Build, Output und 404-Route).
-5. Ohne lokale Datenbank im Git-Build verwendet der Export die Demo-Daten aus dem Seed.
+5. Ohne lokale Datenbank im Git-Build verwendet der Export den versionierten Inhaltssnapshot `site-content.json` – also die echten Website-Inhalte.
 
 ### GitHub Pages
 
 1. Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) baut bei jedem Push auf `main` (und manuell per *Actions → Deploy GitHub Pages → Run workflow*): `npm ci`, `npm test`, `npm run export`, dann Deploy von `dist/`.
 2. Es ist keine weitere Host-Konfiguration nötig; `.nojekyll` legt der Export an, und die relativen Links funktionieren auch im Unterpfad `/<repo>/`.
 3. `_headers` wird von GitHub Pages nicht ausgewertet (nur eine unverlinkte Datei, kein Fehler). `404.html` im Wurzelverzeichnis zeigt GitHub Pages bei unbekannten Pfaden.
-4. Ohne lokale Datenbank im Workflow werden die Demo-Daten aus dem Seed exportiert. Custom Domain siehe Abschnitt „GitHub Pages – statische Vorschau“.
+4. Ohne lokale Datenbank im Workflow wird der Snapshot `site-content.json` exportiert – die echten Website-Inhalte. Custom Domain siehe Abschnitt „GitHub Pages – statische Website“.
 
 ### Klassischer Webhoster (FTP/SFTP oder Dateimanager)
 
@@ -495,7 +512,7 @@ Für IONOS, Strato, All-Inkl, Hetzner Webhosting und ähnliche Angebote ist auf 
 
 ### Richtiger Server per SSH oder Pterodactyl
 
-Nur dieser Weg liefert die vollständige App mit **Setup unter `/setup`, Login, Kundenkonto, Adminbereich, Kontaktformular, Datenbank und Updater**. Die Installation läuft über `install.sh` (Abschnitt „Installation per SSH“) oder das Pterodactyl-Egg (Abschnitt „Pterodactyl“). Der statische Export ist dort nur die Vorschau und ersetzt keinen Server.
+Nur dieser Weg liefert die vollständige App mit **Setup unter `/setup`, Login, Kundenkonto, Adminbereich, Kontaktformular, Datenbank und Updater** – als Server-Paket `nitronode-<version>.tar.gz` (Haupt-Download) bzw. Ordner `upload/`. Die Installation läuft über `install.sh` (Abschnitt „Installation per SSH“) oder das Pterodactyl-Egg (Abschnitt „Pterodactyl“). Der statische Export ist die echte öffentliche Website, ersetzt aber keinen Server.
 
 ### Universeller Export
 
@@ -507,16 +524,16 @@ Nur dieser Weg liefert die vollständige App mit **Setup unter `/setup`, Login, 
 
 ### Anpassungen für den statischen Export (Website, Farben, Team, Status)
 
-Der Export liest die öffentlichen Inhalte aus der lokalen SQLite-Datenbank (`DATABASE_PATH` aus der Umgebung oder `data/nitronode.db`), falls diese Datei existiert. Gibt es keine lokale Datenbank (z. B. in CI oder bei Git-Builds der Hoster), werden frische Demo-Daten im Speicher verwendet. So wandern eigene Anpassungen in den Upload-Ordner:
+Der Export liest die öffentlichen Inhalte aus der eingerichteten lokalen SQLite-Datenbank (`DATABASE_PATH` aus der Umgebung oder `data/nitronode.db`). Gibt es keine lokale Datenbank (z. B. in CI oder bei Git-Builds der Hoster), wird der versionierte Inhaltssnapshot `site-content.json` geladen. Demo-Daten werden nie exportiert: Fehlt beides oder ist die Website nicht eingerichtet, bricht `npm run export` mit klarer Meldung ab. So wandern eigene Anpassungen in die statische Website:
 
-1. **Lokal einrichten:** `npm ci`, optional `cp .env.example .env`, dann `npm start` und im Browser `http://localhost:3000/setup` durchgehen (oder die Demo-Daten in `scripts/seed.js`/`src/content.js` anpassen und `npm run seed` ausführen). Im Setup bzw. unter `/admin/einstellungen` und `/admin/status` landen Website-Name, Beschreibung, Kontakt- und GitHub-Angaben, Farben, Logo/Favicon, Team mit Avataren, Statusdienste mit URLs, Hinweisbalken sowie Impressum-/Datenschutz-Angaben in `data/nitronode.db`.
-2. **Export neu bauen:** `npm run export` erneut ausführen. Der Export öffnet die lokale Datenbank (fehlende Migrationen und Standarddaten werden ergänzt) und übernimmt die Einstellungen, das Team und die Statusdienste in die HTML-Seiten. Farben landen in `branding/theme.css`; Logo, Favicon und Team-Avatare werden als `branding/logo.<ext>`, `branding/favicon.<ext>` und `media/team/<id>.<ext>` mitgeschrieben. Nutzerkonten, Sitzungen und Kontaktnachrichten werden **nicht** exportiert.
-3. **Hochladen:** `dist/` bzw. `nitronode-static.zip` erneut hochladen (Netlify Drop/CLI, Cloudflare Direct Upload/Wrangler, Vercel CLI, FTP-Skript oder anderer Hoster – siehe Übersicht oben). Der Demo-Hinweisbalken bleibt im statischen Export sichtbar, weil auf dem Upload-Host kein Setup, Login und kein Adminbereich laufen – die Anpassungen wirken dort also als aktualisierte Demo-Seite.
-4. **GitHub Pages:** Der Pages-Workflow baut ohne lokale Datenbank und zeigt daher die Demo-Daten aus dem Repo. Eigene Inhalte für die Pages-Vorschau also in den Demo-Daten (`scripts/seed.js`, `src/content.js`) pflegen und committen; der Export aus der lokalen Datenbank ist für den eigenen Upload (Netlify, Cloudflare Pages, Vercel, FTP-Webspace usw.) gedacht.
+1. **Lokal einrichten:** `npm ci`, optional `cp .env.example .env`, dann `npm start` und im Browser `http://localhost:3000/setup` durchgehen. Im Setup bzw. unter `/admin/einstellungen` und `/admin/status` landen Website-Name, Beschreibung, Kontakt- und GitHub-Angaben, Farben, Logo/Favicon, Team mit Avataren, Statusdienste mit URLs, Hinweisbalken, Meldungen sowie Impressum-/Datenschutz-Angaben in `data/nitronode.db`.
+2. **Export neu bauen:** `npm run export` ausführen. Zuerst schreibt `npm run content:export` den öffentlichen Inhalt nach `site-content.json` (ohne Nutzerkonten, Sitzungen und Kontaktnachrichten), dann wird `upload/` neu gebaut und der Export erzeugt `dist/` samt `nitronode-static.zip`. Der Export übernimmt die Einstellungen, das Team, die Statusdienste und veröffentlichten Meldungen in die HTML-Seiten. Farben landen in `branding/theme.css`; Logo, Favicon und Team-Avatare werden als `branding/logo.<ext>`, `branding/favicon.<ext>` und `media/team/<id>.<ext>` mitgeschrieben. Nutzerkonten, Sitzungen und Kontaktnachrichten werden **nicht** exportiert.
+3. **Hochladen:** `dist/` bzw. `nitronode-static.zip` erneut hochladen (Netlify Drop/CLI, Cloudflare Direct Upload/Wrangler, Vercel CLI, FTP-Skript oder anderer Hoster – siehe Übersicht oben). Die öffentlichen Seiten zeigen die echten Inhalte; Anmeldung/Konto und Kontakt erklären, dass diese Funktionen nur auf dem NitroNode-Server laufen.
+4. **GitHub Pages und Git-Builds:** Der Pages-Workflow und andere Hoster-Builds ohne lokale Datenbank exportieren den committeten Snapshot `site-content.json` – also dieselben echten Inhalte. Nach jeder Inhaltsänderung lokal `npm run export` (oder nur `npm run content:export`) ausführen und `site-content.json` mit committen und pushen; der Pages-Workflow baut die Seite dann neu.
 
 ---
 
-## GitHub Pages – statische Vorschau
+## GitHub Pages – statische Website
 
 Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) baut die Seite bei jedem Push auf `main` (und manuell per *Actions → Deploy GitHub Pages → Run workflow*):
 
@@ -525,26 +542,26 @@ Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) baut d
 3. `npm run export`
 4. Upload von `dist/` als Pages-Artefakt und Deployment über `actions/deploy-pages`
 
-Der Export `scripts/export-static.js` startet die Express-App mit `staticExport: true`, ruft die öffentlichen Seiten ab und schreibt sie nach `dist/`. Als Datenquelle dient die lokale Datenbank (`DATABASE_PATH` bzw. `data/nitronode.db`), falls vorhanden; ohne lokale Datenbank (so im Pages-Workflow) wird eine frische In-Memory-Datenbank mit Demo-Daten aus dem Seed verwendet (Standarddienste, Demo-Team, Einstellungen; keine echten Nutzer- oder Kontaktdaten).
+Der Export `scripts/export-static.js` startet die Express-App mit `staticExport: true`, ruft die öffentlichen Seiten ab und schreibt sie nach `dist/`. Als Datenquelle dient die eingerichtete lokale Datenbank (`DATABASE_PATH` bzw. `data/nitronode.db`), falls vorhanden; ohne lokale Datenbank (so im Pages-Workflow) wird der versionierte Inhaltssnapshot `site-content.json` geladen (Einstellungen, Team, Statusdienste, veröffentlichte Meldungen – keine Nutzerkonten, Sitzungen oder Kontaktnachrichten). Demo-Daten werden nie exportiert.
 
 | Seite | Datei |
 | --- | --- |
 | Startseite | `index.html` |
 | Team, Partner, Status, Kontakt, Impressum, Datenschutz | `<seite>/index.html` |
 | Anmeldung / Konto | `login/index.html` (statische Info-Seite, Registrierung zusätzlich auf `login/#konto`) |
-| Nicht gefunden (404) | `404.html` (mit Demo-Hinweisbalken, Watermark und relativen Links; lädt CSS/JS/Schriften auch unter verschachtelten Pfaden wie `/foo/bar` korrekt nach) |
+| Nicht gefunden (404) | `404.html` (ohne Demo-Hinweis, mit Wasserzeichen und relativen Links; lädt CSS/JS/Schriften auch unter verschachtelten Pfaden wie `/foo/bar` korrekt nach) |
 
 Dabei passiert Folgendes:
 
 - Root-relative URLs (`/team`, `/css/site.css`, `/fonts/…`) werden in relative Pfade umgeschrieben (`./team/`, `../css/site.css`), damit der Export unter `/nitronode-website/`, in einem Unterordner und auf der Wurzel eines Upload-Ordners funktioniert.
-- Jede exportierte Seite (auch `404.html`) trägt den Demo-Hinweisbalken ohne Setup-Link, die Watermark „Made By Vxlancity“ mit Link auf https://github.com/Vxlancity und nur relative interne Links.
-- `/login`, `/register`, `/konto` und `/admin` zeigen auf die statische Info-Seite `login/`. Dort steht klar, dass Anmeldung, Registrierung, Adminbereich und Setup nur auf dem Node-Server verfügbar sind. Es gibt auf den statischen Seiten **kein** `<form>`-Element.
-- Auf `/kontakt` ersetzt ein Hinweispanel das Formular; als Ausweg bleibt ein `mailto:`-Link zur Support-Adresse.
+- Jede exportierte Seite (auch `404.html`) zeigt die echten Inhalte, die Watermark „Made By Vxlancity“ mit Link auf https://github.com/Vxlancity und nur relative interne Links – einen Demo-Hinweisbalken gibt es nicht.
+- `/login`, `/register`, `/konto` und `/admin` zeigen auf die statische Seite `login/`. Dort steht klar, dass Anmeldung, Registrierung, Adminbereich und Setup nur auf dem NitroNode-Server (Node.js + Datenbank) verfügbar sind; die Seite verlinkt auf das Server-Paket im GitHub-Release. Im statischen Export zeigt der Header nur „Anmelden“ statt „Konto erstellen“. Es gibt auf den statischen Seiten **kein** `<form>`-Element.
+- Auf `/kontakt` ersetzt ein Hinweis das Formular („läuft nur auf dem NitroNode-Server“); als Weg bleibt ein `mailto:`-Link zur Support-Adresse.
 - `public/` wird mitkopiert (CSS/JS der Website, Fonts, Favicon, `robots.txt`, `_headers`), außerdem `LICENSE.md` (NitroNode Lizenz) und `.nojekyll`; die Assets für Admin und Setup (`css/admin.css`, `css/setup.css`, `js/setup.js`) werden bewusst **nicht** exportiert. Die CSS-Schriften werden relativ über `../fonts/…` geladen.
-- `dist/` wird nicht committet; `nitronode-static.zip` liegt daneben im Projektwurzelverzeichnis und ist ebenfalls gitignored. Beide sind reine Build-Ergebnisse.
+- `dist/` und `nitronode-static.zip` werden nicht committet (gitignored) – beide sind reine Build-Ergebnisse. Der öffentliche Inhaltssnapshot `site-content.json` wird dagegen committet, damit Git-Builds ohne Datenbank die echten Inhalte exportieren.
 - `EXPORT_OUT_DIR` und `EXPORT_ZIP_PATH` können für Tests überschrieben werden; gefährliche Ziele werden abgelehnt. Ein vorhandenes `public/CNAME` würde mitkopiert; im Repo liegt bewusst keines, damit die Custom Domain nicht hart erzwungen wird.
 
-Lokale Vorschau des Exports unter demselben Unterpfad wie auf GitHub Pages:
+Lokale Prüfung des Exports unter demselben Unterpfad wie auf GitHub Pages:
 
 ```bash
 npm run export
@@ -558,13 +575,13 @@ Ein Server direkt auf der Wurzel von `dist/` funktioniert ebenfalls, weil alle L
 
 ### Custom Domain `nitronode.de` vorbereiten
 
-Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Vorschau später unter `nitronode.de` zu zeigen:
+Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Website später unter `nitronode.de` zu zeigen:
 
 1. Im Repository unter *Settings → Pages → Custom domain* `nitronode.de` eintragen (oder `deploy/CNAME.example` nach `public/CNAME` kopieren und committen).
 2. Beim DNS-Anbieter für die Apex-Domain `nitronode.de` A-Records auf `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` setzen (alternativ per ALIAS/ANAME auf `vxlancity.github.io`) und für `www` einen CNAME auf `vxlancity.github.io`.
 3. In den Pages-Einstellungen *Enforce HTTPS* aktivieren und warten, bis das TLS-Zertifikat ausgestellt ist.
 
-**Wichtig:** GitHub Pages liefert nur die statische Vorschau. Login, Konto, Adminbereich und Kontaktformular benötigen die Node-App. Wer `nitronode.de` auf den Node-Server zeigen lässt, sollte die Pages-Vorschau unter `vxlancity.github.io/nitronode-website/` lassen und dort keine Custom Domain setzen – sonst zeigt die Apex-Domain auf die statische Vorschau statt auf das Backend. Die DNS-Einträge für eine Pages-Custom-Domain stehen in Konkurrenz zur Apex-Domain des Node-Servers.
+**Wichtig:** GitHub Pages liefert nur die öffentliche Website (statisch). Login, Konto, Adminbereich und Kontaktformular benötigen die Server-App. Wer `nitronode.de` auf den Node-Server zeigen lässt, sollte die Pages-Seite unter `vxlancity.github.io/nitronode-website/` lassen und dort keine Custom Domain setzen – sonst zeigt die Apex-Domain auf die statische Website statt auf das Backend. Die DNS-Einträge für eine Pages-Custom-Domain stehen in Konkurrenz zur Apex-Domain des Node-Servers.
 
 ---
 
@@ -573,7 +590,7 @@ Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Vorschau später
 1. **Hosting festlegen:** EU-Server mit Node ≥ 22, persistentem Dateisystem und AVV (oder Pterodactyl-Server). Der Hosting-Anbieter wird im Setup bzw. unter „Einstellungen“ eingetragen und direkt in die Datenschutzerklärung eingesetzt; die Abschnitte „Hosting“ und „Server-Logfiles“ vor Veröffentlichung prüfen.
 2. **Domain & HTTPS:** `nitronode.de` per DNS auf den Node-Server zeigen lassen (nicht auf GitHub Pages), `install.sh` ausführen oder den Pterodactyl-Server einrichten und HTTPS aktivieren.
 3. **Zugangsdaten & Setup:** `SESSION_SECRET` (`openssl rand -hex 48`), `NODE_ENV=production`, `TRUST_PROXY=1` hinter dem Proxy; danach das Browser-Setup unter `https://<domain>/setup` abschließen und dort ein starkes Admin-Passwort setzen. Das lokale Standardpasswort `NitroNode-Admin-2026!` gilt in Produktion nicht.
-4. **Update-Release:** Das aktuelle Release [`v1.1.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.1.0) mit `nitronode-1.1.0.tar.gz`, `checksums.txt` und `nitronode-static.zip` ist angelegt; die Updates-Seite findet es und bietet es nur an, wenn die installierte Version älter ist. Für künftige Updates ein Release mit höherer Version und passendem Archiv veröffentlichen (optional mit `.sig` und `UPDATE_SIGNING_PUBLIC_KEY`).
+4. **Update-Release:** Das aktuelle Release [`v1.2.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.2.0) mit `nitronode-1.2.0.tar.gz` (vollständige Server-App, Haupt-Download), `nitronode-static-1.2.0.zip` (echte öffentliche Website) und `checksums.txt` ist angelegt; die Updates-Seite findet es und bietet es nur an, wenn die installierte Version älter ist. Für künftige Updates ein Release mit höherer Version und passendem Archiv veröffentlichen (optional mit `.sig` und `UPDATE_SIGNING_PUBLIC_KEY`).
 5. **Postfach `support@nitronode.de`** sicherstellen und festlegen, wer Kontaktanfragen unter `/admin/nachrichten` bearbeitet. Es gibt keinen automatischen E-Mail-Versand; gewünschte SMTP-Benachrichtigungen wären eine Erweiterung.
 6. **Rechtstexte rechtlich prüfen lassen.** Impressum und Datenschutz wurden aus den alten Seiten übernommen und an die neue Website angepasst (Stand 26.12.2026; alter Stand 10.12.2026), ersetzen aber keine Rechtsberatung. Besonders prüfen: Hosting-Anbieter/AVV, tatsächliche Server-Logfiles und Aufbewahrungsfristen, Kontaktformular-Speicherung, Konto- und Sessiondaten, Widerrufs-/Widerspruchsangaben.
 7. **Partner und Team bestätigen.** Für die Partner-Seite lagen keine echten Partnernamen oder Logos vor; sie beschreibt deshalb Partnerschaftsmodelle und den Ablauf. Teamangaben und Rollen stammen aus der alten Seite und sollten vor Livegang bestätigt werden.
@@ -583,6 +600,7 @@ Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Vorschau später
 
 ## Bekannte Grenzen
 
+- **Statischer Export:** enthält nur die öffentlichen Seiten mit echten Inhalten. Anmeldung, Konto, Adminbereich, Setup und Kontaktformular gibt es nur in der Server-App (`nitronode-<version>.tar.gz`, Haupt-Download).
 - **Kontaktformular:** speichert nur in der Datenbank und zeigt Anfragen im Adminbereich; kein SMTP-Versand, keine E-Mail-Benachrichtigung. Schutz gegen Spam durch Honeypot und Rate-Limit; ein externer Captcha-Dienst ist bewusst nicht eingebunden.
 - **SQLite:** gut geeignet für eine einzelne Serverinstanz. Mehrere App-Prozesse oder horizontale Skalierung mit geteiltem Speicher sind nicht ausgelegt; Backups im laufenden Betrieb per Online-Backup-API (Updater) oder `.backup`.
 - **Passwort vergessen:** Es gibt keinen Selbstbedienungs-Reset per E-Mail. Angemeldete Nutzer ändern ihr Passwort unter `/konto`; ein vergessenes Passwort wird über den Support bzw. `RESET_ADMIN_PASSWORD=1` behandelt.

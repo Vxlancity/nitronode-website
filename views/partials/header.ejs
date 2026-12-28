@@ -38,7 +38,7 @@
             <button class="nav-text-button" type="submit">Abmelden</button>
           </form>
         <% } else { %>
-          <% if (registrationOpen) { %>
+          <% if (registrationOpen && !staticExport) { %>
             <a class="nav-link nav-login" href="/login">Anmelden</a>
             <a class="btn btn-primary btn-sm" href="/register">Konto erstellen</a>
           <% } else { %>

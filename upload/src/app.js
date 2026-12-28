@@ -131,8 +131,9 @@ function createApp({ db, config }) {
     const faviconMatch = /^data:(image\/(?:png|jpeg|webp));base64,/.exec(String(settings.favicon_data || ''));
     res.locals.faviconMime = faviconMatch ? faviconMatch[1] : 'image/svg+xml';
     res.locals.setupComplete = settings.setup_complete === '1';
-    // Statische Exporte sind immer eine Demo-Vorschau (ohne Setup, Login und Adminbereich).
-    res.locals.isDemo = Boolean(config.staticExport) || settings.setup_complete !== '1';
+    // Nur solange das Setup nicht abgeschlossen ist, zeigen die Seiten die Demo-Vorschau.
+    // Der statische Export wird ausschließlich aus eingerichteten Inhalten erzeugt.
+    res.locals.isDemo = settings.setup_complete !== '1';
     res.locals.extraScript = '';
     res.locals.registrationOpen = settings.registration_open === '1';
     res.locals.staticExport = Boolean(config.staticExport);

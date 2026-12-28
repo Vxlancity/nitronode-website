@@ -4,35 +4,37 @@
 <main id="inhalt">
   <%- include('partials/page-intro', {
     no: '—',
-    kicker: 'Konto · Statische Vorschau',
+    kicker: 'Konto · NitroNode-Server',
     title: 'Anmelden &',
     accent: 'Konto.',
-    lead: 'Auf dieser statischen Vorschau gibt es kein Login. Anmeldung, Registrierung und Adminbereich laufen auf dem NitroNode-Server mit Node.js und Datenbank.',
+    lead: 'Anmeldung, Registrierung, Kundenkonto und Adminbereich laufen auf dem NitroNode-Server. Diese Seite ist der statische Export der öffentlichen Website.',
     sideLabel: 'NitroNode · Konto',
-    total: 'Vorschau'
+    total: 'Server'
   }) %>
 
   <section class="section static-login-section">
     <div class="container static-login-grid">
       <article class="static-login-card" id="konto" data-reveal>
         <p class="mono-label">Anmeldung &amp; Konto</p>
-        <h2>Konten gibt es auf dem <span class="text-blue">Live-Server.</span></h2>
-        <p>Diese Seite ist der statische Export für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace. Anmeldung, Registrierung, Konto und Adminbereich gehören zur Node.js-Anwendung mit Datenbank.</p>
+        <h2>Konten gibt es auf dem <span class="text-blue">NitroNode-Server.</span></h2>
+        <p>Diese Website ist der statische Export der öffentlichen Seiten für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace. Anmeldung, Registrierung, Konto und Adminbereich gehören zur NitroNode-App auf einem Node.js-Server mit Datenbank.</p>
         <ul class="static-login-list">
           <li>Anmelden und Konto erstellen</li>
           <li>Passwort ändern und Sitzungen verwalten</li>
           <li>Adminbereich für Team und Moderation</li>
+          <li>Setup-Assistent und Kontaktformular</li>
         </ul>
-        <p class="static-login-note">Damit auf dieser Vorschau keine kaputten Formulare stehen, gibt es hier bewusst kein Anmeldeformular. Auch ein Setup gibt es auf einem statischen Host nicht: Änderungen nimmst du lokal in der Node-App vor und exportierst danach erneut.</p>
+        <p class="static-login-note">Auf einem reinen Webspace ohne Node.js gibt es daher kein Anmeldeformular, kein Konto und kein Setup. Die vollständige NitroNode-App liegt als Server-Paket im GitHub-Release (Haupt-Download mit <code>ANLEITUNG.md</code>).</p>
       </article>
 
       <aside class="static-login-side" data-reveal>
-        <p class="mono-label">Weiter im Überblick</p>
+        <p class="mono-label">Öffentliche Seiten</p>
         <h2>Das findest du hier.</h2>
-        <p>Die öffentlichen Seiten stehen vollständig bereit – mit Status, Team, Kontakt und Rechtstexten.</p>
+        <p>Startseite, Team, Partner, Status, Kontakt, Impressum und Datenschutz stehen vollständig bereit – mit den aktuellen Inhalten der Website.</p>
         <div class="static-login-links">
           <a class="btn btn-primary" href="/status">Status ansehen <%- include('partials/arrow') %></a>
           <a class="btn btn-secondary" href="/kontakt">Kontakt aufnehmen <%- include('partials/arrow') %></a>
+          <a class="btn btn-secondary" href="https://github.com/Vxlancity/nitronode-website/releases/latest" target="_blank" rel="noopener noreferrer">Server-App herunterladen</a>
           <a class="btn btn-secondary" href="/">Zur Startseite</a>
         </div>
       </aside>

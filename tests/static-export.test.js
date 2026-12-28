@@ -9,13 +9,14 @@ const http = require('node:http');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const vm = require('node:vm');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const { openDatabase } = require('../src/db');
 const { seedDefaults } = require('../src/seed');
 const { prepareNotFoundHtml } = require('../scripts/export-static');
 
 const ROOT = path.join(__dirname, '..');
+const SNAPSHOT_FILE = path.join(ROOT, 'site-content.json');
 
 const EXPORTED_PAGES = new Map([
   ['index.html', '/'],
@@ -29,7 +30,6 @@ const EXPORTED_PAGES = new Map([
   ['404.html', '/404'],
 ]);
 
-const DEMO_BAR_TEXT = 'Demo-Vorschau – statische Seite ohne Setup, Login und Adminbereich.';
 const PNG_BYTES = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=',
   'base64'
@@ -152,16 +152,39 @@ function assertZipMatchesDist(zipPath, distDir) {
   assert.equal(fs.existsSync(path.join(distDir, 'nitronode-static.zip')), false, 'ZIP darf nicht in dist/ liegen');
 }
 
-function runExport({ outDir, zipPath, dbPath }) {
+function exportEnv({ outDir, zipPath, dbPath, siteContentPath }) {
+  return {
+    ...process.env,
+    EXPORT_OUT_DIR: outDir,
+    EXPORT_ZIP_PATH: zipPath,
+    DATABASE_PATH: dbPath,
+    SITE_CONTENT_PATH: siteContentPath || SNAPSHOT_FILE,
+    NODE_ENV: 'development',
+  };
+}
+
+function runExport({ outDir, zipPath, dbPath, siteContentPath }) {
   return execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'export-static.js')], {
     cwd: ROOT,
-    env: {
-      ...process.env,
-      EXPORT_OUT_DIR: outDir,
-      EXPORT_ZIP_PATH: zipPath,
-      DATABASE_PATH: dbPath,
-      NODE_ENV: 'development',
-    },
+    env: exportEnv({ outDir, zipPath, dbPath, siteContentPath }),
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+}
+
+function runExportRaw({ outDir, zipPath, dbPath, siteContentPath }) {
+  return spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'export-static.js')], {
+    cwd: ROOT,
+    env: exportEnv({ outDir, zipPath, dbPath, siteContentPath }),
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+}
+
+function runContentExport({ dbPath, snapshotFile }) {
+  return execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'export-content.js')], {
+    cwd: ROOT,
+    env: { ...process.env, DATABASE_PATH: dbPath, SITE_CONTENT_PATH: snapshotFile, NODE_ENV: 'development' },
     encoding: 'utf8',
     timeout: 60000,
   });
@@ -197,7 +220,7 @@ function startDemoServer(distDir) {
   });
 }
 
-test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP und 404', async () => {
+test('Statischer Export für statische Hoster: echte Inhalte, sauberer Ordner, ZIP und 404', async () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-export-'));
   const outDir = path.join(tmpRoot, 'dist');
   const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
@@ -207,7 +230,7 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
     const log = runExport({ outDir, zipPath, dbPath });
     assert.match(log, /Statischer Export abgeschlossen/);
     assert.match(log, /Statischer ZIP-Export: .*nitronode-static\.zip/);
-    assert.match(log, /Datenquelle: Demo-Daten \(In-Memory\)/);
+    assert.match(log, /Datenquelle: .*site-content\.json \(Inhaltssnapshot\)/);
     assert.equal(fs.existsSync(dbPath), false, 'Ohne lokale Datenbank darf keine DB-Datei angelegt werden');
 
     for (const file of EXPORTED_PAGES.keys()) {
@@ -313,8 +336,12 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
       assert.doesNotMatch(html, /\b(?:href|src|action)="\//, `${relative} darf keine Root-URLs enthalten`);
       assert.doesNotMatch(html, /<script[^>]+src="https?:/i, `${relative} darf keine externen Skripte laden`);
       assert.doesNotMatch(html, /<link[^>]+href="https?:/i, `${relative} darf keine externen Ressourcen laden`);
-      assert.ok(html.includes(DEMO_BAR_TEXT), `${relative} muss den Demo-Hinweisbalken enthalten`);
-      assert.ok(html.includes('class="demo-bar"'), `${relative} muss die Demo-Leiste enthalten`);
+      assert.doesNotMatch(
+        html,
+        /class="demo-bar"|Demo-Vorschau|Beispieldaten/,
+        `${relative} darf keinen Demo-Hinweis enthalten`
+      );
+      assert.doesNotMatch(html, /statische[n]? Vorschau/i, `${relative} darf nicht als Vorschau bezeichnet werden`);
       assert.doesNotMatch(html, /href="[^"]*setup/i, `${relative} darf nicht auf eine Setup-Route verlinken`);
 
       assert.ok(
@@ -350,7 +377,9 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
     }
 
     const home = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+    assert.match(home, /NitroNode/);
     assert.match(home, /Hosting,/);
+    assert.doesNotMatch(home, /Demo-Vorschau|Beispieldaten/);
     assert.match(home, /console-scan/);
     assert.match(home, /data-reveal/);
     assert.match(home, /data-count/);
@@ -379,20 +408,23 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
     assert.match(status, /data-count="3"/);
 
     const kontakt = fs.readFileSync(path.join(outDir, 'kontakt', 'index.html'), 'utf8');
-    assert.match(kontakt, /Hinweis zur Vorschau/);
-    assert.match(kontakt, /Das Kontaktformular ist auf dem Live-Server verfügbar/);
+    assert.match(kontakt, /Diese statische Website hat kein Kontaktformular/);
+    assert.match(kontakt, /läuft nur auf dem NitroNode-Server/);
     assert.match(kontakt, /href="mailto:support@nitronode\.de"/);
     assert.doesNotMatch(kontakt, /action="\.\.?\/?kontakt/);
+    assert.doesNotMatch(kontakt, /Vorschau|Demo/);
 
     const login = fs.readFileSync(path.join(outDir, 'login', 'index.html'), 'utf8');
     assert.match(login, /Konten gibt es auf dem/);
-    assert.match(login, /statische[n]? Vorschau/i);
+    assert.match(login, /NitroNode-Server/);
     assert.match(login, /Netlify/);
     assert.match(login, /Cloudflare Pages/);
     assert.match(login, /Vercel/);
     assert.match(login, /Made By/);
     assert.doesNotMatch(login, /name="password"/);
     assert.doesNotMatch(login, /type="password"/);
+    assert.doesNotMatch(login, /Vorschau|Demo/);
+    assert.doesNotMatch(login, /class="demo-bar"/);
 
     const impressum = fs.readFileSync(path.join(outDir, 'impressum', 'index.html'), 'utf8');
     assert.match(impressum, /Jason Hattel/);
@@ -536,7 +568,7 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     db.close();
 
     const log = runExport({ outDir, zipPath, dbPath });
-    assert.match(log, /Datenquelle: .*nitronode\.db/);
+    assert.match(log, /Datenquelle: .*nitronode\.db \(Datenbank\)/);
     assert.match(log, /Statischer Export abgeschlossen/);
 
     const home = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
@@ -546,8 +578,8 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     assert.match(home, /Branding-Logo|brand-logo/);
     assert.match(home, /src="\.\/branding\/logo\.png"/);
     assert.match(home, /<link rel="icon" href="\.\/branding\/favicon\.jpg" type="image\/jpeg">/);
-    // Auch nach abgeschlossenem lokalem Setup bleibt der statische Export als Demo gekennzeichnet.
-    assert.ok(home.includes(DEMO_BAR_TEXT), 'Demo-Hinweisbalken muss auch bei Datenbank-Export erscheinen');
+    // Echte Inhalte aus der Datenbank: kein Demo-Hinweisbalken, kein Setup-Link.
+    assert.doesNotMatch(home, /class="demo-bar"|Demo-Vorschau|Beispieldaten/);
     assert.doesNotMatch(home, /href="[^"]*setup/i);
 
     const theme = fs.readFileSync(path.join(outDir, 'branding', 'theme.css'), 'utf8');
@@ -574,7 +606,7 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     assert.match(kontakt, /mailto:export@example\.test/);
 
     const notFound = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');
-    assert.ok(notFound.includes(DEMO_BAR_TEXT));
+    assert.doesNotMatch(notFound, /class="demo-bar"|Demo-Vorschau|Beispieldaten/);
     assert.match(notFound, /Seite nicht gefunden/);
 
     // Keine Datenbank, keine Nutzer- oder Serverdateien im Upload-Ordner.
@@ -586,6 +618,120 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     assert.equal(distFiles.some((file) => file.includes('nitronode.db')), false);
 
     assertZipMatchesDist(zipPath, outDir);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('Inhaltssnapshot site-content.json enthält echte öffentliche Inhalte und keine sensiblen Daten', () => {
+  const raw = fs.readFileSync(SNAPSHOT_FILE, 'utf8');
+  const snapshot = JSON.parse(raw);
+  assert.equal(snapshot.format, 1);
+  assert.equal(snapshot.settings.setup_complete, '1');
+  assert.equal(snapshot.settings.site_name, 'NitroNode');
+  assert.equal(snapshot.settings.legal_company, 'Jason Hattel');
+  assert.equal(snapshot.settings.legal_street, 'Bachstraße 10');
+  assert.ok(snapshot.team.length >= 5, 'Team muss im Snapshot stehen');
+  assert.ok(snapshot.team.some((member) => member.name === 'Jason'));
+  assert.ok(snapshot.services.length >= 3, 'Statusdienste müssen im Snapshot stehen');
+  assert.ok(snapshot.services.some((service) => service.name === 'Hosting-Plattform'));
+  assert.ok(Array.isArray(snapshot.incidents));
+  for (const forbidden of ['users', 'sessions', 'contact_messages', 'audit_log']) {
+    assert.equal(forbidden in snapshot, false, `${forbidden} gehört nicht in den Snapshot`);
+  }
+  assert.doesNotMatch(raw, /password_hash|nitronode\.sid|admin@nitronode\.de/i, 'Keine Zugangsdaten im Snapshot');
+  assert.equal('update_last_check' in snapshot.settings, false, 'Interne Einstellungen gehören nicht in den Snapshot');
+  for (const key of Object.keys(snapshot.settings)) {
+    assert.doesNotMatch(key, /^(update_|schema_version$|.*_seeded$)/, `Interne Einstellung im Snapshot: ${key}`);
+  }
+});
+
+test('Inhaltsexport erzeugt den Snapshot aus der lokalen Datenbank; Export ohne Datenbank nutzt ihn', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-content-'));
+  const dbPath = path.join(tmpRoot, 'nitronode.db');
+  const snapshotPath = path.join(tmpRoot, 'site-content.json');
+  const outDir = path.join(tmpRoot, 'dist');
+  const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
+
+  try {
+    const db = openDatabase(dbPath);
+    seedDefaults(db);
+    const now = new Date().toISOString();
+    const setSetting = db.prepare(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+    );
+    setSetting.run('setup_complete', '1', now);
+    setSetting.run('site_name', 'Snapshot Hosting', now);
+    setSetting.run('site_description', 'Echte Inhalte aus dem Snapshot.', now);
+    setSetting.run('update_last_check', JSON.stringify({ ok: true, latestVersion: '9.9.9', notes: 'Interner Zwischenspeicher' }), now);
+    db.prepare("UPDATE team_members SET name = 'Snapshot Team' WHERE id = (SELECT id FROM team_members ORDER BY sort_order ASC, id ASC LIMIT 1)").run();
+    db.prepare("UPDATE services SET name = 'Snapshot Dienst' WHERE id = (SELECT id FROM services ORDER BY sort_order ASC, id ASC LIMIT 1)").run();
+    db.prepare(
+      `INSERT INTO incidents (title, body, severity, status, is_published, created_at, updated_at)
+       VALUES ('Geplante Wartung', 'Kurze Wartung am Snapshot-Dienst.', 'maintenance', 'scheduled', 1, ?, ?)`
+    ).run(now, now);
+    db.close();
+
+    const first = runContentExport({ dbPath, snapshotFile: snapshotPath });
+    assert.match(first, /Inhaltsexport: .*3 Statusdienste, 1 Meldungen/);
+    const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    assert.equal(snapshot.settings.site_name, 'Snapshot Hosting');
+    assert.equal('update_last_check' in snapshot.settings, false, 'update_last_check darf nicht in den Snapshot');
+    assert.doesNotMatch(fs.readFileSync(snapshotPath, 'utf8'), /Interner Zwischenspeicher|9\.9\.9/);
+    assert.equal(snapshot.incidents.length, 1);
+    assert.equal(snapshot.incidents[0].title, 'Geplante Wartung');
+
+    const second = runContentExport({ dbPath, snapshotFile: snapshotPath });
+    assert.match(second, /unverändert/);
+
+    const log = runExport({ outDir, zipPath, dbPath: path.join(tmpRoot, 'keine.db'), siteContentPath: snapshotPath });
+    assert.match(log, /Datenquelle: .*site-content\.json \(Inhaltssnapshot\)/);
+    const home = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+    assert.match(home, /Snapshot Hosting/);
+    assert.match(home, /Echte Inhalte aus dem Snapshot\./);
+    assert.match(home, /Snapshot Dienst/);
+    assert.doesNotMatch(home, /Demo-Vorschau|Beispieldaten|class="demo-bar"/);
+    const status = fs.readFileSync(path.join(outDir, 'status', 'index.html'), 'utf8');
+    assert.match(status, /Geplante Wartung/);
+    const team = fs.readFileSync(path.join(outDir, 'team', 'index.html'), 'utf8');
+    assert.match(team, /Snapshot Team/);
+
+    const untouched = path.join(tmpRoot, 'unberuehrt.json');
+    const skip = runContentExport({ dbPath: path.join(tmpRoot, 'fehlt.db'), snapshotFile: untouched });
+    assert.match(skip, /bleibt unverändert/);
+    assert.equal(fs.existsSync(untouched), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('Statischer Export verweigert Demo-Daten ohne eingerichtete Quelle', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nitronode-nodemo-'));
+  const dbPath = path.join(tmpRoot, 'nitronode.db');
+  const outDir = path.join(tmpRoot, 'dist');
+  const zipPath = path.join(tmpRoot, 'nitronode-static.zip');
+
+  try {
+    // Frisch geseedete Datenbank: Setup nicht abgeschlossen (Demo-Vorschau).
+    const db = openDatabase(dbPath);
+    seedDefaults(db);
+    db.close();
+
+    const noSource = runExportRaw({ outDir, zipPath, dbPath, siteContentPath: path.join(tmpRoot, 'fehlt.json') });
+    assert.notEqual(noSource.status, 0, 'Export ohne echte Quelle muss fehlschlagen');
+    assert.match(noSource.stderr, /Keine echte Datenquelle für den statischen Export/);
+    assert.equal(fs.existsSync(path.join(outDir, 'index.html')), false, 'Es darf kein Demo-Export entstehen');
+
+    // Snapshot ohne abgeschlossenes Setup wird abgelehnt.
+    const badSnapshot = path.join(tmpRoot, 'site-content.json');
+    fs.writeFileSync(
+      badSnapshot,
+      JSON.stringify({ format: 1, settings: { setup_complete: '0' }, team: [], services: [], incidents: [] })
+    );
+    const badSource = runExportRaw({ outDir, zipPath, dbPath: path.join(tmpRoot, 'fehlt.db'), siteContentPath: badSnapshot });
+    assert.notEqual(badSource.status, 0, 'Nicht eingerichteter Snapshot muss abgelehnt werden');
+    assert.match(badSource.stderr, /nicht eingerichtet/);
+    assert.equal(fs.existsSync(path.join(outDir, 'index.html')), false);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

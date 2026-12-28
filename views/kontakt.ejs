@@ -45,14 +45,14 @@
       <div class="contact-form-panel" data-reveal>
         <% if (staticExport) { %>
           <div class="form-panel-head">
-            <p class="mono-label">Kontaktformular</p>
-            <h2>Nachricht senden</h2>
-            <p>In der statischen Vorschau ohne Server.</p>
+            <p class="mono-label">Kontakt per E-Mail</p>
+            <h2>Nachricht schreiben</h2>
+            <p>Diese statische Website hat kein Kontaktformular. Schreib uns direkt per E-Mail – wir melden uns bei dir.</p>
           </div>
 
           <div class="static-notice">
-            <p class="mono-label">Hinweis zur Vorschau</p>
-            <p>Das Kontaktformular ist auf dem Live-Server verfügbar. In dieser statischen Vorschau werden keine Formulardaten übertragen und keine Nachrichten gespeichert.</p>
+            <p class="mono-label">Hinweis</p>
+            <p>Das Kontaktformular (Nachrichten werden im Admin-Postfach gespeichert) läuft nur auf dem NitroNode-Server mit Node.js. Auf einem reinen Webspace ohne Server bleibt der direkte Weg per E-Mail.</p>
           </div>
 
           <a class="btn btn-primary" href="mailto:<%= supportEmail %>">Direkt per E-Mail schreiben <%- include('partials/arrow') %></a>

@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "settings": {
+    "announcement": "",
+    "announcement_on": "0",
+    "color_bg": "#060914",
+    "color_blue": "#438cff",
+    "color_cyan": "#35e0dc",
+    "color_muted": "#91a0b8",
+    "color_panel": "#0c1425",
+    "color_white": "#f5f8ff",
+    "favicon_data": "",
+    "legal_city": "96123 Litzendorf",
+    "legal_company": "Jason Hattel",
+    "legal_contact_email": "support@nitronode.de",
+    "legal_country": "Deutschland",
+    "legal_email": "jasonhattel2011@yahoo.com",
+    "legal_hosting": "",
+    "legal_phone": "0151 58403681",
+    "legal_street": "Bachstraße 10",
+    "logo_data": "",
+    "registration_open": "1",
+    "setup_complete": "1",
+    "site_contact_email": "support@nitronode.de",
+    "site_description": "NitroNode verbindet einen klaren Anspruch an Performance mit einer übersichtlichen Plattform und persönlichem Support.",
+    "site_github": "https://github.com/Vxlancity",
+    "site_name": "NitroNode",
+    "support_email": "support@nitronode.de"
+  },
+  "team": [
+    {
+      "id": 1,
+      "name": "Jason",
+      "role": "Inhaber",
+      "area": "NitroNode Leitung",
+      "avatar": "",
+      "sort_order": 10
+    },
+    {
+      "id": 2,
+      "name": "Nico",
+      "role": "Inhaber",
+      "area": "NitroNode Leitung",
+      "avatar": "",
+      "sort_order": 20
+    },
+    {
+      "id": 3,
+      "name": "Jonas",
+      "role": "Mit-Inhaber",
+      "area": "Projektleitung",
+      "avatar": "",
+      "sort_order": 30
+    },
+    {
+      "id": 4,
+      "name": "Blockheater",
+      "role": "Mit-Inhaber",
+      "area": "Projektleitung",
+      "avatar": "",
+      "sort_order": 40
+    },
+    {
+      "id": 5,
+      "name": "redberry",
+      "role": "Supporter",
+      "area": "Support-Team",
+      "avatar": "",
+      "sort_order": 50
+    }
+  ],
+  "services": [
+    {
+      "id": 1,
+      "name": "Hosting-Plattform",
+      "category": "Kernsysteme",
+      "description": "Bereitstellung und Erreichbarkeit der Hosting-Umgebung.",
+      "status": "operational",
+      "note": "",
+      "url": "",
+      "sort_order": 10,
+      "created_at": "2026-12-26T13:23:35.298Z",
+      "updated_at": "2026-12-26T13:23:35.298Z"
+    },
+    {
+      "id": 2,
+      "name": "Netzwerk & Konnektivität",
+      "category": "Kernsysteme",
+      "description": "Anbindung und Datenübertragung unserer Dienste.",
+      "status": "operational",
+      "note": "",
+      "url": "",
+      "sort_order": 20,
+      "created_at": "2026-12-26T13:23:35.298Z",
+      "updated_at": "2026-12-26T13:23:35.298Z"
+    },
+    {
+      "id": 3,
+      "name": "Support & Erreichbarkeit",
+      "category": "Service",
+      "description": "Annahme und Bearbeitung von Anfragen über unsere Support-Kanäle.",
+      "status": "operational",
+      "note": "",
+      "url": "",
+      "sort_order": 30,
+      "created_at": "2026-12-26T13:23:35.298Z",
+      "updated_at": "2026-12-26T13:23:35.298Z"
+    }
+  ],
+  "incidents": []
+}

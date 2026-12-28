@@ -1,6 +1,6 @@
 {
   "name": "nitronode-website",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Website und Backend für NitroNode (nitronode.de)",
   "license": "SEE LICENSE IN LICENSE.md",
@@ -10,6 +10,7 @@
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
     "migrate": "node scripts/migrate.js",
+    "content:export": "node scripts/export-content.js",
     "export": "node scripts/export-static.js"
   },
   "engines": {

@@ -58,6 +58,7 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
       'ANLEITUNG.md',
       'LICENSE.md',
       'README.md',
+      'site-content.json',
       '.env.example',
       '.nvmrc',
       'package.json',
@@ -69,6 +70,7 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
       'src/app.js',
       'src/config.js',
       'src/db.js',
+      'src/site-content.js',
       'src/updater.js',
       'src/routes/setup.js',
       'src/routes/admin.js',
@@ -82,6 +84,8 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
       'public/js/setup.js',
       'scripts/migrate.js',
       'scripts/seed.js',
+      'scripts/export-content.js',
+      'scripts/export-static.js',
       'deploy/pterodactyl/egg-nitronode.json',
     ]) {
       assert.ok(uploadFiles.includes(required), `upload/${required} muss vorhanden sein`);
@@ -147,9 +151,21 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
       fs.readFileSync(path.join(UPLOAD_DIR, 'README.md'), 'utf8'),
       /^> \*\*Hinweis zu diesem Ordner:\*\*/
     );
-    // Der Root-Build erzeugt upload/ und den statischen Export zusammen.
+    // Der Inhaltssnapshot in upload/ ist eingerichtet und enthält keine Konten oder Geheimnisse.
+    const uploadSnapshotRaw = fs.readFileSync(path.join(UPLOAD_DIR, 'site-content.json'), 'utf8');
+    const uploadSnapshot = JSON.parse(uploadSnapshotRaw);
+    assert.equal(uploadSnapshot.format, 1);
+    assert.equal(uploadSnapshot.settings.setup_complete, '1');
+    assert.ok(uploadSnapshot.team.length > 0);
+    assert.ok(uploadSnapshot.services.length > 0);
+    assert.doesNotMatch(uploadSnapshotRaw, /password_hash|nitronode\.sid|"users"|"sessions"|"contact_messages"/);
+    assert.equal(uploadSnapshotRaw, fs.readFileSync(path.join(ROOT, 'site-content.json'), 'utf8'));
+    // Der Root-Build aktualisiert erst den Inhaltssnapshot, dann upload/ und den statischen Export.
     const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.match(rootPkg.scripts.export, /node scripts\/build-upload\.js && node scripts\/export-static\.js/);
+    assert.match(
+      rootPkg.scripts.export,
+      /node scripts\/export-content\.js && node scripts\/build-upload\.js && node scripts\/export-static\.js/
+    );
     for (const script of ['install.sh', 'update.sh', 'uninstall.sh']) {
       assert.ok(fs.statSync(path.join(UPLOAD_DIR, script)).mode & 0o111, `${script} muss ausführbar sein`);
       execFileSync('bash', ['-n', path.join(UPLOAD_DIR, script)], { encoding: 'utf8' });
