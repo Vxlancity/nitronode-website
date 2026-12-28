@@ -1,6 +1,9 @@
 name: Temp Release 1.3.0 anwenden
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apply-v130.yml'
 permissions:
   contents: write
 jobs:
