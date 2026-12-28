@@ -79,7 +79,7 @@ Nicht enthalten: \`node_modules/\`, \`data/\` (Datenbank und Backups), \`.env\`,
 ## Updater
 
 Adminbereich → **Updates** funktioniert auch ohne \`.git\`: Der Updater
-vergibt die Version aus \`package.json\`, prüft das neueste GitHub-Release,
+liest die Version aus \`package.json\`, prüft das neueste GitHub-Release,
 lädt das Release-Archiv \`nitronode-<version>.tar.gz\`, prüft die SHA-256-Prüfsumme
 (und optional die Ed25519-Signatur), sichert Datenbank und App-Dateien, ersetzt
 die App-Dateien und behält \`data/\`, \`.env\` und \`node_modules/\`. Ein Git-Checkout
@@ -115,6 +115,18 @@ function assertSafeOutDir(outDir) {
     throw new Error('UPLOAD_OUT_DIR darf innerhalb des Projekts nur der Ordner upload/ sein.');
   }
 }
+
+// Im Server-Ordner gibt es weder Repository-Tests noch das Build-Skript. Die
+// package.json wird deshalb angepasst, damit kein Skript auf fehlende Dateien zeigt.
+function uploadPackageJson(source) {
+  const pkg = JSON.parse(fs.readFileSync(source, 'utf8'));
+  pkg.scripts.export = 'node scripts/export-static.js';
+  delete pkg.scripts['build:upload'];
+  delete pkg.scripts.test;
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
+const UPLOAD_README_NOTE = `> **Hinweis zu diesem Ordner:** Dies ist die fertige Server-Kopie aus \`upload/\`.\n> Repository-Befehle wie \`npm test\` oder \`npm run build:upload\` sowie\n> \`.github/\` und \`tests/\` stehen nur in der vollständigen Projektablage zur\n> Verfügung. Für den Server reichen \`npm ci\`, \`npm start\`, \`npm run seed\`,\n> \`npm run migrate\`, \`npm run export\`, \`install.sh\`, \`update.sh\` und\n> \`uninstall.sh\`.\n\n`;
 
 function copyDir(sourceDir, destDir, relativeBase) {
   fs.mkdirSync(destDir, { recursive: true });
@@ -164,8 +176,14 @@ function buildUpload() {
     }
     const dest = path.join(OUT_DIR, file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(source, dest);
-    fs.chmodSync(dest, fs.statSync(source).mode & 0o777);
+    if (file === 'package.json') {
+      fs.writeFileSync(dest, uploadPackageJson(source), 'utf8');
+    } else if (file === 'README.md') {
+      fs.writeFileSync(dest, `${UPLOAD_README_NOTE}${fs.readFileSync(source, 'utf8')}`, 'utf8');
+    } else {
+      fs.copyFileSync(source, dest);
+      fs.chmodSync(dest, fs.statSync(source).mode & 0o777);
+    }
   }
 
   for (const dir of DIRECTORIES) {

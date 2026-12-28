@@ -146,7 +146,7 @@
           <% team.forEach((member, index) => {
                const avatarSrc = member.avatar && member.avatar !== 'keep'
                  ? member.avatar
-                 : (member.id ? '/media/team/' + member.id : '');
+                 : (member.hasAvatar && member.id ? '/media/team/' + member.id : '');
           %>
             <div class="setup-row" data-row>
               <input type="hidden" name="team_id" value="<%= member.id || '' %>">

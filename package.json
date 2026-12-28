@@ -10,7 +10,7 @@
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
     "migrate": "node scripts/migrate.js",
-    "export": "node scripts/export-static.js",
+    "export": "node scripts/build-upload.js && node scripts/export-static.js",
     "build:upload": "node scripts/build-upload.js",
     "test": "node --test --test-concurrency=1"
   },

@@ -1,3 +1,10 @@
+> **Hinweis zu diesem Ordner:** Dies ist die fertige Server-Kopie aus `upload/`.
+> Repository-Befehle wie `npm test` oder `npm run build:upload` sowie
+> `.github/` und `tests/` stehen nur in der vollständigen Projektablage zur
+> Verfügung. Für den Server reichen `npm ci`, `npm start`, `npm run seed`,
+> `npm run migrate`, `npm run export`, `install.sh`, `update.sh` und
+> `uninstall.sh`.
+
 # NitroNode – Website & Backend
 
 ```text
@@ -57,7 +64,7 @@ Auf jeder Seite steht in der Fußzeile das sichtbare Wasserzeichen **„Made By 
 - **Kontaktformular:** speichert Anfragen in der SQLite-Datenbank und zeigt sie im Admin-Postfach. Es wird **keine E-Mail versendet** (kein SMTP angebunden).
 - **Admin-Updater „Updates“:** zeigt die installierte Version, prüft eine konfigurierbare Update-Quelle (Standard: dieses GitHub-Repository), zeigt die Änderungen und installiert ein Update mit Datenbank-Backup, Prüfsummen-/Signaturprüfung, Migrationen, Neustart und Protokolleintrag (Details unten).
 - **Zwei Installationswege:** interaktives SSH-Skript mit FeatherPanel-artiger Terminal-Oberfläche oder Pterodactyl-Egg ohne SSH-Zugriff.
-- **Statischer Export** der öffentlichen Seiten für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace mit relativen Links, 404-Seite, Demo-Hinweisbalken, ohne Formulare, ohne Server-Code, ohne Setup und ohne Zugangsdaten; zusätzlich als `nitronode-static.zip` für Drag-and-Drop- und ZIP-Uploads.
+- **Statischer Export** der öffentlichen Seiten für GitHub Pages, Netlify, Cloudflare Pages, Vercel und klassischen Webspace mit relativen Links, 404-Seite (funktioniert auch auf verschachtelten Pfaden), Demo-Hinweisbalken, ohne Formulare, ohne Server-Code, ohne Setup und ohne Zugangsdaten; zusätzlich als `nitronode-static.zip` für Drag-and-Drop- und ZIP-Uploads.
 - **Sicherheit:** CSRF-Schutz, sichere Header (CSP, HSTS, X-Frame-Options …), Rate-Limits, Brute-Force-Sperre, strikte Produktionsprüfungen.
 
 ---
@@ -105,7 +112,7 @@ Danach läuft die Seite unter `http://localhost:3000`. Beim ersten Start ist noc
 - `npm run dev` startet mit `node --watch`.
 - `npm run seed` legt `data/nitronode.db` mit Demo-Daten an (Einstellungen, Team, Statusdienste) – **kein Admin-Konto**; das entsteht im Browser-Setup.
 - `npm run migrate` prüft/aktualisiert das Datenbankschema (`settings.schema_version`, aktuell 2, inklusive `services.url` und Tabelle `team_members`) und ist auch Teil des Updaters.
-- `npm run export` baut den statischen Export nach `dist/` und erzeugt zusätzlich `nitronode-static.zip` (Projektwurzel, gitignored). Als Datenquelle dient die lokale Datenbank `data/nitronode.db` (bzw. `DATABASE_PATH`), falls vorhanden, sonst frische Demo-Daten im Speicher.
+- `npm run export` erzeugt zuerst den Server-Ordner `upload/` neu (wie `npm run build:upload`), baut dann den statischen Export nach `dist/` und erzeugt zusätzlich `nitronode-static.zip` (Projektwurzel, gitignored). So bleiben Website und Server-Ordner immer auf demselben Stand. Als Datenquelle dient die lokale Datenbank `data/nitronode.db` (bzw. `DATABASE_PATH`), falls vorhanden, sonst frische Demo-Daten im Speicher.
 - Fortsetzen: Der Setup-Fortschritt liegt in der Sitzung. `/setup` bietet den zuletzt erreichten Schritt an, solange das Setup nicht abgeschlossen ist.
 
 ### Admin-Konto im Setup
@@ -349,22 +356,22 @@ Ein Update läuft so ab:
 npm test
 ```
 
-51 Tests in sechs Dateien (Stand 26.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
+52 Tests in sechs Dateien (Stand 28.12.2026) laufen mit `node --test`, In-Memory- bzw. temporärer SQLite-Datenbank, `NODE_ENV=test`, bcrypt-Kosten 4 und deaktivierten Rate-Limits; sie berühren keine produktiven Daten. Der Exporttest schreibt in ein temporäres Verzeichnis.
 
 | Datei | Inhalt |
 | --- | --- |
 | `tests/app.test.js` | Integration: Konfigurations- und Seed-Schutz, öffentliche Seiten und Rechtstexte, Auth, Rollen, Statusdienste, Meldungen, Kontakt, Einstellungen, Protokoll |
 | `tests/security.test.js` | Produktions-Defaults, Header/HSTS/Body-Limit, Session-Rotation/Logout/Sperre, CSRF, XSS, SQLi und strikte IDs, Rechte bei direkten POSTs, Lockout, Passwortregeln, Rate-Limits, Export-Pfadschutz |
-| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links, Assets, `_headers`, `.nojekyll`, `LICENSE.md` (identisch mit Repo-Lizenz), genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`, kein `upload/` im Export und unter der Demo-URL (404-Selbsttest), Pages-Workflow deployt nur `dist/`; Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo/Favicon, Team-Avatar, Statusdienst); Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
+| `tests/static-export.test.js` | Statischer Export: Seiten inkl. `404.html`, Demo-Hinweisbalken, Watermark, keine Formulare, relative Links inkl. Ankerprüfung, Assets, `_headers` inkl. CSP-Hash für das 404-Wurzel-Skript, `.nojekyll`, `LICENSE.md` (identisch mit Repo-Lizenz), genaue Dateiliste, `nitronode-static.zip` mit identischem Inhalt, keine Datenbank/Secrets/Server- oder Setup-Dateien, keine `_redirects`, kein `upload/` im Export und unter der Demo-URL (404-Selbsttest), Pages-Workflow deployt nur `dist/`; 404-Wurzel-Skript für verschachtelte Pfade (Simulation); Inhalte aus lokaler Datenbank (Einstellungen, Farben, Logo, JPEG-Favicon mit korrektem MIME-Typ, Team-Avatar, Statusdienst); Hosting-Konfigurationen (`vercel.json`, `wrangler.toml`, `.nvmrc`, `engines.node: 22.x`, `_headers`-Format) und `scripts/deploy-ftp.sh` (Syntax, `--dry-run`, Passwort nur per Umgebung, Fehlerfälle) |
 | `tests/updater.test.js` | Updater: Versionsvergleich, Quellen, Laufzeit-Erkennung, Admin-Seite (XSS-sicher, nur Admin), Installation mit Backup/Migration/Protokoll/Neustart, Prüfsumme, `checksums.txt`, Ed25519, Rollback bei Migrationsfehler, Parallel-Lock, echtes `scripts/migrate.js`, Admin-Updates in der Upload-Kopie ohne `.git` mit lokalem Fake-Release (Archiv laden, SHA-256 prüfen, `data/` und `.env` behalten) |
-| `tests/upload-folder.test.js` | Fertiger Server-Ordner `upload/`: Pflichtdateien, keine `node_modules`/Datenbank/`.env`/`.git`/`dist`, Lizenz identisch mit Repo, Anleitung, Sync mit `scripts/build-upload.js`, ausführbare Skripte; Upload-Kopie startet ohne `.git` mit Setup, Login und Adminbereich |
+| `tests/upload-folder.test.js` | Fertiger Server-Ordner `upload/`: Pflichtdateien, keine `node_modules`/Datenbank/`.env`/`.git`/`dist`, Lizenz identisch mit Repo, Anleitung, Sync mit `scripts/build-upload.js`, ausführbare Skripte, alle `package.json`-Skripte zeigen auf vorhandene Dateien, Lockfile passt, Root-Export baut `upload/` mit; Upload-Kopie startet ohne `.git` mit Setup, Login und Adminbereich |
 | `tests/setup.test.js` | Setup-Assistent: frischer Start leitet auf `/setup`, Demo-Seiten mit Hinweisbalken, CSRF-Schutz auf allen Setup-Routen, ungültige Eingaben (Admin, Website, Bilder, Inhalte), kompletter Durchlauf inklusive Abbruch/Fortsetzen, Sperre danach (`403`), Admin-Login direkt nach Setup, Admin-Einstellungen ändern Website/Team/Rechtstexte |
 
 Weitere Prüfungen:
 
 ```bash
-npm run export                 # Statischer Export nach dist/ + nitronode-static.zip
-npm run build:upload           # Fertigen Server-Ordner upload/ erzeugen
+npm run export                 # upload/ + dist/ + nitronode-static.zip neu erzeugen
+npm run build:upload           # nur den fertigen Server-Ordner upload/ erzeugen
 bash -n install.sh update.sh uninstall.sh scripts/deploy-ftp.sh
 bash install.sh --dry-run      # Trockenlauf Installer
 bash scripts/deploy-ftp.sh --dry-run   # zeigt Dateien und lftp-Ziel, verbindet nicht
@@ -500,7 +507,7 @@ Nur dieser Weg liefert die vollständige App mit **Setup unter `/setup`, Login, 
 ### Universeller Export
 
 - **Relative Links:** Alle internen Links und Assets sind relativ (`./`, `../`); es gibt keine Root-URLs. `dist/` funktioniert im Webroot und in jedem Unterordner.
-- **404-Seite:** `404.html` liegt im Wurzelverzeichnis, ist direkt unter `/404.html` erreichbar (Status 200 als Datei) und wird von Netlify, Vercel, Cloudflare Pages und GitHub Pages als Fehlerseite genutzt bzw. über `netlify.toml`/`vercel.json` eingebunden. Bei Hostern ohne automatischen Fallback `404.html` in der Fehlerseiten-Verwaltung eintragen (oder Besucher direkt darauf verweisen).
+- **404-Seite:** `404.html` liegt im Wurzelverzeichnis, ist direkt unter `/404.html` erreichbar (Status 200 als Datei) und wird von Netlify, Vercel, Cloudflare Pages und GitHub Pages als Fehlerseite genutzt bzw. über `netlify.toml`/`vercel.json` eingebunden. Bei Hostern ohne automatischen Fallback `404.html` in der Fehlerseiten-Verwaltung eintragen (oder Besucher direkt darauf verweisen). Die 404-Seite findet ihre Website-Wurzel selbst (auch im GitHub-Pages-Unterpfad) und lädt CSS/JS/Schriften sowie Favicon danach dynamisch; der dafür nötige Inline-Skript-Hash steht in `dist/_headers` in der CSP (`script-src 'self' 'sha256-…'`).
 - **`_headers`:** Konfigurationsdatei für Netlify und Cloudflare Pages; auf anderen Hostern ist sie eine unverlinkte Textdatei ohne Wirkung. Sie enthält keine Secrets.
 - **Keine `_redirects`:** Wird bewusst nicht mitgeliefert, weil Cloudflare Pages darin keine 404-Rewrites unterstützt und alle genannten Hoster mit `404.html` auskommen.
 - **`_headers`/`.nojekyll`/`robots.txt`:** `.nojekyll` braucht nur GitHub Pages und stört andere Hoster nicht; `robots.txt` ist Standard. Es gibt keine `.htaccess`, keine PHP-Datei, keinen Server-Code, kein Setup, keine Datenbank und keine Secrets in `dist/`.
@@ -532,7 +539,7 @@ Der Export `scripts/export-static.js` startet die Express-App mit `staticExport:
 | Startseite | `index.html` |
 | Team, Partner, Status, Kontakt, Impressum, Datenschutz | `<seite>/index.html` |
 | Anmeldung / Konto | `login/index.html` (statische Info-Seite, Registrierung zusätzlich auf `login/#konto`) |
-| Nicht gefunden (404) | `404.html` (mit Demo-Hinweisbalken, Watermark und relativen Links) |
+| Nicht gefunden (404) | `404.html` (mit Demo-Hinweisbalken, Watermark und relativen Links; lädt CSS/JS/Schriften auch unter verschachtelten Pfaden wie `/foo/bar` korrekt nach) |
 
 Dabei passiert Folgendes:
 

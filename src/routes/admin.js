@@ -734,6 +734,14 @@ module.exports = function adminRoutes({ db, config }) {
         registration_open: registrationOpen,
       };
       if (Object.keys(errors).length) {
+        // hasAvatar erhalten, damit die Vorschau nur echte Avatare als Bild lädt.
+        mergedValues.team = (mergedValues.team || []).map((member) => {
+          const current = currentBase.content.team.find((entry) => String(entry.id) === String(member.id));
+          return {
+            ...member,
+            hasAvatar: Boolean(member.avatar && member.avatar !== 'keep') || Boolean(current && current.avatar),
+          };
+        });
         return renderSettings(req, res, { status: 422, values: mergedValues, errors });
       }
       const applyAll = db.transaction(() => {

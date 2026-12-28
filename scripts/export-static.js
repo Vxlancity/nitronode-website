@@ -18,6 +18,7 @@
  * das Upload-Archiv `nitronode-static.zip` mit demselben Inhalt.
  */
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -143,11 +144,97 @@ function staticUrl(rawValue, depth, assetMap) {
   return `${prefixFor(depth)}${mapped}${query}${hash}`;
 }
 
+// Die 404-Seite wird von statischen Hosten unter beliebigen verschachtelten
+// Pfaden ausgeliefert (z. B. /foo/bar oder /nitronode-website/foo/bar). Relative
+// Assets wie ./css/site.css würden dann unter /foo/css/... gesucht und mit 404
+// scheitern. Deshalb entfernt der Export die relativen Asset-Tags aus dem HTML
+// (sonst lädt der Browser sie schon beim Vorauslesen falsch) und lädt sie per
+// Skript erst nach Ermittlung der echten Website-Wurzel nach.
+function buildNotFoundScript(assets) {
+  return [
+    '(function () {',
+    `  var assets = ${JSON.stringify(assets)};`,
+    '  var base = "/";',
+    '  try {',
+    '    var parts = location.pathname.split("/").filter(Boolean);',
+    '    for (var i = 0; i <= parts.length; i += 1) {',
+    '      var candidate = "/" + parts.slice(0, i).join("/") + (i ? "/" : "");',
+    '      var xhr = new XMLHttpRequest();',
+    '      xhr.open("GET", candidate + "404.html", false);',
+    '      xhr.send(null);',
+    '      if (xhr.status === 200 && xhr.responseText.indexOf("error-page") !== -1) {',
+    '        base = candidate;',
+    '        break;',
+    '      }',
+    '    }',
+    '  } catch (error) {}',
+    '  try {',
+    '    var baseTag = document.createElement("base");',
+    '    baseTag.setAttribute("href", base);',
+    '    document.head.appendChild(baseTag);',
+    '    if (assets.favicon) {',
+    '      var icon = document.createElement("link");',
+    '      icon.setAttribute("rel", "icon");',
+    '      icon.setAttribute("href", assets.favicon.href);',
+    '      icon.setAttribute("type", assets.favicon.type);',
+    '      document.head.appendChild(icon);',
+    '    }',
+    '    (assets.stylesheets || []).forEach(function (href) {',
+    '      var link = document.createElement("link");',
+    '      link.setAttribute("rel", "stylesheet");',
+    '      link.setAttribute("href", href);',
+    '      document.head.appendChild(link);',
+    '    });',
+    '    if (assets.script) {',
+    '      var script = document.createElement("script");',
+    '      script.setAttribute("src", assets.script);',
+    '      script.setAttribute("defer", "");',
+    '      document.head.appendChild(script);',
+    '    }',
+    '  } catch (error) {}',
+    '})();',
+  ].join('\n');
+}
+
 // Schreibt href/src/action für interne Root-URLs relativ um.
 function rewriteHtml(html, depth, assetMap) {
   return html.replace(/\b(href|src|action)="(\/[^"]*)"/g, function (full, attribute, value) {
     return `${attribute}="${staticUrl(value, depth, assetMap)}"`;
   });
+}
+
+// Entfernt die relativen Asset-Tags aus der 404-Seite und fügt das Skript ein,
+// das sie nach der Wurzel-Erkennung dynamisch nachlädt.
+function prepareNotFoundHtml(html) {
+  const assets = { stylesheets: [], favicon: null, script: null };
+  let out = html;
+  out = out.replace(/[ \t]*<link rel="stylesheet" href="([^"]+)">\r?\n?/g, function (match, href) {
+    assets.stylesheets.push(href);
+    return '';
+  });
+  out = out.replace(/[ \t]*<link rel="preload" [^>]*>\r?\n?/g, '');
+  out = out.replace(/[ \t]*<link rel="icon" href="([^"]+)" type="([^"]+)">\r?\n?/g, function (match, href, type) {
+    assets.favicon = { href, type };
+    return '';
+  });
+  out = out.replace(/[ \t]*<script src="([^"]+)" defer><\/script>\r?\n?/g, function (match, src) {
+    assets.script = src;
+    return '';
+  });
+  if (!assets.stylesheets.length || !assets.script || !out.includes('</head>')) {
+    throw new Error('404-Seite konnte nicht für verschachtelte Pfade vorbereitet werden.');
+  }
+  const script = buildNotFoundScript(assets);
+  out = out.replace('</head>', `  <script>${script}</script>\n</head>`);
+  return { html: out, script };
+}
+
+function addNotFoundCspHash(headersText, script) {
+  if (!headersText.includes("script-src 'self'")) {
+    throw new Error("_headers enthält keine script-src-Regel für den 404-CSP-Hash.");
+  }
+  const hash = crypto.createHash('sha256').update(script).digest('base64');
+  return headersText.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`);
 }
 
 // Öffnet die Datenquelle: lokale SQLite-Datenbank, falls vorhanden, sonst Demo-Daten im Speicher.
@@ -362,18 +449,30 @@ async function exportStatic() {
       console.log(`  Asset          -> ${asset.file}`);
     }
 
+    let notFoundScript = '';
     for (const page of PAGES) {
       const response = await fetch(`${baseUrl}${page.route}`, { redirect: 'manual' });
       const expectedStatus = page.status || 200;
       if (response.status !== expectedStatus) {
         throw new Error(`Export von ${page.route} fehlgeschlagen: HTTP ${response.status}`);
       }
-      const html = rewriteHtml(await response.text(), page.depth, assetMap);
+      let html = await response.text();
+      html = rewriteHtml(html, page.depth, assetMap);
+      if (page.file === '404.html') {
+        const prepared = prepareNotFoundHtml(html);
+        html = prepared.html;
+        notFoundScript = prepared.script;
+      }
       const target = path.join(OUT_DIR, page.file);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, html, 'utf8');
       console.log(`  ${page.route.replace('/__nitronode-404__', '/404').padEnd(14)} -> ${page.file}`);
     }
+    // 404-Assets funktionieren auch unter verschachtelten Pfaden: CSP-Hash für das Wurzel-Skript eintragen.
+    if (!notFoundScript) throw new Error('404-Seite wurde nicht exportiert.');
+    const headersPath = path.join(OUT_DIR, '_headers');
+    const headersText = fs.readFileSync(headersPath, 'utf8');
+    fs.writeFileSync(headersPath, addNotFoundCspHash(headersText, notFoundScript), 'utf8');
   } finally {
     await new Promise(function (resolve) {
       server.close(resolve);
@@ -389,7 +488,11 @@ async function exportStatic() {
   console.log(`Statischer Export abgeschlossen: ${relativeOut}`);
 }
 
-exportStatic().catch(function (error) {
-  console.error('Statischer Export fehlgeschlagen:', error.message);
-  process.exit(1);
-});
+module.exports = { buildNotFoundScript, prepareNotFoundHtml, addNotFoundCspHash };
+
+if (require.main === module) {
+  exportStatic().catch(function (error) {
+    console.error('Statischer Export fehlgeschlagen:', error.message);
+    process.exit(1);
+  });
+}

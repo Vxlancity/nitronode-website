@@ -125,6 +125,31 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
     const pkg = JSON.parse(fs.readFileSync(path.join(UPLOAD_DIR, 'package.json'), 'utf8'));
     assert.equal(pkg.engines.node, '22.x');
     assert.equal(pkg.license, 'SEE LICENSE IN LICENSE.md');
+    // Keine Repository-Skripte, die im Server-Ordner auf fehlende Dateien zeigen.
+    assert.equal('build:upload' in pkg.scripts, false, 'build:upload darf nicht in upload/package.json stehen');
+    assert.equal('test' in pkg.scripts, false, 'test darf nicht in upload/package.json stehen');
+    assert.equal(pkg.scripts.export, 'node scripts/export-static.js');
+    for (const [name, command] of Object.entries(pkg.scripts)) {
+      const direct = command.match(/^node (?:--watch )?(\S+\.js)$/);
+      if (direct) {
+        assert.ok(
+          fs.existsSync(path.join(UPLOAD_DIR, direct[1])),
+          `upload/package.json: Skript ${name} verweist auf fehlende Datei ${direct[1]}`
+        );
+      }
+    }
+    // Lockfile und package.json müssen zusammenpassen (npm ci im Upload-Ordner).
+    const uploadLock = JSON.parse(fs.readFileSync(path.join(UPLOAD_DIR, 'package-lock.json'), 'utf8'));
+    assert.equal(uploadLock.name, pkg.name);
+    assert.equal(uploadLock.version, pkg.version);
+    assert.equal(uploadLock.packages[''].version, pkg.version);
+    assert.match(
+      fs.readFileSync(path.join(UPLOAD_DIR, 'README.md'), 'utf8'),
+      /^> \*\*Hinweis zu diesem Ordner:\*\*/
+    );
+    // Der Root-Build erzeugt upload/ und den statischen Export zusammen.
+    const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.match(rootPkg.scripts.export, /node scripts\/build-upload\.js && node scripts\/export-static\.js/);
     for (const script of ['install.sh', 'update.sh', 'uninstall.sh']) {
       assert.ok(fs.statSync(path.join(UPLOAD_DIR, script)).mode & 0o111, `${script} muss ausführbar sein`);
       execFileSync('bash', ['-n', path.join(UPLOAD_DIR, script)], { encoding: 'utf8' });

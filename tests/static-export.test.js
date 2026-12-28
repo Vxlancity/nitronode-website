@@ -7,10 +7,13 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const zlib = require('node:zlib');
+const crypto = require('node:crypto');
+const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
 
 const { openDatabase } = require('../src/db');
 const { seedDefaults } = require('../src/seed');
+const { prepareNotFoundHtml } = require('../scripts/export-static');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -32,6 +35,51 @@ const PNG_BYTES = Buffer.from(
   'base64'
 );
 const PNG_DATA_URI = `data:image/png;base64,${PNG_BYTES.toString('base64')}`;
+const JPEG_DATA_URI = `data:image/jpeg;base64,${PNG_BYTES.toString('base64')}`;
+
+// Führt das Wurzel-Skript der 404-Seite mit einer simulierten Website aus und
+// liefert die ermittelte <base>-URL zurück.
+function runNotFoundBaseScript(pathname, available404Paths) {
+  const appended = [];
+  const sandbox = {
+    location: { pathname },
+    XMLHttpRequest: function FakeXhr() {
+      this.open = function (method, url) {
+        this.url = url;
+      };
+      this.send = function () {
+        this.status = available404Paths.has(this.url) ? 200 : 404;
+        this.responseText = this.status === 200 ? '<body class="error-page"></body>' : '';
+      };
+    },
+    document: {
+      createElement: function () {
+        return {
+          setAttribute: function (name, value) {
+            this[name] = value;
+          },
+        };
+      },
+      head: {
+        appendChild: function (tag) {
+          appended.push(tag);
+        },
+      },
+    },
+  };
+  const sample = [
+    '<head>',
+    '  <link rel="icon" href="./favicon.svg" type="image/svg+xml">',
+    '  <link rel="stylesheet" href="./css/site.css">',
+    '  <script src="./js/site.js" defer></script>',
+    '</head>',
+  ].join('\n');
+  const { script } = prepareNotFoundHtml(sample);
+  vm.runInNewContext(script, sandbox);
+  const baseTag = appended.find((tag) => tag.href && !tag.rel && !tag.src);
+  assert.ok(baseTag, 'Skript muss ein <base>-Element einfügen');
+  return baseTag.href;
+}
 
 function listDistFiles(dir) {
   const files = [];
@@ -250,6 +298,12 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
     const htmlFiles = distFiles.filter((file) => file.endsWith('.html'));
     assert.equal(htmlFiles.length, EXPORTED_PAGES.size);
 
+    const idsByFile = new Map();
+    for (const relative of htmlFiles) {
+      const html = fs.readFileSync(path.join(outDir, relative), 'utf8');
+      idsByFile.set(relative, new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1])));
+    }
+
     for (const relative of htmlFiles) {
       const file = path.join(outDir, relative);
       const html = fs.readFileSync(file, 'utf8');
@@ -272,7 +326,8 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
       const internal = urls.filter(
         (url) => !url.startsWith('http') && !url.startsWith('mailto:') && !url.startsWith('tel:') && !url.startsWith('#') && !url.startsWith('data:')
       );
-      assert.ok(internal.length > 10, `${relative} muss interne Links enthalten`);
+      const minInternal = relative === '404.html' ? 3 : 10;
+      assert.ok(internal.length > minInternal, `${relative} muss interne Links enthalten`);
 
       for (const url of internal) {
         assert.ok(url.startsWith('./') || url.startsWith('../'), `${relative}: Link ${url} muss relativ sein`);
@@ -283,6 +338,14 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
           target = path.join(target, 'index.html');
         }
         assert.ok(fs.existsSync(target), `${relative}: Linkziel ${url} fehlt`);
+        const hash = url.split('#')[1];
+        if (hash && target.endsWith('.html')) {
+          const targetRel = path.relative(outDir, target).split(path.sep).join('/');
+          assert.ok(
+            idsByFile.get(targetRel).has(hash),
+            `${relative}: Anker #${hash} fehlt in ${targetRel}`
+          );
+        }
       }
     }
 
@@ -345,11 +408,23 @@ test('Statischer Export für statische Hoster: Demo-Inhalt, sauberer Ordner, ZIP
     assert.match(notFound, /Seite nicht gefunden/);
     assert.match(notFound, /href="\.\/"/);
     assert.match(notFound, /href="\.\/kontakt\/"/);
+    const notFoundScript = notFound.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(notFoundScript, '404.html muss das Wurzel-Skript enthalten');
+    assert.ok(notFound.indexOf('<script>') < notFound.indexOf('</head>'), 'Wurzel-Skript muss im <head> stehen');
+    assert.doesNotMatch(notFound, /<link rel="stylesheet" href="\.\//, '404 darf keine relativen Stylesheets fest im HTML tragen');
+    assert.doesNotMatch(notFound, /<script src="\.\//, '404 darf kein relatives Skript fest im HTML tragen');
+    assert.match(notFoundScript[1], /"stylesheets":\["\.\/css\/site\.css"/);
+    assert.match(notFoundScript[1], /"script":"\.\/js\/site\.js"/);
+    const notFoundHash = crypto.createHash('sha256').update(notFoundScript[1]).digest('base64');
 
     const headers = fs.readFileSync(path.join(outDir, '_headers'), 'utf8');
     assert.match(headers, /X-Frame-Options: DENY/);
     assert.match(headers, /X-Content-Type-Options: nosniff/);
     assert.match(headers, /Content-Security-Policy: default-src 'self'/);
+    assert.ok(
+      headers.includes(`script-src 'self' 'sha256-${notFoundHash}'`),
+      'CSP in _headers muss den Hash des 404-Wurzel-Skripts erlauben'
+    );
     assert.match(headers, /Cache-Control: public, max-age=3600/);
     assert.match(headers, /Cache-Control: public, max-age=86400/);
 
@@ -438,7 +513,7 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     setSetting.run('color_blue', '#3377ff', now);
     setSetting.run('color_bg', '#101820', now);
     setSetting.run('logo_data', PNG_DATA_URI, now);
-    setSetting.run('favicon_data', PNG_DATA_URI, now);
+    setSetting.run('favicon_data', JPEG_DATA_URI, now);
     setSetting.run('site_contact_email', 'export@example.test', now);
     setSetting.run('support_email', 'export@example.test', now);
     setSetting.run('announcement', 'Hinweis aus dem lokalen Setup', now);
@@ -470,7 +545,7 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     assert.match(home, /Hinweis aus dem lokalen Setup/);
     assert.match(home, /Branding-Logo|brand-logo/);
     assert.match(home, /src="\.\/branding\/logo\.png"/);
-    assert.match(home, /href="\.\/branding\/favicon\.png"/);
+    assert.match(home, /<link rel="icon" href="\.\/branding\/favicon\.jpg" type="image\/jpeg">/);
     // Auch nach abgeschlossenem lokalem Setup bleibt der statische Export als Demo gekennzeichnet.
     assert.ok(home.includes(DEMO_BAR_TEXT), 'Demo-Hinweisbalken muss auch bei Datenbank-Export erscheinen');
     assert.doesNotMatch(home, /href="[^"]*setup/i);
@@ -480,7 +555,8 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     assert.match(theme, /--bg:#101820/);
 
     assert.ok(fs.readFileSync(path.join(outDir, 'branding', 'logo.png')).equals(PNG_BYTES));
-    assert.ok(fs.readFileSync(path.join(outDir, 'branding', 'favicon.png')).equals(PNG_BYTES));
+    assert.ok(fs.readFileSync(path.join(outDir, 'branding', 'favicon.jpg')).equals(PNG_BYTES));
+    assert.equal(fs.existsSync(path.join(outDir, 'branding', 'favicon.png')), false, 'JPEG-Favicon darf nicht als PNG exportiert werden');
 
     const team = fs.readFileSync(path.join(outDir, 'team', 'index.html'), 'utf8');
     assert.match(team, /Export Team/);
@@ -513,6 +589,18 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test('404-Wurzelskript löst Assets und Links auch unter verschachtelten Pfaden korrekt auf', () => {
+  // Wurzel-Host: /foo/bar -> /404.html ist die Website-Wurzel.
+  assert.equal(runNotFoundBaseScript('/foo/bar', new Set(['/404.html'])), '/');
+  assert.equal(runNotFoundBaseScript('/foo/bar/baz/', new Set(['/404.html'])), '/');
+  assert.equal(runNotFoundBaseScript('/404.html', new Set(['/404.html'])), '/');
+  // GitHub Pages im Unterpfad /nitronode-website/: Wurzel ist /nitronode-website/.
+  assert.equal(runNotFoundBaseScript('/nitronode-website/foo/bar', new Set(['/nitronode-website/404.html'])), '/nitronode-website/');
+  assert.equal(runNotFoundBaseScript('/nitronode-website/foo', new Set(['/nitronode-website/404.html'])), '/nitronode-website/');
+  // Auch wenn ein Hoster für unbekannte Pfade 200 liefert, zählt nur unsere 404-Seite.
+  assert.equal(runNotFoundBaseScript('/foo/404.html/x', new Set(['/404.html'])), '/');
 });
 
 test('Hosting-Konfigurationen (Vercel, Cloudflare, Node 22, _headers) sind valide und deploy-ftp.sh bleibt ohne Passwort im Skript', () => {

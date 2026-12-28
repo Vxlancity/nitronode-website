@@ -562,6 +562,15 @@ module.exports = function setupRoutes({ db, config, limiters }) {
     if (!requireAdminStep(req, res)) return undefined;
     const { values, errors } = siteSettings.validateContent(req.body);
     if (Object.keys(errors).length) {
+      // hasAvatar erhalten, damit die Vorschau nur echte Avatare als Bild lädt.
+      const currentTeam = siteSettings.readSiteValues(db, data).content.team;
+      values.team = (values.team || []).map((member) => {
+        const current = currentTeam.find((entry) => String(entry.id) === String(member.id));
+        return {
+          ...member,
+          hasAvatar: Boolean(member.avatar && member.avatar !== 'keep') || Boolean(current && current.avatar),
+        };
+      });
       return renderSetup(req, res, 'inhalte', 'inhalte', contentLocals(req, { values, errors }), 422);
     }
     const draft = getDraft(req);

@@ -283,6 +283,7 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
     await t.test('Inhalte-Schritt: ungültige Eingaben werden abgelehnt', async () => {
       token = tokenFrom(await agent.get('/setup/inhalte'));
       const page = await agent.get('/setup/inhalte');
+      assert.doesNotMatch(page.text, /\/media\/team\//, 'Setup-Formular darf ohne Avatare keine /media/team/-Bilder laden');
       assert.match(page.text, /Impressum &amp; Datenschutz/);
       assert.match(page.text, /Jason/);
 
@@ -460,6 +461,19 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       assert.match(settingsPage.text, /Website-Einstellungen/);
       assert.match(settingsPage.text, /Impressum &amp; Datenschutz/);
       assert.match(settingsPage.text, /Alex Beispiel/);
+      const teamAfterSetup = data.listTeam(db);
+      const memberWithAvatarRow = teamAfterSetup.find((member) => member.avatar);
+      const memberWithoutAvatarRow = teamAfterSetup.find((member) => !member.avatar);
+      if (memberWithAvatarRow) {
+        assert.ok(settingsPage.text.includes(`/media/team/${memberWithAvatarRow.id}`), 'Echter Avatar muss in den Einstellungen angezeigt werden');
+      }
+      if (memberWithoutAvatarRow) {
+        assert.equal(
+          settingsPage.text.includes(`/media/team/${memberWithoutAvatarRow.id}`),
+          false,
+          'Mitglied ohne Avatar darf kein /media/team/-Bild laden (404)'
+        );
+      }
       const settingsToken = tokenFrom(settingsPage);
 
       // Ungültige Eingaben im neuen Gesamtformular.

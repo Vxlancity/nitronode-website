@@ -127,6 +127,9 @@ function createApp({ db, config }) {
     res.locals.INCIDENT_STATUSES = content.INCIDENT_STATUSES;
     res.locals.AUDIT_ACTIONS = content.AUDIT_ACTIONS;
     res.locals.siteSettings = settings;
+    // Der Favicon-Typ muss zur gespeicherten Bildart (PNG, JPEG oder WebP) passen.
+    const faviconMatch = /^data:(image\/(?:png|jpeg|webp));base64,/.exec(String(settings.favicon_data || ''));
+    res.locals.faviconMime = faviconMatch ? faviconMatch[1] : 'image/svg+xml';
     res.locals.setupComplete = settings.setup_complete === '1';
     // Statische Exporte sind immer eine Demo-Vorschau (ohne Setup, Login und Adminbereich).
     res.locals.isDemo = Boolean(config.staticExport) || settings.setup_complete !== '1';

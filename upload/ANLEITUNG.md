@@ -40,7 +40,7 @@ Nicht enthalten: `node_modules/`, `data/` (Datenbank und Backups), `.env`,
 ## Updater
 
 Adminbereich → **Updates** funktioniert auch ohne `.git`: Der Updater
-vergibt die Version aus `package.json`, prüft das neueste GitHub-Release,
+liest die Version aus `package.json`, prüft das neueste GitHub-Release,
 lädt das Release-Archiv `nitronode-<version>.tar.gz`, prüft die SHA-256-Prüfsumme
 (und optional die Ed25519-Signatur), sichert Datenbank und App-Dateien, ersetzt
 die App-Dateien und behält `data/`, `.env` und `node_modules/`. Ein Git-Checkout

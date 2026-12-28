@@ -228,7 +228,7 @@ apply_files() {
     run_cmd "Neue Dateien nach $INSTALL_DIR kopieren (data/, .env, node_modules bleiben erhalten)" tar -C "$TMP_DIR" -cf - .
     return 0
   fi
-  run_cmd "Neue Dateien nach $INSTALL_DIR kopieren (data/, .env, node_modules bleiben erhalten)" bash -c "tar -C '$SRC_DIR' --exclude='./node_modules' --exclude='./data' --exclude='./.git' --exclude='./.env' --exclude='./dist' --exclude='./backups' --exclude='./.qa' -cf - . | tar -C '$INSTALL_DIR' -xf -"
+  run_cmd "Neue Dateien nach $INSTALL_DIR kopieren (data/, .env, node_modules bleiben erhalten)" bash -c "tar -C '$SRC_DIR' --exclude='./node_modules' --exclude='./data' --exclude='./.git' --exclude='./.env' --exclude='./dist' --exclude='./upload' --exclude='./tests' --exclude='./.github' --exclude='./nitronode-static.zip' --exclude='./backups' --exclude='./.qa' -cf - . | tar -C '$INSTALL_DIR' -xf -"
   run_cmd "Eigentümer setzen" bash -c "chown -R $APP_USER:$APP_USER '$INSTALL_DIR' && chown root:$APP_USER '$INSTALL_DIR/.env' && chmod 640 '$INSTALL_DIR/.env'"
   ok "Dateien aktualisiert."
 }
