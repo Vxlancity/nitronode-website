@@ -77,6 +77,7 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
       'views/home.ejs',
       'views/login.ejs',
       'views/admin/updates.ejs',
+      'views/admin/user-edit.ejs',
       'views/setup/welcome.ejs',
       'public/css/site.css',
       'public/css/admin.css',
@@ -124,6 +125,10 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
     assert.match(anleitung, /https:\/\/github\.com\/Vxlancity/);
     assert.match(anleitung, /ohne `\.git`/);
     assert.match(anleitung, /SHA-256/);
+
+    // Screenshot-Links in der Server-Kopie zeigen auf die Dateien im GitHub-Repository.
+    const uploadReadme = fs.readFileSync(path.join(UPLOAD_DIR, 'README.md'), 'utf8');
+    assert.doesNotMatch(uploadReadme, /\]\(docs\/screenshots\//, 'upload/README.md darf nicht auf fehlende lokale Screenshots verweisen');
 
     // Node 22 und ausführbare Skripte.
     const pkg = JSON.parse(fs.readFileSync(path.join(UPLOAD_DIR, 'package.json'), 'utf8'));

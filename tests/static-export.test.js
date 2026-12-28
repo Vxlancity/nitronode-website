@@ -349,6 +349,13 @@ test('Statischer Export für statische Hoster: echte Inhalte, sauberer Ordner, Z
         `${relative} muss die Watermark mit dem richtigen GitHub-Profil enthalten`
       );
 
+      // Die Lizenz ist auf jeder Seite verlinkt und der relative Link löst auf.
+      const licenseHref = relative.includes('/') ? '../LICENSE.md' : './LICENSE.md';
+      assert.ok(
+        html.includes(`<a href="${licenseHref}">Lizenz</a>`),
+        `${relative} muss die Lizenz mit ${licenseHref} verlinken`
+      );
+
       const urls = [...html.matchAll(/\b(?:href|src|action)="([^"]+)"/g)].map((match) => match[1]);
       const internal = urls.filter(
         (url) => !url.startsWith('http') && !url.startsWith('mailto:') && !url.startsWith('tel:') && !url.startsWith('#') && !url.startsWith('data:')

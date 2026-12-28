@@ -4,6 +4,7 @@
   <footer class="setup-footer">
     <div class="container setup-footer-inner">
       <span>© <%= currentYear %> <%= site.name %></span>
+      <%- include('../../partials/made-by') %>
       <span class="mono-label">Einrichtung · Schritt <%= typeof stepNo !== 'undefined' && stepNo ? stepNo : '' %> von 07</span>
     </div>
   </footer>

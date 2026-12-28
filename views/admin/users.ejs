@@ -6,9 +6,10 @@
   <div>
     <p class="mono-label">Admin / Nutzer</p>
     <h1>Nutzerverwaltung</h1>
-    <p class="admin-page-lead">Konten suchen, Rollen zuweisen, sperren, entsperren oder dauerhaft löschen. Jede Änderung wird im Protokoll festgehalten.</p>
+    <p class="admin-page-lead">Konten anlegen und bearbeiten, Rollen zuweisen, sperren, entsperren oder dauerhaft löschen. Jede Änderung wird im Protokoll festgehalten.</p>
   </div>
   <div class="admin-page-actions">
+    <a class="btn btn-primary btn-sm" href="/admin/nutzer/neu">Nutzer anlegen</a>
     <a class="btn btn-secondary btn-sm" href="/admin/nutzer">Filter zurücksetzen</a>
   </div>
 </div>
@@ -126,6 +127,7 @@
             </td>
             <td data-label="Aktionen">
               <div class="row-actions">
+                <a class="btn btn-quiet btn-xs" href="/admin/nutzer/<%= user.id %>/bearbeiten">Bearbeiten</a>
                 <% if (!user.is_blocked) { %>
                   <form method="post" action="/admin/nutzer/<%= user.id %>/block" data-confirm="<%= user.name %> wirklich sperren? Alle aktiven Sitzungen werden sofort beendet.">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -166,7 +168,7 @@
     </nav>
   <% } %>
 
-  <p class="admin-legal-note">Schutzregeln: Du kannst dein eigenes Konto nicht sperren, löschen oder herabstufen. Der letzte aktive Administrator kann weder gesperrt noch gelöscht noch herabgestuft werden. Beim Sperren oder Löschen werden alle Sitzungen der Person sofort beendet.</p>
+  <p class="admin-legal-note">Schutzregeln: Du kannst dein eigenes Konto nicht sperren, löschen oder herabstufen. Der letzte aktive Administrator kann weder gesperrt noch gelöscht noch herabgestuft werden. Beim Sperren, Löschen oder Zurücksetzen des Passworts werden die Sitzungen der Person sofort beendet.</p>
 </section>
 
 <%- include('partials/end') %>

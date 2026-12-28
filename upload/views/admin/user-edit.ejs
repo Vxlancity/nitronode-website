@@ -1,0 +1,101 @@
+<%- include('../partials/head') %>
+<%- include('partials/sidebar') %>
+<%- include('../partials/flash') %>
+<%
+  const isCreate = mode === 'create';
+  const roleLocked = !isCreate && target && target.id === currentUser.id;
+%>
+
+<div class="admin-page-head">
+  <div>
+    <p class="mono-label">Admin / Nutzer / <%= isCreate ? 'Anlegen' : 'Bearbeiten' %></p>
+    <h1><%= isCreate ? 'Nutzer anlegen' : 'Nutzer bearbeiten' %></h1>
+    <p class="admin-page-lead">
+      <% if (isCreate) { %>
+        Legt ein neues Konto mit Name, E-Mail-Adresse, Rolle und Passwort an. Der Nutzer kann sich danach sofort unter „Anmelden“ einloggen.
+      <% } else { %>
+        Ändert Name, E-Mail-Adresse, Rolle oder Passwort von <strong><%= target.name %></strong>. Ein neues Passwort ist optional und meldet den Nutzer auf allen Geräten ab.
+      <% } %>
+    </p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-secondary btn-sm" href="/admin/nutzer">← Zurück zur Nutzerverwaltung</a>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <p class="mono-label"><%= isCreate ? 'Neues Konto' : 'Konto #' + target.id %></p>
+      <h2><%= isCreate ? 'Kontodaten' : target.name %></h2>
+    </div>
+    <% if (!isCreate) { %>
+      <span class="user-state <%= target.is_blocked ? 'user-state--blocked' : 'user-state--active' %>"><i></i><%= target.is_blocked ? 'Gesperrt' : 'Aktiv' %></span>
+    <% } %>
+  </div>
+
+  <% if (!isCreate) { %>
+    <p class="form-hint">
+      Registriert am <%= formatDate(target.created_at) %> ·
+      Letzte Anmeldung: <%= target.last_login_at ? formatDateTime(target.last_login_at) : '–' %> ·
+      Rolle: <%= ROLES[target.role].label %>
+    </p>
+  <% } %>
+
+  <form class="admin-form admin-form--grid" method="post" action="<%= actionUrl %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="field<%= errors.name ? ' has-error' : '' %>">
+      <label for="user-name">Name <span class="req" aria-hidden="true">*</span></label>
+      <input id="user-name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="60" autocomplete="off"<%= errors.name ? ' aria-invalid="true" aria-describedby="user-name-error"' : '' %>>
+      <% if (errors.name) { %><p class="field-error" id="user-name-error"><%= errors.name %></p><% } %>
+    </div>
+
+    <div class="field<%= errors.email ? ' has-error' : '' %>">
+      <label for="user-email">E-Mail-Adresse <span class="req" aria-hidden="true">*</span></label>
+      <input id="user-email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="off"<%= errors.email ? ' aria-invalid="true" aria-describedby="user-email-error"' : '' %>>
+      <% if (errors.email) { %><p class="field-error" id="user-email-error"><%= errors.email %></p><% } %>
+    </div>
+
+    <div class="field<%= errors.role ? ' has-error' : '' %>">
+      <label for="user-role">Rolle <span class="req" aria-hidden="true">*</span></label>
+      <% if (roleLocked) { %><input type="hidden" name="role" value="<%= target.role %>"><% } %>
+      <select id="user-role" name="<%= roleLocked ? 'role_display' : 'role' %>"<%= roleLocked ? ' disabled' : '' %><%= errors.role ? ' aria-invalid="true" aria-describedby="user-role-error"' : '' %>>
+        <% Object.values(ROLES).forEach((role) => { %>
+          <option value="<%= role.key %>"<%= values.role === role.key ? ' selected' : '' %>><%= role.label %></option>
+        <% }) %>
+      </select>
+      <% if (errors.role) { %>
+        <p class="field-error" id="user-role-error"><%= errors.role %></p>
+      <% } else if (roleLocked) { %>
+        <p class="field-hint">Die eigene Rolle kann hier nicht geändert werden.</p>
+      <% } else { %>
+        <p class="field-hint">Administratoren verwalten alles, Moderatoren Status, Meldungen und Nachrichten, Mitglieder nutzen ihr Konto.</p>
+      <% } %>
+    </div>
+
+    <div class="field<%= errors.password ? ' has-error' : '' %>">
+      <label for="user-password">Passwort <% if (isCreate) { %><span class="req" aria-hidden="true">*</span><% } else { %><span class="field-optional">optional</span><% } %></label>
+      <input id="user-password" name="password" type="password"<%= isCreate ? ' required' : '' %> minlength="10" maxlength="128" autocomplete="new-password"<%= errors.password ? ' aria-invalid="true" aria-describedby="user-password-error"' : '' %>>
+      <% if (errors.password) { %>
+        <p class="field-error" id="user-password-error"><%= errors.password %></p>
+      <% } else { %>
+        <p class="field-hint"><%= isCreate ? 'Mindestens 10 Zeichen.' : 'Leer lassen, um das Passwort nicht zu ändern.' %></p>
+      <% } %>
+    </div>
+
+    <div class="field<%= errors.password_confirm ? ' has-error' : '' %>">
+      <label for="user-password-confirm">Passwort wiederholen <% if (isCreate) { %><span class="req" aria-hidden="true">*</span><% } else { %><span class="field-optional">optional</span><% } %></label>
+      <input id="user-password-confirm" name="password_confirm" type="password"<%= isCreate ? ' required' : '' %> minlength="10" maxlength="128" autocomplete="new-password"<%= errors.password_confirm ? ' aria-invalid="true" aria-describedby="user-password-confirm-error"' : '' %>>
+      <% if (errors.password_confirm) { %><p class="field-error" id="user-password-confirm-error"><%= errors.password_confirm %></p><% } %>
+    </div>
+
+    <div class="form-actions field--full">
+      <button class="btn btn-primary btn-sm" type="submit"><%= isCreate ? 'Nutzer anlegen' : 'Änderungen speichern' %> <%- include('../partials/arrow') %></button>
+      <a class="btn btn-secondary btn-sm" href="/admin/nutzer">Abbrechen</a>
+      <% if (!isCreate) { %><span class="form-hint">Sperren, Entsperren und Löschen findest du in der <a href="/admin/nutzer">Nutzerliste</a>.</span><% } %>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/end') %>

@@ -143,6 +143,8 @@ function uploadPackageJson(source) {
   return `${JSON.stringify(pkg, null, 2)}\n`;
 }
 
+const README_SCREENSHOT_BASE = 'https://raw.githubusercontent.com/Vxlancity/nitronode-website/main/docs/screenshots/';
+
 const UPLOAD_README_NOTE = `> **Hinweis zu diesem Ordner:** Dies ist die vollständige Server-Kopie (echte NitroNode-App mit Website, Setup, Login, Konto, Adminbereich und Updater) aus \`upload/\`.\n> Repository-Befehle wie \`npm test\` oder \`npm run build:upload\` sowie\n> \`.github/\` und \`tests/\` stehen nur in der vollständigen Projektablage zur\n> Verfügung. Für den Server reichen \`npm ci\`, \`npm start\`, \`npm run seed\`,\n> \`npm run migrate\`, \`npm run content:export\`, \`npm run export\`, \`install.sh\`, \`update.sh\` und\n> \`uninstall.sh\`. Der statische Export (\`dist/\`, \`nitronode-static.zip\`) enthält nur die öffentlichen Seiten ohne Server-Funktionen.\n\n`;
 
 function copyDir(sourceDir, destDir, relativeBase) {
@@ -196,7 +198,10 @@ function buildUpload() {
     if (file === 'package.json') {
       fs.writeFileSync(dest, uploadPackageJson(source), 'utf8');
     } else if (file === 'README.md') {
-      fs.writeFileSync(dest, `${UPLOAD_README_NOTE}${fs.readFileSync(source, 'utf8')}`, 'utf8');
+      // Screenshots liegen im Repository unter docs/screenshots/; im Server-Ordner
+      // zeigen die Bildlinks direkt auf die Dateien im GitHub-Repository.
+      const readme = fs.readFileSync(source, 'utf8').replace(/\]\(docs\/screenshots\//g, `](${README_SCREENSHOT_BASE}`);
+      fs.writeFileSync(dest, `${UPLOAD_README_NOTE}${readme}`, 'utf8');
     } else {
       fs.copyFileSync(source, dest);
       fs.chmodSync(dest, fs.statSync(source).mode & 0o777);

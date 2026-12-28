@@ -192,6 +192,58 @@ function isValidRole(role) {
   return Boolean(ROLES[role]);
 }
 
+// Nutzerverwaltung im Adminbereich: Konto anlegen (Passwort Pflicht).
+function validateAdminUserCreate(body) {
+  const values = {
+    name: text(body, 'name'),
+    email: normalizeEmail(text(body, 'email')),
+    role: text(body, 'role'),
+  };
+  const password = raw(body, 'password');
+  const passwordConfirm = raw(body, 'password_confirm');
+  const errors = {};
+
+  const nameError = validateName(values.name, { min: 2, max: 60, label: 'Name' });
+  if (nameError) errors.name = nameError;
+  if (!values.email) errors.email = 'Bitte gib eine E-Mail-Adresse ein.';
+  else if (!isEmail(values.email)) errors.email = 'Bitte gib eine gültige E-Mail-Adresse ein.';
+  if (!isValidRole(values.role)) errors.role = 'Bitte wähle eine gültige Rolle.';
+
+  const passwordError = validatePassword(password);
+  if (passwordError) errors.password = passwordError;
+  if (!passwordConfirm) errors.password_confirm = 'Bitte wiederhole das Passwort.';
+  else if (password !== passwordConfirm) errors.password_confirm = 'Die Passwörter stimmen nicht überein.';
+
+  return { values, password, errors };
+}
+
+// Nutzerverwaltung im Adminbereich: Konto bearbeiten (neues Passwort optional).
+function validateAdminUserUpdate(body) {
+  const values = {
+    name: text(body, 'name'),
+    email: normalizeEmail(text(body, 'email')),
+    role: text(body, 'role'),
+  };
+  const password = raw(body, 'password');
+  const passwordConfirm = raw(body, 'password_confirm');
+  const errors = {};
+
+  const nameError = validateName(values.name, { min: 2, max: 60, label: 'Name' });
+  if (nameError) errors.name = nameError;
+  if (!values.email) errors.email = 'Bitte gib eine E-Mail-Adresse ein.';
+  else if (!isEmail(values.email)) errors.email = 'Bitte gib eine gültige E-Mail-Adresse ein.';
+  if (!isValidRole(values.role)) errors.role = 'Bitte wähle eine gültige Rolle.';
+
+  if (password || passwordConfirm) {
+    const passwordError = validatePassword(password);
+    if (passwordError) errors.password = passwordError;
+    if (!passwordConfirm) errors.password_confirm = 'Bitte wiederhole das Passwort.';
+    else if (password !== passwordConfirm) errors.password_confirm = 'Die Passwörter stimmen nicht überein.';
+  }
+
+  return { values, password, errors };
+}
+
 module.exports = {
   isEmail,
   normalizeEmail,
@@ -204,5 +256,7 @@ module.exports = {
   validateService,
   validateIncident,
   validateSettings,
+  validateAdminUserCreate,
+  validateAdminUserUpdate,
   isValidRole,
 };

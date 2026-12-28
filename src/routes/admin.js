@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const data = require('../data');
 const updater = require('../updater');
 const { ROLES, SERVICE_STATUSES, INCIDENT_STATUSES } = require('../content');
@@ -18,6 +19,8 @@ const {
   validateService,
   validateIncident,
   validateSettings,
+  validateAdminUserCreate,
+  validateAdminUserUpdate,
   isValidRole,
 } = require('../validation');
 const siteSettings = require('../site-settings');
@@ -174,6 +177,156 @@ module.exports = function adminRoutes({ db, config }) {
       activeAdminCount: data.countActiveAdmins(db),
       currentUrl: req.originalUrl,
     });
+  });
+
+  function renderUserForm(req, res, { mode, target = null, values, errors = {}, status = 200 }) {
+    return res.status(status).render('admin/user-edit', {
+      pageTitle: mode === 'create' ? 'Nutzer anlegen | Admin' : 'Nutzer bearbeiten | Admin',
+      bodyClass: 'admin-page',
+      adminSection: 'users',
+      mode,
+      target,
+      values,
+      errors,
+      actionUrl: mode === 'create' ? '/admin/nutzer/neu' : `/admin/nutzer/${target.id}/bearbeiten`,
+    });
+  }
+
+  usersRouter.get('/neu', (req, res) => {
+    return renderUserForm(req, res, {
+      mode: 'create',
+      values: { name: '', email: '', role: 'user' },
+    });
+  });
+
+  usersRouter.post('/neu', async (req, res, next) => {
+    try {
+      const { values, password, errors } = validateAdminUserCreate(req.body);
+      if (password && password === config.devAdminPassword) {
+        errors.password = 'Das bekannte Entwicklungs-Passwort ist nicht erlaubt. Bitte wähle ein eigenes, starkes Passwort.';
+      }
+      if (!errors.email) {
+        const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(values.email);
+        if (existing) errors.email = 'Für diese E-Mail-Adresse existiert bereits ein Konto.';
+      }
+      if (Object.keys(errors).length) {
+        return renderUserForm(req, res, { mode: 'create', values, errors, status: 422 });
+      }
+
+      const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
+      const now = nowIso();
+      let userId;
+      try {
+        const result = db
+          .prepare(
+            `INSERT INTO users (name, email, password_hash, role, is_blocked, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 0, ?, ?)`
+          )
+          .run(values.name, values.email, passwordHash, values.role, now, now);
+        userId = Number(result.lastInsertRowid);
+      } catch (error) {
+        if (error && typeof error.code === 'string' && error.code.startsWith('SQLITE_CONSTRAINT')) {
+          errors.email = 'Für diese E-Mail-Adresse existiert bereits ein Konto.';
+          return renderUserForm(req, res, { mode: 'create', values, errors, status: 409 });
+        }
+        throw error;
+      }
+
+      data.writeAudit(
+        db,
+        req.user,
+        'admin.user.create',
+        'user',
+        userId,
+        `Konto ${values.email} angelegt (${ROLES[values.role].label})`
+      );
+      setFlash(req, 'success', `${values.name} wurde angelegt.`);
+      return res.redirect('/admin/nutzer');
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  usersRouter.get('/:id/bearbeiten', (req, res) => {
+    const id = parseId(req.params.id);
+    const target = id ? db.prepare('SELECT * FROM users WHERE id = ?').get(id) : null;
+    if (!target) return notFound(res);
+    return renderUserForm(req, res, {
+      mode: 'edit',
+      target,
+      values: { name: target.name, email: target.email, role: target.role },
+    });
+  });
+
+  usersRouter.post('/:id/bearbeiten', async (req, res, next) => {
+    try {
+      const id = parseId(req.params.id);
+      const target = id ? db.prepare('SELECT * FROM users WHERE id = ?').get(id) : null;
+      if (!target) return notFound(res);
+
+      const { values, password, errors } = validateAdminUserUpdate(req.body);
+      if (password && password === config.devAdminPassword) {
+        errors.password = 'Das bekannte Entwicklungs-Passwort ist nicht erlaubt. Bitte wähle ein eigenes, starkes Passwort.';
+      }
+      if (!errors.email) {
+        const existing = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').get(values.email, target.id);
+        if (existing) errors.email = 'Für diese E-Mail-Adresse existiert bereits ein Konto.';
+      }
+      if (target.id === req.user.id && values.role !== target.role) {
+        errors.role = 'Du kannst deine eigene Rolle nicht ändern.';
+      }
+      if (
+        target.role === 'admin' &&
+        values.role !== 'admin' &&
+        !target.is_blocked &&
+        data.countActiveAdmins(db) <= 1
+      ) {
+        errors.role = 'Der letzte aktive Administrator kann nicht herabgestuft werden.';
+      }
+      if (Object.keys(errors).length) {
+        return renderUserForm(req, res, { mode: 'edit', target, values, errors, status: 422 });
+      }
+
+      const now = nowIso();
+      const changes = [];
+      if (values.name !== target.name) changes.push('Name');
+      if (values.email !== target.email) changes.push('E-Mail');
+      if (values.role !== target.role) changes.push(`Rolle: ${ROLES[target.role].label} → ${ROLES[values.role].label}`);
+
+      if (password) {
+        const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
+        db.prepare(
+          'UPDATE users SET name = ?, email = ?, role = ?, password_hash = ?, updated_at = ? WHERE id = ?'
+        ).run(values.name, values.email, values.role, passwordHash, now, target.id);
+        if (target.id === req.user.id) {
+          db.prepare('DELETE FROM sessions WHERE user_id = ? AND sid <> ?').run(target.id, req.sessionID);
+        } else {
+          db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
+        }
+        changes.push('Passwort zurückgesetzt');
+      } else {
+        db.prepare('UPDATE users SET name = ?, email = ?, role = ?, updated_at = ? WHERE id = ?').run(
+          values.name,
+          values.email,
+          values.role,
+          now,
+          target.id
+        );
+      }
+
+      data.writeAudit(
+        db,
+        req.user,
+        'admin.user.update',
+        'user',
+        target.id,
+        `Konto ${values.email} bearbeitet${changes.length ? `: ${changes.join(', ')}` : ''}`
+      );
+      setFlash(req, 'success', `${values.name} wurde gespeichert.`);
+      return res.redirect('/admin/nutzer');
+    } catch (error) {
+      return next(error);
+    }
   });
 
   usersRouter.post('/:id/role', (req, res) => {

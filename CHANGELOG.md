@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an NitroNode. Die Version steht zentral in `package.json`.
 
+## [1.3.0] – 2026-12-28
+
+### Neu
+
+- **Nutzerverwaltung im Adminbereich vollständig:** Administratoren legen unter `/admin/nutzer/neu` neue Konten an (Name, E-Mail-Adresse, Rolle, Passwort) und bearbeiten bestehende Konten unter `/admin/nutzer/:id/bearbeiten` (Name, E-Mail-Adresse, Rolle, optional neues Passwort). Mit E-Mail-Eindeutigkeit, Passwortregeln, Verbot des Entwicklungs-Passworts, Schutz der eigenen Rolle und des letzten aktiven Admins; ein Passwort-Reset beendet die Sitzungen des Kontos. Protokolleinträge `admin.user.create` und `admin.user.update`; Moderatoren erhalten auf allen Nutzer-Routen `403`.
+- **Lizenz auf der Website verlinkt:** Die Fußzeile der öffentlichen Seiten und die Fehlerseiten zeigen **„Lizenz“** mit Link auf `/LICENSE.md`. Die Server-Route liefert `LICENSE.md` als `text/markdown`, der statische Export verlinkt relativ auf die mitgelieferte `LICENSE.md`.
+- **Wasserzeichen im Setup-Assistenten:** Auch die Setup-Seiten zeigen **„Made By Vxlancity“** mit Link auf https://github.com/Vxlancity.
+- **README mit Screenshots:** Echte Aufnahmen unter `docs/screenshots/` (Startseite Desktop und Mobil, Team, Status, Anmeldung, Admin-Übersicht, Nutzerverwaltung, Nutzer anlegen), eingebettet in die README. In `upload/README.md` zeigen die Bildlinks auf die Dateien im GitHub-Repository.
+- **Release-Assets:** `nitronode-1.3.0.tar.gz` (vollständige Server-App), `nitronode-static-1.3.0.zip` (echte öffentliche Website) und `checksums.txt`.
+
+### Tests und Dokumentation
+
+- Neue Tests für Nutzer anlegen und bearbeiten (Login mit neuem Konto, Validierung, doppelte E-Mail, Passwort-Reset mit Sitzungsende, Schutzregeln, Moderator `403`, CSRF-Pflicht), Lizenzlink in App und statischem Export, Wasserzeichen auf Setup-Seiten und Screenshot-Links im Upload-README.
+- README, Changelog und Version auf 1.3.0 aktualisiert.
+
 ## [1.2.0] – 2026-12-28
 
 ### Neu

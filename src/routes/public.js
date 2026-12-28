@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const {
   site: defaultSite,
@@ -50,8 +52,20 @@ function sendImage(res, dataUri, maxAge) {
   return res.type(decoded.mime).send(decoded.buffer);
 }
 
+const LICENSE_FILE = path.join(__dirname, '..', '..', 'LICENSE.md');
+
 module.exports = function publicRoutes({ db, limiters }) {
   const router = express.Router();
+
+  // Die proprietäre Lizenz ist auf der Website verlinkt und direkt abrufbar.
+  router.get('/LICENSE.md', (req, res, next) => {
+    fs.readFile(LICENSE_FILE, 'utf8', (error, text) => {
+      if (error) return next(error);
+      res.set('Content-Type', 'text/markdown; charset=utf-8');
+      res.set('Cache-Control', 'public, max-age=300');
+      return res.send(text);
+    });
+  });
 
   // Dynamisches Branding aus der Datenbank: Theme-CSS, Logo, Favicon, Team-Avatare.
   router.get('/branding/theme.css', (req, res) => {

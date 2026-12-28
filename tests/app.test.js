@@ -158,6 +158,15 @@ test('NitroNode Anwendung – Integration', async (t) => {
       assert.equal(page.status, 200);
       assert.match(page.text, /Made By <a href="https:\/\/github\.com\/Vxlancity" target="_blank" rel="noopener noreferrer">Vxlancity<\/a>/);
     }
+
+    // Die Lizenz ist auf der Website verlinkt und direkt abrufbar.
+    assert.match(home.text, /<a href="\/LICENSE\.md">Lizenz<\/a>/);
+    const license = await request(app).get('/LICENSE.md');
+    assert.equal(license.status, 200);
+    assert.match(license.headers['content-type'], /text\/markdown/);
+    assert.match(license.text, /NitroNode Lizenz/);
+    assert.match(license.text, /Copyright \(c\) 2026 Vxlancity/);
+    assert.match(license.text, /https:\/\/github\.com\/Vxlancity/);
     assert.match(home.text, /data-reveal/);
     assert.match(home.text, /data-count=/);
     assert.match(home.text, /console-scan/);
@@ -652,6 +661,190 @@ test('NitroNode Anwendung – Integration', async (t) => {
     page = await adminAgent.get('/admin/nutzer');
     assert.match(page.text, /Ungültige Rolle/);
     assert.equal(db.prepare('SELECT role FROM users WHERE id = ?').get(dora.user.id).role, 'user');
+  });
+
+  await t.test('Nutzerverwaltung: Nutzer anlegen und bearbeiten', async () => {
+    // Moderatoren dürfen keine Konten anlegen oder bearbeiten.
+    const modCreatePage = await max.agent.get('/admin/nutzer/neu');
+    assert.equal(modCreatePage.status, 403);
+    const modCreate = await max.agent
+      .post('/admin/nutzer/neu')
+      .type('form')
+      .send({ _csrf: max.token, name: 'Nina Neu', email: 'nina@example.test', role: 'user', password: STRONG_PASSWORD, password_confirm: STRONG_PASSWORD });
+    assert.equal(modCreate.status, 403);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users WHERE email = ?').get('nina@example.test').c, 0);
+
+    const createPage = await adminAgent.get('/admin/nutzer/neu');
+    assert.equal(createPage.status, 200);
+    assert.match(createPage.text, /Nutzer anlegen/);
+    assert.match(createPage.text, /name="_csrf"/);
+    const createToken = tokenFrom(createPage);
+
+    // Ohne CSRF-Token wird auch das Anlegen abgelehnt.
+    const noCsrf = await adminAgent.post('/admin/nutzer/neu').type('form').send({
+      name: 'Nina Neu',
+      email: 'nina@example.test',
+      role: 'user',
+      password: STRONG_PASSWORD,
+      password_confirm: STRONG_PASSWORD,
+    });
+    assert.equal(noCsrf.status, 403);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users WHERE email = ?').get('nina@example.test').c, 0);
+
+    const invalid = await adminAgent.post('/admin/nutzer/neu').type('form').send({
+      _csrf: createToken,
+      name: 'X',
+      email: 'kein',
+      role: 'superuser',
+      password: 'kurz',
+      password_confirm: 'anders',
+    });
+    assert.equal(invalid.status, 422);
+    assert.match(invalid.text, /mindestens 2 Zeichen/);
+    assert.match(invalid.text, /gültige E-Mail-Adresse/);
+    assert.match(invalid.text, /gültige Rolle/);
+    assert.match(invalid.text, /mindestens 10 Zeichen/);
+
+    const devPassword = await adminAgent.post('/admin/nutzer/neu').type('form').send({
+      _csrf: createToken,
+      name: 'Dev Konto',
+      email: 'dev@example.test',
+      role: 'user',
+      password: config.devAdminPassword,
+      password_confirm: config.devAdminPassword,
+    });
+    assert.equal(devPassword.status, 422);
+    assert.match(devPassword.text, /Entwicklungs-Passwort/);
+
+    const created = await adminAgent.post('/admin/nutzer/neu').type('form').send({
+      _csrf: createToken,
+      name: 'Nina Neu',
+      email: 'nina@example.test',
+      role: 'moderator',
+      password: STRONG_PASSWORD,
+      password_confirm: STRONG_PASSWORD,
+    });
+    assert.equal(created.status, 302);
+    assert.equal(created.headers.location, '/admin/nutzer');
+    const nina = db.prepare('SELECT * FROM users WHERE email = ?').get('nina@example.test');
+    assert.ok(nina, 'Angelegter Nutzer muss in der Datenbank existieren');
+    assert.equal(nina.role, 'moderator');
+    assert.equal(nina.is_blocked, 0);
+    assert.notEqual(nina.password_hash, STRONG_PASSWORD);
+    assert.ok(await bcrypt.compare(STRONG_PASSWORD, nina.password_hash));
+    assert.ok(auditCount('admin.user.create', 'nina@example.test') >= 1);
+
+    const duplicate = await adminAgent.post('/admin/nutzer/neu').type('form').send({
+      _csrf: createToken,
+      name: 'Nina Zwei',
+      email: 'nina@example.test',
+      role: 'user',
+      password: STRONG_PASSWORD,
+      password_confirm: STRONG_PASSWORD,
+    });
+    assert.equal(duplicate.status, 422);
+    assert.match(duplicate.text, /existiert bereits ein Konto/);
+
+    // Anmeldung mit dem neu angelegten Konto funktioniert sofort.
+    const ninaLogin = await loginAgent('nina@example.test', STRONG_PASSWORD);
+    assert.equal(ninaLogin.response.status, 302);
+    assert.equal(ninaLogin.response.headers.location, '/admin');
+    assert.ok(db.prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?').get(nina.id).c >= 1);
+
+    const editPage = await adminAgent.get(`/admin/nutzer/${nina.id}/bearbeiten`);
+    assert.equal(editPage.status, 200);
+    assert.match(editPage.text, /Nutzer bearbeiten/);
+    assert.match(editPage.text, /nina@example\.test/);
+    const editToken = tokenFrom(editPage);
+
+    const editInvalid = await adminAgent.post(`/admin/nutzer/${nina.id}/bearbeiten`).type('form').send({
+      _csrf: editToken,
+      name: 'Nina Neu',
+      email: 'anna@example.test',
+      role: 'user',
+      password: 'kurz',
+      password_confirm: 'anders',
+    });
+    assert.equal(editInvalid.status, 422);
+    assert.match(editInvalid.text, /existiert bereits ein Konto/);
+    assert.match(editInvalid.text, /mindestens 10 Zeichen/);
+
+    const edited = await adminAgent.post(`/admin/nutzer/${nina.id}/bearbeiten`).type('form').send({
+      _csrf: editToken,
+      name: 'Nina Moderator',
+      email: 'nina.neu@example.test',
+      role: 'moderator',
+      password: '',
+      password_confirm: '',
+    });
+    assert.equal(edited.status, 302);
+    assert.equal(edited.headers.location, '/admin/nutzer');
+    const ninaEdited = db.prepare('SELECT * FROM users WHERE id = ?').get(nina.id);
+    assert.equal(ninaEdited.name, 'Nina Moderator');
+    assert.equal(ninaEdited.email, 'nina.neu@example.test');
+    assert.equal(ninaEdited.role, 'moderator');
+    assert.ok(auditCount('admin.user.update', 'nina.neu@example.test') >= 1);
+
+    // Passwort zurücksetzen beendet alle Sitzungen des Nutzers.
+    const editedPage = await adminAgent.get(`/admin/nutzer/${nina.id}/bearbeiten`);
+    const editToken2 = tokenFrom(editedPage);
+    const newPassword = 'Neues-Passwort-2026!';
+    const reset = await adminAgent.post(`/admin/nutzer/${nina.id}/bearbeiten`).type('form').send({
+      _csrf: editToken2,
+      name: 'Nina Moderator',
+      email: 'nina.neu@example.test',
+      role: 'moderator',
+      password: newPassword,
+      password_confirm: newPassword,
+    });
+    assert.equal(reset.status, 302);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?').get(nina.id).c, 0);
+    const oldLogin = await loginAgent('nina.neu@example.test', STRONG_PASSWORD);
+    assert.equal(oldLogin.response.status, 401);
+    const newLogin = await loginAgent('nina.neu@example.test', newPassword);
+    assert.equal(newLogin.response.status, 302);
+
+    // Die eigene Rolle ist auch im Bearbeiten-Formular geschützt.
+    const selfPage = await adminAgent.get(`/admin/nutzer/${adminUser.id}/bearbeiten`);
+    assert.equal(selfPage.status, 200);
+    assert.match(selfPage.text, /Eigene Rolle|eigene Rolle/);
+    const selfToken = tokenFrom(selfPage);
+    const selfDemote = await adminAgent.post(`/admin/nutzer/${adminUser.id}/bearbeiten`).type('form').send({
+      _csrf: selfToken,
+      name: 'Vxlancity',
+      email: ADMIN_EMAIL,
+      role: 'user',
+    });
+    assert.equal(selfDemote.status, 422);
+    assert.match(selfDemote.text, /nicht herabgestuft|eigene Rolle nicht ändern/);
+    assert.equal(db.prepare('SELECT role FROM users WHERE id = ?').get(adminUser.id).role, 'admin');
+
+    // Zweiten Admin anlegen und über das Bearbeiten-Formular herabstufen.
+    const createToken2 = tokenFrom(await adminAgent.get('/admin/nutzer/neu'));
+    const createAdmin = await adminAgent.post('/admin/nutzer/neu').type('form').send({
+      _csrf: createToken2,
+      name: 'Zweiter Admin',
+      email: 'zweiter.admin@example.test',
+      role: 'admin',
+      password: STRONG_PASSWORD,
+      password_confirm: STRONG_PASSWORD,
+    });
+    assert.equal(createAdmin.status, 302);
+    const secondAdmin = db.prepare('SELECT * FROM users WHERE email = ?').get('zweiter.admin@example.test');
+    assert.equal(secondAdmin.role, 'admin');
+    const secondPage = await adminAgent.get(`/admin/nutzer/${secondAdmin.id}/bearbeiten`);
+    const secondToken = tokenFrom(secondPage);
+    const demoteSecond = await adminAgent.post(`/admin/nutzer/${secondAdmin.id}/bearbeiten`).type('form').send({
+      _csrf: secondToken,
+      name: 'Zweiter Admin',
+      email: 'zweiter.admin@example.test',
+      role: 'user',
+    });
+    assert.equal(demoteSecond.status, 302);
+    assert.equal(db.prepare('SELECT role FROM users WHERE id = ?').get(secondAdmin.id).role, 'user');
+
+    const missingEdit = await adminAgent.get('/admin/nutzer/999999/bearbeiten');
+    assert.equal(missingEdit.status, 404);
   });
 
   await t.test('Statusdienste: Anlegen, Validierung, öffentliche Wirkung, Löschen', async () => {

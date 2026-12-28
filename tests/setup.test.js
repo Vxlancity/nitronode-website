@@ -86,15 +86,22 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       assert.equal(welcome.status, 200);
       assert.match(welcome.text, /Willkommen bei/);
       assert.match(welcome.text, /Schritt 01 \/ 07/);
+      assert.match(
+        welcome.text,
+        /<span class="made-by">Made By <a href="https:\/\/github\.com\/Vxlancity" target="_blank" rel="noopener noreferrer">Vxlancity<\/a><\/span>/,
+        'Auch die Setup-Seiten müssen das Wasserzeichen zeigen'
+      );
 
       const status = await request(app).get('/status');
       assert.equal(status.status, 200);
       assert.match(status.text, /Demo-Vorschau – noch nicht eingerichtet/);
       assert.match(status.text, /Hosting-Plattform/);
+      assert.match(status.text, /Made By <a href="https:\/\/github\.com\/Vxlancity"/);
 
       const team = await request(app).get('/team');
       assert.equal(team.status, 200);
       assert.match(team.text, /Demo-Vorschau/);
+      assert.match(team.text, /Made By <a href="https:\/\/github\.com\/Vxlancity"/);
       for (const name of ['Jason', 'Nico', 'Jonas', 'Blockheater', 'redberry']) {
         assert.ok(team.text.includes(name), `Demo-Team enthält ${name}`);
       }

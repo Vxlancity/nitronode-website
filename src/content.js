@@ -185,6 +185,8 @@ const AUDIT_ACTIONS = {
   'auth.login': 'Anmeldung',
   'auth.register': 'Registrierung',
   'auth.password_change': 'Passwort geändert',
+  'admin.user.create': 'Konto angelegt',
+  'admin.user.update': 'Konto bearbeitet',
   'admin.user.role': 'Rolle geändert',
   'admin.user.block': 'Konto gesperrt',
   'admin.user.unblock': 'Konto entsperrt',
