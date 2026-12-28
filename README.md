@@ -17,7 +17,7 @@
 
 - **Repository:** https://github.com/Vxlancity/nitronode-website
 - **Statische Vorschau (GitHub Pages):** https://vxlancity.github.io/nitronode-website/
-- **Sprache:** Deutsch · **Stand:** 26.12.2026 · **Version:** 1.0.0 (zentral in `package.json`)
+- **Sprache:** Deutsch · **Stand:** 28.12.2026 · **Version:** 1.1.0 (zentral in `package.json`; Änderungen in `CHANGELOG.md`)
 - **Betreiber laut Impressum:** Jason Hattel, Bachstraße 10, 96123 Litzendorf, Deutschland
 - **Projekt-Inhaber:** Vxlancity · **Lizenz:** proprietär, siehe [LICENSE.md](LICENSE.md)
 
@@ -291,7 +291,7 @@ Beim Sperren oder Löschen eines Kontos sowie beim Passwortwechsel und Admin-Pas
 
 ### Admin-Updater „Updates“
 
-Die Seite `/admin/updates` ist ausschließlich für die Rolle `admin` zugänglich (inklusive der POST-Endpunkte `/admin/updates/check` und `/admin/updates/install`, jeweils mit CSRF-Token). Die installierte Version kommt zentral aus `package.json` (`version`, aktuell `1.0.0`) und wird auf der Updates-Seite angezeigt.
+Die Seite `/admin/updates` ist ausschließlich für die Rolle `admin` zugänglich (inklusive der POST-Endpunkte `/admin/updates/check` und `/admin/updates/install`, jeweils mit CSRF-Token). Die installierte Version kommt zentral aus `package.json` (`version`, aktuell `1.1.0`) und wird auf der Updates-Seite angezeigt.
 
 Angezeigt werden: installierte Version, Update-Quelle, erkannte Betriebsart (systemd, PM2, Pterodactyl oder direkter Start), Art der Prüfung (SHA-256 bzw. SHA-256 + Signatur) und das Ergebnis der letzten Prüfung (wird 10 Minuten zwischengespeichert). „Jetzt prüfen“ ruft die Update-Quelle ab; gibt es ein neueres Release, erscheinen Version, Veröffentlichungsdatum, Link, die Änderungen (als Text, HTML-escaped) und – falls vorhanden – das Update-Archiv.
 
@@ -315,7 +315,7 @@ Ein Update läuft so ab:
 
 **Voraussetzungen für ein Update-Release im GitHub-Repo:**
 
-- Release mit Tag `v<version>` (z. B. `v1.1.0`) und passender Version in `package.json` des Archivs; das erste Release ist [`v1.0.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.0.0) mit `nitronode-1.0.0.tar.gz` und `checksums.txt`
+- Release mit Tag `v<version>` (z. B. `v1.2.0`) und passender Version in `package.json` des Archivs; das erste Release ist [`v1.0.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.0.0), aktuell ist [`v1.1.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.1.0) mit `nitronode-1.1.0.tar.gz`, `checksums.txt` und `nitronode-static.zip`
 - Asset `nitronode-<version>.tar.gz` mit einem Wurzelordner, der `package.json`, `server.js`, `scripts/migrate.js`, `src/`, `views/`, `public/` usw. enthält
 - Prüfsumme: GitHub-Release-Digest oder Asset `checksums.txt`/`SHA256SUMS` mit `<sha256>  nitronode-<version>.tar.gz`
 - Optional Signatur: Asset `nitronode-<version>.tar.gz.sig` (Ed25519-Signatur über die Archivdatei, Base64) und `UPDATE_SIGNING_PUBLIC_KEY` in der `.env`
@@ -573,7 +573,7 @@ Die Domain ist bewusst **nicht** aktiviert. Um die GitHub-Pages-Vorschau später
 1. **Hosting festlegen:** EU-Server mit Node ≥ 22, persistentem Dateisystem und AVV (oder Pterodactyl-Server). Der Hosting-Anbieter wird im Setup bzw. unter „Einstellungen“ eingetragen und direkt in die Datenschutzerklärung eingesetzt; die Abschnitte „Hosting“ und „Server-Logfiles“ vor Veröffentlichung prüfen.
 2. **Domain & HTTPS:** `nitronode.de` per DNS auf den Node-Server zeigen lassen (nicht auf GitHub Pages), `install.sh` ausführen oder den Pterodactyl-Server einrichten und HTTPS aktivieren.
 3. **Zugangsdaten & Setup:** `SESSION_SECRET` (`openssl rand -hex 48`), `NODE_ENV=production`, `TRUST_PROXY=1` hinter dem Proxy; danach das Browser-Setup unter `https://<domain>/setup` abschließen und dort ein starkes Admin-Passwort setzen. Das lokale Standardpasswort `NitroNode-Admin-2026!` gilt in Produktion nicht.
-4. **Update-Release:** Das erste Release `v1.0.0` mit `nitronode-1.0.0.tar.gz` und `checksums.txt` ist angelegt; die Updates-Seite findet es und bietet es nur an, wenn die installierte Version älter ist. Für künftige Updates ein Release mit höherer Version und passendem Archiv veröffentlichen (optional mit `.sig` und `UPDATE_SIGNING_PUBLIC_KEY`).
+4. **Update-Release:** Das aktuelle Release [`v1.1.0`](https://github.com/Vxlancity/nitronode-website/releases/tag/v1.1.0) mit `nitronode-1.1.0.tar.gz`, `checksums.txt` und `nitronode-static.zip` ist angelegt; die Updates-Seite findet es und bietet es nur an, wenn die installierte Version älter ist. Für künftige Updates ein Release mit höherer Version und passendem Archiv veröffentlichen (optional mit `.sig` und `UPDATE_SIGNING_PUBLIC_KEY`).
 5. **Postfach `support@nitronode.de`** sicherstellen und festlegen, wer Kontaktanfragen unter `/admin/nachrichten` bearbeitet. Es gibt keinen automatischen E-Mail-Versand; gewünschte SMTP-Benachrichtigungen wären eine Erweiterung.
 6. **Rechtstexte rechtlich prüfen lassen.** Impressum und Datenschutz wurden aus den alten Seiten übernommen und an die neue Website angepasst (Stand 26.12.2026; alter Stand 10.12.2026), ersetzen aber keine Rechtsberatung. Besonders prüfen: Hosting-Anbieter/AVV, tatsächliche Server-Logfiles und Aufbewahrungsfristen, Kontaktformular-Speicherung, Konto- und Sessiondaten, Widerrufs-/Widerspruchsangaben.
 7. **Partner und Team bestätigen.** Für die Partner-Seite lagen keine echten Partnernamen oder Logos vor; sie beschreibt deshalb Partnerschaftsmodelle und den Ablauf. Teamangaben und Rollen stammen aus der alten Seite und sollten vor Livegang bestätigt werden.

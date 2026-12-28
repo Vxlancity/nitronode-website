@@ -605,6 +605,7 @@ test('Updater: Versionen, Quellen, Prüfung, Installation, Rollback und Admin-Se
     fs.cpSync(uploadDir, copyDir, { recursive: true });
     assert.equal(fs.existsSync(path.join(copyDir, '.git')), false, 'Die Upload-Kopie hat kein .git');
     assert.equal(fs.existsSync(path.join(copyDir, 'node_modules')), false, 'Die Upload-Kopie hat kein node_modules');
+    const copyVersion = JSON.parse(fs.readFileSync(path.join(copyDir, 'package.json'), 'utf8')).version;
     // Abhängigkeiten für den Test leihen (auf dem Server installiert sie npm ci).
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(copyDir, 'node_modules'), 'dir');
 
@@ -687,7 +688,7 @@ test('Updater: Versionen, Quellen, Prüfung, Installation, Rollback und Admin-Se
       assert.match(audit.details, /SHA-256/);
       const lastResult = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'update_last_result'").get().value);
       assert.equal(lastResult.version, RELEASE_VERSION);
-      assert.equal(lastResult.previousVersion, '1.0.0');
+      assert.equal(lastResult.previousVersion, copyVersion);
       assert.ok(lastResult.backupPath);
       assert.match(lastResult.verification, /SHA-256/);
     } finally {
