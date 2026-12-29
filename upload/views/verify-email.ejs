@@ -1,0 +1,128 @@
+<%- include('partials/head') %>
+
+<div class="auth-shell">
+  <header class="auth-top">
+    <div class="container auth-top-inner">
+      <a class="brand-link" href="/" aria-label="NitroNode – zur Startseite"><%- include('partials/logo') %></a>
+      <a class="auth-back" href="/">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M16.5 10h-12M9 5.5L4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+        Zur Startseite
+      </a>
+    </div>
+  </header>
+
+  <main id="inhalt" class="auth-main">
+    <%- include('partials/flash') %>
+    <div class="container">
+      <div class="auth-frame">
+        <aside class="auth-aside">
+          <div class="auth-aside-inner">
+            <p class="kicker"><span class="kicker-mark"></span>NitroNode Konto</p>
+            <h1>Fast geschafft.<br>Nur noch bestätigen.</h1>
+            <p class="auth-aside-lead">Wir haben dir einen 6-stelligen Code per E-Mail geschickt. Mit diesem Code bestätigst du deine E-Mail-Adresse und schaltest dein Konto frei.</p>
+            <ul class="auth-points" role="list">
+              <li>
+                <span class="auth-point-no">01</span>
+                <div><strong>Code eingeben</strong><span>Der Code besteht aus 6 Ziffern und ist 15 Minuten gültig.</span></div>
+              </li>
+              <li>
+                <span class="auth-point-no">02</span>
+                <div><strong>An E-Mail gebunden</strong><span>Der Code gilt nur für die E-Mail-Adresse, an die er gesendet wurde.</span></div>
+              </li>
+              <li>
+                <span class="auth-point-no">03</span>
+                <div><strong>Danach geht es weiter</strong><span>Nach der Bestätigung kannst du dich anmelden. Ist FeatherPanel aktiv, wird dein Panel-Zugang dann automatisch angelegt.</span></div>
+              </li>
+            </ul>
+            <svg class="auth-aside-art" viewBox="0 0 420 170" aria-hidden="true" fill="none">
+              <g stroke="currentColor" stroke-width="1.4">
+                <rect x="118" y="28" width="184" height="112"/>
+                <path d="M118 56h184M144 84h94M144 102h64M10 92h108M302 92h108"/>
+              </g>
+              <rect x="152" y="66" width="22" height="22" fill="#060914"/>
+              <path d="M158 77l4 4 8-9" stroke="#35e0dc" stroke-width="1.8" fill="none"/>
+              <text x="10" y="166" font-family="JetBrains Mono, monospace" font-size="9" letter-spacing="1.5" fill="currentColor">NN / VERIFY EMAIL</text>
+            </svg>
+          </div>
+        </aside>
+
+        <section class="auth-panel">
+          <div class="auth-panel-inner">
+            <p class="mono-label">E-Mail-Bestätigung</p>
+            <h2>E-Mail-Adresse bestätigen</h2>
+            <p class="auth-panel-lead">
+              Du hast deine E-Mail-Adresse schon bestätigt? <a href="/login">Jetzt anmelden</a>
+            </p>
+
+            <% if (emailVerificationEnabled) { %>
+              <div class="form-alert form-alert--info" role="note">
+                <span><strong>So funktioniert es:</strong> Gib die E-Mail-Adresse und den 6-stelligen Code aus der Bestätigungsmail ein. Der Code ist 15 Minuten gültig und kann höchstens 5-mal falsch eingegeben werden.</span>
+              </div>
+            <% } else { %>
+              <div class="form-alert form-alert--info" role="note">
+                <span>Die E-Mail-Bestätigung ist derzeit ausgeschaltet. Falls du noch einen Code hast, kannst du ihn hier trotzdem eingeben.</span>
+              </div>
+            <% } %>
+
+            <% if (emailVerificationEnabled && !mailConfigured) { %>
+              <div class="form-alert" role="alert">
+                <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                Der Mailversand ist derzeit nicht eingerichtet. Ein neuer Code kann gerade nicht angefordert werden. Bitte wende dich an den Support.
+              </div>
+            <% } %>
+
+            <% if (formError) { %>
+              <div class="form-alert" role="alert">
+                <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                <%= formError %>
+              </div>
+            <% } %>
+
+            <% if (Object.keys(errors).length) { %>
+              <div class="form-alert" role="alert">
+                <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                Bitte prüfe die markierten Felder.
+              </div>
+            <% } %>
+
+            <form class="form" method="post" action="/register/bestaetigen">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+              <div class="field<%= errors.email ? ' has-error' : '' %>">
+                <label for="verify-email">E-Mail-Adresse <span class="req" aria-hidden="true">*</span></label>
+                <input id="verify-email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="email"<%= errors.email ? ' aria-invalid="true" aria-describedby="verify-email-error"' : '' %>>
+                <% if (errors.email) { %><p class="field-error" id="verify-email-error"><%= errors.email %></p><% } %>
+              </div>
+
+              <div class="field<%= errors.code ? ' has-error' : '' %>">
+                <label for="verify-code">Bestätigungscode <span class="req" aria-hidden="true">*</span></label>
+                <input id="verify-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="one-time-code" placeholder="123456"<%= errors.code ? ' aria-invalid="true" aria-describedby="verify-code-error"' : '' %>>
+                <% if (errors.code) { %>
+                  <p class="field-error" id="verify-code-error"><%= errors.code %></p>
+                <% } else { %>
+                  <p class="field-hint">6 Ziffern aus der Bestätigungsmail. Der Code ist 15 Minuten gültig.</p>
+                <% } %>
+              </div>
+
+              <div class="auth-actions">
+                <button class="btn btn-primary btn-block" type="submit">E-Mail-Adresse bestätigen <%- include('partials/arrow') %></button>
+                <button class="btn btn-secondary btn-block" type="submit" formaction="/register/bestaetigen/neu" formnovalidate>Neuen Code anfordern</button>
+              </div>
+            </form>
+
+            <p class="auth-help">Keine Mail erhalten oder Probleme? Schreib an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="auth-footer">
+    <div class="container auth-footer-inner">
+      <span>© <%= currentYear %> NitroNode</span>
+      <%- include('partials/made-by') %>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

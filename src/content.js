@@ -202,6 +202,7 @@ const AUDIT_ACTIONS = {
   'admin.message.reopen': 'Nachricht wieder geöffnet',
   'admin.message.delete': 'Nachricht gelöscht',
   'admin.settings.update': 'Einstellungen geändert',
+  'admin.mail.test': 'Testmail gesendet',
   'admin.update.install': 'Update installiert',
   'admin.update.failed': 'Update fehlgeschlagen',
   'setup.complete': 'Setup abgeschlossen',

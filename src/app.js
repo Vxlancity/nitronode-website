@@ -24,9 +24,11 @@ const adminRoutes = require('./routes/admin');
 const setupRoutes = require('./routes/setup');
 const siteSettings = require('./site-settings');
 const featherpanel = require('./featherpanel');
+const mailer = require('./mailer');
 
-function createApp({ db, config }) {
+function createApp({ db, config, mail }) {
   const app = express();
+  const mailService = mail || mailer;
 
   app.disable('x-powered-by');
   if (config.trustProxy !== false) app.set('trust proxy', config.trustProxy);
@@ -138,6 +140,8 @@ function createApp({ db, config }) {
     res.locals.extraScript = '';
     res.locals.registrationOpen = settings.registration_open === '1';
     res.locals.featherpanelConfigured = featherpanel.isConfigured(settings);
+    res.locals.mailConfigured = mailer.isConfigured(settings);
+    res.locals.emailVerificationEnabled = settings.email_verification === '1';
     res.locals.staticExport = Boolean(config.staticExport);
     res.locals.currentYear = new Date().getFullYear();
     res.locals.metaDescription = res.locals.site.description;
@@ -236,13 +240,25 @@ function createApp({ db, config }) {
       title: 'Zu viele Setup-Anfragen',
       message: 'Bitte warte einen Moment und versuche es dann erneut.',
     }),
+    verify: makeLimiter({
+      windowMs: 15 * 60 * 1000,
+      limit: 20,
+      title: 'Zu viele Bestätigungsversuche',
+      message: 'Zu viele Bestätigungscodes in kurzer Zeit. Bitte warte einen Moment und versuche es dann erneut.',
+    }),
+    mail: makeLimiter({
+      windowMs: 15 * 60 * 1000,
+      limit: 10,
+      title: 'Zu viele Testmails',
+      message: 'Es wurden zu viele Testmails angefordert. Bitte warte einen Moment und versuche es dann erneut.',
+    }),
   };
 
   app.use('/setup', setupRoutes({ db, config, limiters }));
   app.use(publicRoutes({ db, config, limiters }));
-  app.use(authRoutes({ db, config, limiters }));
+  app.use(authRoutes({ db, config, limiters, mail: mailService }));
   app.use(accountRoutes({ db, config, limiters }));
-  app.use('/admin', adminRoutes({ db, config }));
+  app.use('/admin', adminRoutes({ db, config, limiters, mail: mailService }));
 
   app.use((req, res) => {
     res.status(404).render('error', {
@@ -273,6 +289,8 @@ function createApp({ db, config }) {
     res.locals.siteSettings = res.locals.siteSettings || data.readSettings(db);
     res.locals.registrationOpen = res.locals.siteSettings.registration_open === '1';
     res.locals.featherpanelConfigured = res.locals.featherpanelConfigured || false;
+    res.locals.mailConfigured = res.locals.mailConfigured || mailer.isConfigured(res.locals.siteSettings);
+    res.locals.emailVerificationEnabled = res.locals.emailVerificationEnabled || res.locals.siteSettings.email_verification === '1';
     res.locals.currentYear = res.locals.currentYear || new Date().getFullYear();
     res.locals.flash = null;
     res.locals.csrfToken = res.locals.csrfToken || '';

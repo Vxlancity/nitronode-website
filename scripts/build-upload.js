@@ -99,6 +99,17 @@ Nicht enthalten: \`node_modules/\`, \`data/\` (Datenbank und Backups), \`.env\`,
    einmal auf \`/konto\` sieht. Ohne API-Key bleibt die Registrierung wie bisher.
    Der Key wird nie öffentlich angezeigt und nicht in den statischen Export
    übernommen.
+7. Optional: **E-Mail-Versand und E-Mail-Bestätigung** unter **Adminbereich →
+   Einstellungen → E-Mail & Bestätigung** einrichten: SMTP-Host, Port,
+   Verschlüsselung (STARTTLS oder SSL/TLS), Benutzername, Passwort,
+   Absenderadresse und Absendername. Mit „Testmail senden“ den Versand an eine
+   eigene Adresse prüfen. Der Schalter „E-Mail-Bestätigung bei Registrierung“
+   ist standardmäßig aus; eingeschaltet erhält jede neue Registrierung einen
+   6-stelligen Code per Mail (15 Minuten gültig, höchstens 5 Versuche) und das
+   Konto wird erst nach der Eingabe unter \`/register/bestaetigen\` aktiv. Mit
+   FeatherPanel entsteht das Panel-Konto erst nach der Bestätigung. Ohne
+   vollständige SMTP-Daten lässt sich der Schalter nicht einschalten; das
+   SMTP-Passwort wird nie angezeigt, nie geloggt und nicht exportiert.
 
 ## Updater
 

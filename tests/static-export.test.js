@@ -559,6 +559,14 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     setSetting.run('announcement_on', '1', now);
     setSetting.run('featherpanel_url', 'https://panel.example.test', now);
     setSetting.run('featherpanel_api_key', 'fp_export_secret_123456', now);
+    setSetting.run('smtp_host', 'smtp.example.test', now);
+    setSetting.run('smtp_port', '587', now);
+    setSetting.run('smtp_encryption', 'starttls', now);
+    setSetting.run('smtp_username', 'smtp_export_user', now);
+    setSetting.run('smtp_password', 'smtp_export_secret_987654', now);
+    setSetting.run('mail_from_email', 'noreply-export@example.test', now);
+    setSetting.run('mail_from_name', 'Export Mailer', now);
+    setSetting.run('email_verification', '1', now);
 
     const member = db.prepare('SELECT id FROM team_members ORDER BY sort_order ASC, id ASC LIMIT 1').get();
     db.prepare('UPDATE team_members SET name = ?, role = ?, area = ?, avatar = ? WHERE id = ?').run(
@@ -626,11 +634,19 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     }
     assert.equal(distFiles.some((file) => file.includes('nitronode.db')), false);
 
-    // FeatherPanel-API-Key und -Adresse dürfen nie im statischen Export landen.
+    // FeatherPanel-API-Key, Adresse und SMTP-Zugangsdaten dürfen nie im statischen Export landen.
     for (const file of distFiles) {
       const content = fs.readFileSync(path.join(outDir, file), 'utf8');
-      assert.equal(content.includes('fp_export_secret_123456'), false, `${file} darf den FeatherPanel-API-Key nicht enthalten`);
-      assert.equal(content.includes('panel.example.test'), false, `${file} darf die FeatherPanel-Adresse nicht enthalten`);
+      for (const secret of [
+        'fp_export_secret_123456',
+        'panel.example.test',
+        'smtp_export_secret_987654',
+        'smtp.example.test',
+        'smtp_export_user',
+        'noreply-export@example.test',
+      ]) {
+        assert.equal(content.includes(secret), false, `${file} darf ${secret} nicht enthalten`);
+      }
     }
 
     assertZipMatchesDist(zipPath, outDir);
@@ -659,8 +675,17 @@ test('Inhaltssnapshot site-content.json enthält echte öffentliche Inhalte und 
   assert.equal('update_last_check' in snapshot.settings, false, 'Interne Einstellungen gehören nicht in den Snapshot');
   assert.equal('featherpanel_api_key' in snapshot.settings, false, 'FeatherPanel-API-Key gehört nicht in den Snapshot');
   assert.equal('featherpanel_url' in snapshot.settings, false, 'FeatherPanel-Adresse gehört nicht in den Snapshot');
+  assert.equal('smtp_password' in snapshot.settings, false, 'SMTP-Passwort gehört nicht in den Snapshot');
+  assert.equal('smtp_host' in snapshot.settings, false, 'SMTP-Host gehört nicht in den Snapshot');
+  assert.equal('smtp_username' in snapshot.settings, false, 'SMTP-Benutzername gehört nicht in den Snapshot');
+  assert.equal('mail_from_email' in snapshot.settings, false, 'Absenderadresse gehört nicht in den Snapshot');
+  assert.equal('email_verification' in snapshot.settings, false, 'Bestätigungseinstellung gehört nicht in den Snapshot');
   for (const key of Object.keys(snapshot.settings)) {
-    assert.doesNotMatch(key, /^(update_|featherpanel_|schema_version$|.*_seeded$)/, `Interne Einstellung im Snapshot: ${key}`);
+    assert.doesNotMatch(
+      key,
+      /^(update_|featherpanel_|smtp_|mail_from_|email_verification$|schema_version$|.*_seeded$)/,
+      `Interne Einstellung im Snapshot: ${key}`
+    );
   }
 });
 

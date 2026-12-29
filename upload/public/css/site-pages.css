@@ -1184,3 +1184,9 @@
   color: var(--blue);
   text-decoration: underline;
 }
+
+/* E-Mail-Bestätigung: Aktionsbuttons unter dem Formular */
+.auth-actions {
+  display: grid;
+  gap: 10px;
+}

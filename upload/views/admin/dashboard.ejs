@@ -24,6 +24,20 @@
   </div>
 </div>
 
+<% if (emailVerificationEnabled && !mailConfigured) { %>
+  <div class="admin-hint admin-hint--warn" role="alert">
+    <strong>E-Mail-Bestätigung ohne Mailversand.</strong>
+    <span>
+      Die E-Mail-Bestätigung ist eingeschaltet, aber der Mailversand (SMTP) ist nicht eingerichtet. Neue Registrierungen sind deshalb blockiert.
+      <% if (dashboard.isAdmin) { %>
+        SMTP-Daten hinterlegst du unter <a href="/admin/einstellungen">Einstellungen</a>.
+      <% } else { %>
+        Ein Administrator kann den Mailversand unter „Einstellungen“ einrichten.
+      <% } %>
+    </span>
+  </div>
+<% } %>
+
 <% if (!featherpanelConfigured) { %>
   <div class="admin-hint admin-hint--warn" role="status">
     <strong>FeatherPanel-Anbindung fehlt.</strong>

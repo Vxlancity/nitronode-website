@@ -71,6 +71,8 @@ test('Fertiger Server-Ordner upload/: vollständig, ohne Ballast, mit Lizenz und
       'src/config.js',
       'src/db.js',
       'src/featherpanel.js',
+      'src/mailer.js',
+      'src/email-verification.js',
       'src/site-content.js',
       'src/updater.js',
       'src/routes/setup.js',

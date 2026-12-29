@@ -22,9 +22,12 @@ const {
   validateAdminUserCreate,
   validateAdminUserUpdate,
   isValidRole,
+  isEmail,
+  normalizeEmail,
 } = require('../validation');
 const siteSettings = require('../site-settings');
 const featherpanel = require('../featherpanel');
+const mailer = require('../mailer');
 
 function parseId(value) {
   if (!/^\d{1,10}$/.test(String(value))) return null;
@@ -46,8 +49,10 @@ function redirectBack(req, res, fallback) {
   return res.redirect(safeAdminReturn(req.body.return_to, fallback));
 }
 
-module.exports = function adminRoutes({ db, config }) {
+module.exports = function adminRoutes({ db, config, limiters, mail }) {
   const router = express.Router();
+  const mailService = mail || mailer;
+  const mailLimiter = limiters && limiters.mail ? limiters.mail : (req, res, next) => next();
 
   router.use(adminIpGate(config), requireRole('admin', 'moderator'));
   router.use((req, res, next) => {
@@ -220,10 +225,10 @@ module.exports = function adminRoutes({ db, config }) {
       try {
         const result = db
           .prepare(
-            `INSERT INTO users (name, email, password_hash, role, is_blocked, created_at, updated_at)
-             VALUES (?, ?, ?, ?, 0, ?, ?)`
+            `INSERT INTO users (name, email, password_hash, role, is_blocked, email_verified_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 0, ?, ?, ?)`
           )
-          .run(values.name, values.email, passwordHash, values.role, now, now);
+          .run(values.name, values.email, passwordHash, values.role, now, now, now);
         userId = Number(result.lastInsertRowid);
       } catch (error) {
         if (error && typeof error.code === 'string' && error.code.startsWith('SQLITE_CONSTRAINT')) {
@@ -843,6 +848,14 @@ module.exports = function adminRoutes({ db, config }) {
       ...base.content,
       featherpanel_url: base.settings.featherpanel_url || '',
       featherpanel_key_set: Boolean(base.settings.featherpanel_api_key),
+      smtp_host: base.settings.smtp_host || '',
+      smtp_port: base.settings.smtp_port || '587',
+      smtp_encryption: base.settings.smtp_encryption === 'ssl' ? 'ssl' : 'starttls',
+      smtp_username: base.settings.smtp_username || '',
+      smtp_password_set: Boolean(base.settings.smtp_password),
+      mail_from_email: base.settings.mail_from_email || '',
+      mail_from_name: base.settings.mail_from_name || '',
+      email_verification: base.settings.email_verification === '1' ? '1' : '0',
       support_email: base.settings.support_email,
       registration_open: base.settings.registration_open,
       announcement: base.settings.announcement,
@@ -886,13 +899,28 @@ module.exports = function adminRoutes({ db, config }) {
         apiKey: currentBase.settings.featherpanel_api_key || '',
       };
       const panelResult = featherpanel.validateSettings(req.body, currentPanel);
-      const errors = { ...websiteResult.errors, ...contentResult.errors, ...panelResult.errors };
+      const currentMail = mailService.valuesFromSettings(currentBase.settings);
+      const mailResult = mailService.validateSettings(req.body, currentMail);
+      const errors = {
+        ...websiteResult.errors,
+        ...contentResult.errors,
+        ...panelResult.errors,
+        ...mailResult.errors,
+      };
       const registrationOpen = req.body.registration_open === '1' ? '1' : '0';
       const mergedValues = {
         ...websiteResult.values,
         ...contentResult.values,
         featherpanel_url: panelResult.values.url,
         featherpanel_key_set: Boolean(currentPanel.apiKey),
+        smtp_host: mailResult.values.host,
+        smtp_port: mailResult.values.port,
+        smtp_encryption: mailResult.values.encryption,
+        smtp_username: mailResult.values.username,
+        smtp_password_set: Boolean(mailResult.values.password),
+        mail_from_email: mailResult.values.fromEmail,
+        mail_from_name: mailResult.values.fromName,
+        email_verification: mailResult.values.verificationEnabled,
         support_email: websiteResult.values.site_contact_email,
         registration_open: registrationOpen,
       };
@@ -909,19 +937,47 @@ module.exports = function adminRoutes({ db, config }) {
       }
       const keyChanged = panelResult.values.apiKey !== currentPanel.apiKey;
       const panelConfigured = Boolean(panelResult.values.url && panelResult.values.apiKey);
+      const mailPasswordChanged = mailResult.values.password !== currentMail.password;
+      const mailConfigured = mailService.isConfigured({
+        smtp_host: mailResult.values.host,
+        smtp_port: mailResult.values.port,
+        smtp_encryption: mailResult.values.encryption,
+        smtp_username: mailResult.values.username,
+        smtp_password: mailResult.values.password,
+        mail_from_email: mailResult.values.fromEmail,
+        mail_from_name: mailResult.values.fromName,
+        site_name: websiteResult.values.site_name,
+      });
+      const verificationEnabled = mailResult.values.verificationEnabled === '1';
       const applyAll = db.transaction(() => {
         siteSettings.applyWebsiteSettings(db, websiteResult.values);
         siteSettings.applyContentSettings(db, contentResult.values);
         data.setSetting(db, 'featherpanel_url', panelResult.values.url || '');
         data.setSetting(db, 'featherpanel_api_key', panelResult.values.apiKey || '');
         data.setSetting(db, 'registration_open', registrationOpen);
+        data.setSetting(db, 'smtp_host', mailResult.values.host || '');
+        data.setSetting(db, 'smtp_port', mailResult.values.port || '');
+        data.setSetting(db, 'smtp_encryption', mailResult.values.encryption || 'starttls');
+        data.setSetting(db, 'smtp_username', mailResult.values.username || '');
+        data.setSetting(db, 'smtp_password', mailResult.values.password || '');
+        data.setSetting(db, 'mail_from_email', mailResult.values.fromEmail || '');
+        data.setSetting(db, 'mail_from_name', mailResult.values.fromName || '');
+        data.setSetting(db, 'email_verification', verificationEnabled ? '1' : '0');
+        let releasedPending = 0;
+        if (!verificationEnabled) {
+          // Beim Ausschalten offene Bestätigungen freigeben, damit niemand ausgesperrt bleibt.
+          releasedPending = db
+            .prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE email_verified_at IS NULL')
+            .run(nowIso()).changes;
+          db.prepare('DELETE FROM email_verifications').run();
+        }
         data.writeAudit(
           db,
           req.user,
           'admin.settings.update',
           'settings',
           null,
-          `Website: ${websiteResult.values.site_name}; Kontakt: ${websiteResult.values.site_contact_email}; Team: ${(contentResult.values.team || []).length} Mitglieder; Registrierung: ${registrationOpen === '1' ? 'offen' : 'geschlossen'}; Hinweis: ${contentResult.values.announcement_on === '1' ? 'aktiv' : 'aus'}; FeatherPanel: ${panelConfigured ? 'eingerichtet' : 'nicht eingerichtet'}${keyChanged ? ' (API-Key geändert)' : ''}`
+          `Website: ${websiteResult.values.site_name}; Kontakt: ${websiteResult.values.site_contact_email}; Team: ${(contentResult.values.team || []).length} Mitglieder; Registrierung: ${registrationOpen === '1' ? 'offen' : 'geschlossen'}; Hinweis: ${contentResult.values.announcement_on === '1' ? 'aktiv' : 'aus'}; FeatherPanel: ${panelConfigured ? 'eingerichtet' : 'nicht eingerichtet'}${keyChanged ? ' (API-Key geändert)' : ''}; E-Mail: SMTP ${mailConfigured ? 'eingerichtet' : 'nicht eingerichtet'}${mailPasswordChanged ? ' (SMTP-Passwort geändert)' : ''}; Bestätigung: ${verificationEnabled ? 'an' : 'aus'}${releasedPending ? ` (${releasedPending} offene Bestätigungen freigeschaltet)` : ''}`
         );
       });
       applyAll();
@@ -954,6 +1010,47 @@ module.exports = function adminRoutes({ db, config }) {
     );
     setFlash(req, 'success', 'Die Einstellungen wurden gespeichert.');
     return res.redirect('/admin/einstellungen');
+  });
+
+  settingsRouter.post('/testmail', mailLimiter, async (req, res, next) => {
+    try {
+      const to = normalizeEmail(typeof req.body.test_email === 'string' ? req.body.test_email : '');
+      if (!isEmail(to)) {
+        setFlash(req, 'error', 'Bitte gib eine gültige Empfängeradresse für die Testmail ein.');
+        return res.redirect('/admin/einstellungen');
+      }
+      const settings = data.readSettings(db);
+      const mailConfig = mailService.configFromSettings(settings);
+      if (!mailConfig.configured) {
+        setFlash(
+          req,
+          'error',
+          `Testmail konnte nicht gesendet werden: ${mailService.errorMessage('not_configured')}`
+        );
+        return res.redirect('/admin/einstellungen');
+      }
+      const result = await mailService.sendTestMail(mailConfig, {
+        to,
+        siteName: settings.site_name || 'NitroNode',
+      });
+      if (result && result.ok) {
+        data.writeAudit(db, req.user, 'admin.mail.test', 'settings', null, `Testmail an ${to} versendet`);
+        setFlash(req, 'success', `Testmail wurde an ${to} versendet.`);
+      } else {
+        data.writeAudit(
+          db,
+          req.user,
+          'admin.mail.test',
+          'settings',
+          null,
+          `Testmail an ${to} fehlgeschlagen: ${result && result.code ? result.code : 'send_failed'}`
+        );
+        setFlash(req, 'error', `Testmail konnte nicht gesendet werden: ${mailService.errorMessage(result)}`);
+      }
+      return res.redirect('/admin/einstellungen');
+    } catch (error) {
+      return next(error);
+    }
   });
 
   router.use('/einstellungen', settingsRouter);

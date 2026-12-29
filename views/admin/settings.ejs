@@ -17,7 +17,7 @@
   <div>
     <p class="mono-label">Admin / Einstellungen</p>
     <h1>Website-Einstellungen</h1>
-    <p class="admin-page-lead">Website-Angaben, Farben, Logo, Team, Hinweisbalken, Rechtstexte und Registrierung. Diese Einstellungen gelten sofort für alle öffentlichen Seiten.</p>
+    <p class="admin-page-lead">Website-Angaben, Farben, Logo, Team, Hinweisbalken, Rechtstexte, Registrierung sowie E-Mail-Versand und E-Mail-Bestätigung. Diese Einstellungen gelten sofort für alle öffentlichen Seiten.</p>
   </div>
   <div class="admin-page-actions">
     <a class="btn btn-secondary btn-sm" href="/" target="_blank" rel="noopener">Website ansehen</a>
@@ -164,6 +164,110 @@
         </div>
       </fieldset>
 
+      <fieldset class="setup-fieldset" id="email">
+        <legend>E-Mail &amp; Bestätigung</legend>
+        <p class="field-hint">Mit vollständigen SMTP-Daten kann NitroNode E-Mails versenden: für die optionale E-Mail-Bestätigung bei der Registrierung und für Testmails. Das SMTP-Passwort wird wie der FeatherPanel-Key nur in der lokalen Datenbank gespeichert und nie an Gäste, ins Protokoll oder in den statischen Export gegeben.</p>
+
+        <% if (values.email_verification === '1' && mailConfigured) { %>
+          <div class="admin-hint admin-hint--ok">
+            <strong>Mailversand ist eingerichtet, E-Mail-Bestätigung ist aktiv.</strong>
+            <span>Neue Registrierungen erhalten einen 6-stelligen Bestätigungscode per E-Mail. Das Konto wird erst nach der Eingabe bestätigt; mit FeatherPanel wird das Panel-Konto erst danach angelegt.</span>
+          </div>
+        <% } else if (values.email_verification === '1' && !mailConfigured) { %>
+          <div class="admin-hint admin-hint--warn" role="alert">
+            <strong>E-Mail-Bestätigung ohne Mailversand.</strong>
+            <span>Die E-Mail-Bestätigung ist eingeschaltet, aber SMTP ist nicht eingerichtet. Neue Registrierungen sind blockiert. Bitte SMTP-Daten hinterlegen oder die E-Mail-Bestätigung ausschalten.</span>
+          </div>
+        <% } else if (mailConfigured) { %>
+          <div class="admin-hint admin-hint--ok">
+            <strong>Mailversand ist eingerichtet, E-Mail-Bestätigung ist ausgeschaltet.</strong>
+            <span>Registrierungen laufen wie bisher ohne Bestätigungsmail. Der Mailversand wird nur für Testmails und – nach dem Einschalten – für Bestätigungscodes genutzt.</span>
+          </div>
+        <% } else { %>
+          <div class="admin-hint">
+            <strong>Mailversand ist nicht eingerichtet.</strong>
+            <span>Registrierungen laufen ohne E-Mail-Bestätigung. SMTP-Daten eintragen und speichern, um Testmails und die E-Mail-Bestätigung zu nutzen.</span>
+          </div>
+        <% } %>
+
+        <div class="field<%= errors.smtp_host ? ' has-error' : '' %>">
+          <label for="settings-smtp-host">SMTP-Host <span class="field-optional">optional</span></label>
+          <input id="settings-smtp-host" name="smtp_host" type="text" value="<%= values.smtp_host || '' %>" maxlength="253" placeholder="smtp.example.de" autocomplete="off" spellcheck="false">
+          <% if (errors.smtp_host) { %><p class="field-error"><%= errors.smtp_host %></p><% } %>
+          <p class="field-hint">Hostname oder IP-Adresse des Mailservers, ohne <code>http://</code> und ohne Port.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="field<%= errors.smtp_port ? ' has-error' : '' %>">
+            <label for="settings-smtp-port">Port</label>
+            <input id="settings-smtp-port" name="smtp_port" type="number" min="1" max="65535" value="<%= values.smtp_port || '587' %>" inputmode="numeric">
+            <% if (errors.smtp_port) { %><p class="field-error"><%= errors.smtp_port %></p><% } %>
+            <p class="field-hint">STARTTLS meist <code>587</code>, SSL/TLS meist <code>465</code>.</p>
+          </div>
+          <div class="field<%= errors.smtp_encryption ? ' has-error' : '' %>">
+            <label for="settings-smtp-encryption">Verschlüsselung</label>
+            <select id="settings-smtp-encryption" name="smtp_encryption">
+              <option value="starttls"<%= values.smtp_encryption !== 'ssl' ? ' selected' : '' %>>STARTTLS</option>
+              <option value="ssl"<%= values.smtp_encryption === 'ssl' ? ' selected' : '' %>>SSL/TLS</option>
+            </select>
+            <% if (errors.smtp_encryption) { %><p class="field-error"><%= errors.smtp_encryption %></p><% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field<%= errors.smtp_username ? ' has-error' : '' %>">
+            <label for="settings-smtp-username">SMTP-Benutzername <span class="field-optional">optional</span></label>
+            <input id="settings-smtp-username" name="smtp_username" type="text" value="<%= values.smtp_username || '' %>" maxlength="255" autocomplete="off" spellcheck="false">
+            <% if (errors.smtp_username) { %><p class="field-error"><%= errors.smtp_username %></p><% } %>
+            <p class="field-hint">Leer lassen, wenn der Mailserver ohne Anmeldung arbeitet.</p>
+          </div>
+          <div class="field<%= errors.smtp_password ? ' has-error' : '' %>">
+            <label for="settings-smtp-password">SMTP-Passwort<% if (values.smtp_password_set) { %> <span class="field-optional">gespeichert</span><% } %></label>
+            <input id="settings-smtp-password" name="smtp_password" type="password" value="" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="<%= values.smtp_password_set ? 'Passwort gespeichert – leer lassen zum Behalten' : 'Passwort eingeben' %>">
+            <% if (errors.smtp_password) { %><p class="field-error"><%= errors.smtp_password %></p><% } %>
+            <p class="field-hint">
+              <% if (values.smtp_password_set) { %>
+                Ein SMTP-Passwort ist gespeichert und wird hier nie angezeigt. Leer lassen, um es zu behalten; zum Ersetzen ein neues Passwort eingeben.
+              <% } else { %>
+                Wird nur verschlüsselt an den Mailserver gesendet und nie im Klartext angezeigt.
+              <% } %>
+            </p>
+            <% if (values.smtp_password_set) { %>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" name="smtp_remove_password" value="1">
+                  <span>Gespeichertes SMTP-Passwort entfernen (den Benutzernamen dann ebenfalls leeren, falls keine Anmeldung mehr nötig ist)</span>
+                </label>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field<%= errors.mail_from_email ? ' has-error' : '' %>">
+            <label for="settings-mail-from-email">Absenderadresse <span class="field-optional">optional</span></label>
+            <input id="settings-mail-from-email" name="mail_from_email" type="email" value="<%= values.mail_from_email || '' %>" maxlength="254" placeholder="noreply@nitronode.de" autocomplete="off">
+            <% if (errors.mail_from_email) { %><p class="field-error"><%= errors.mail_from_email %></p><% } %>
+            <p class="field-hint">Wird als Absender für Bestätigungs- und Testmails verwendet.</p>
+          </div>
+          <div class="field<%= errors.mail_from_name ? ' has-error' : '' %>">
+            <label for="settings-mail-from-name">Absendername <span class="field-optional">optional</span></label>
+            <input id="settings-mail-from-name" name="mail_from_name" type="text" value="<%= values.mail_from_name || '' %>" maxlength="100" placeholder="<%= site.name %>">
+            <% if (errors.mail_from_name) { %><p class="field-error"><%= errors.mail_from_name %></p><% } %>
+            <p class="field-hint">Anzeigename im Postfach. Leer lassen für den Seitennamen.</p>
+          </div>
+        </div>
+
+        <div class="field<%= errors.email_verification ? ' has-error' : '' %>">
+          <label class="check">
+            <input type="checkbox" name="email_verification" value="1"<%= values.email_verification === '1' ? ' checked' : '' %>>
+            <span>E-Mail-Bestätigung bei Registrierung einschalten</span>
+          </label>
+          <% if (errors.email_verification) { %><p class="field-error"><%= errors.email_verification %></p><% } %>
+          <p class="field-hint">Wenn eingeschaltet, sendet NitroNode nach der Registrierung einen 6-stelligen Code per E-Mail. Das Konto wird erst nach der Eingabe bestätigt (15 Minuten gültig, höchstens 5 Versuche). Mit FeatherPanel wird das Panel-Konto erst nach der Bestätigung angelegt; das Einmal-Passwort bleibt erhalten. Standard ist ausgeschaltet. Zum Einschalten muss der Mailversand vollständig eingerichtet sein.</p>
+        </div>
+      </fieldset>
+
       <fieldset class="setup-fieldset">
         <legend>Hinweisbalken &amp; Registrierung</legend>
         <div class="field">
@@ -307,6 +411,20 @@
         <button class="btn btn-primary btn-sm" type="submit">Einstellungen speichern <%- include('../partials/arrow') %></button>
       </div>
     </form>
+
+    <div class="admin-testmail" id="testmail">
+      <p class="mono-label">Testmail</p>
+      <h3>Mailversand testen</h3>
+      <p class="field-hint">Sendet eine Testmail mit den gespeicherten SMTP-Daten an die eingegebene Adresse. Bitte die Einstellungen zuerst speichern.</p>
+      <form class="admin-form" method="post" action="/admin/einstellungen/testmail" autocomplete="off">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field">
+          <label for="settings-test-email">Empfängeradresse</label>
+          <input id="settings-test-email" name="test_email" type="email" required maxlength="254" placeholder="du@example.de">
+        </div>
+        <button class="btn btn-secondary btn-sm" type="submit">Testmail senden <%- include('../partials/arrow') %></button>
+      </form>
+    </div>
   </section>
 
   <aside class="admin-panel admin-info-panel">
@@ -323,6 +441,8 @@
       <p>Dienste, Namen, Links und Reihenfolge pflegst du unter <a href="/admin/status">Statusdienste</a>. Der Gesamtstatus wird automatisch berechnet: Störung vor Beeinträchtigung vor Wartung vor Betriebsbereit.</p>
       <h3>Kontaktpostfach</h3>
       <p>Das Formular speichert Nachrichten in der Datenbank. Es wird keine E-Mail-Benachrichtigung versendet – neue Nachrichten erscheinen unter „Nachrichten“ und als Zähler in der Navigation.</p>
+      <h3>E-Mail &amp; Bestätigung</h3>
+      <p>SMTP wird für Testmails und die optionale E-Mail-Bestätigung bei der Registrierung genutzt. Der Schalter ist standardmäßig aus; ohne vollständige SMTP-Daten lässt er sich nicht einschalten. Ist die Bestätigung eingeschaltet, wird das Konto erst nach dem 6-stelligen Code aktiv, und mit FeatherPanel entsteht das Panel-Konto erst nach der Bestätigung. Beim Ausschalten werden offene Bestätigungen automatisch freigeschaltet.</p>
       <h3>FeatherPanel</h3>
       <p>Mit FeatherPanel-Adresse und API-Key erhalten neue Nutzer bei der Registrierung automatisch einen Panel-Zugang. Das zufällige Passwort wird nur einmal auf der Kontoseite angezeigt; wer es vergisst, wendet sich an den Entwickler Vxlancity. Ohne Key funktioniert die Registrierung wie bisher nur mit NitroNode-Konto.</p>
       <h3>Adminzugang</h3>

@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   panel_user_id TEXT NOT NULL DEFAULT '',
   panel_user_uuid TEXT NOT NULL DEFAULT '',
   panel_created_at TEXT,
+  email_verified_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -83,6 +84,18 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON contact_messages(status);
 
+CREATE TABLE IF NOT EXISTS email_verifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  email TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_email_verifications_user_id ON email_verifications(user_id);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
@@ -132,9 +145,15 @@ function migrate(db) {
   for (const [name, sql] of panelColumns) {
     if (!userColumns.some((column) => column.name === name)) db.exec(sql);
   }
+  // Version 1.5.0: E-Mail-Bestätigung. Bestehende Konten gelten als bestätigt,
+  // offene Bestätigungen bleiben bei NULL (nur bei der Erweiterung der Spalte).
+  if (!userColumns.some((column) => column.name === 'email_verified_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
+    db.exec('UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL');
+  }
   db.prepare(
-    `INSERT INTO settings (key, value, updated_at) VALUES ('schema_version', '3', ?)
-     ON CONFLICT(key) DO UPDATE SET value = '3', updated_at = excluded.updated_at`
+    `INSERT INTO settings (key, value, updated_at) VALUES ('schema_version', '4', ?)
+     ON CONFLICT(key) DO UPDATE SET value = '4', updated_at = excluded.updated_at`
   ).run(new Date().toISOString());
 }
 

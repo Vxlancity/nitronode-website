@@ -114,7 +114,7 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       assert.equal(theme.status, 200);
       assert.match(theme.text, /--bg:#060914/);
       assert.equal(data.getSetting(db, 'setup_complete'), '0');
-      assert.equal(data.getSetting(db, 'schema_version'), '3');
+      assert.equal(data.getSetting(db, 'schema_version'), '4');
       assert.equal(data.listTeam(db).length, 5);
       assert.equal(data.listServices(db).length, 3);
     });

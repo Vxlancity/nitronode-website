@@ -55,9 +55,19 @@
               Du hast schon ein Konto? <a href="/login">Jetzt anmelden</a>
             </p>
 
+            <% if (emailVerificationEnabled && mailConfigured) { %>
+              <div class="form-alert form-alert--info" role="note">
+                <span><strong>E-Mail-Bestätigung:</strong> Nach der Registrierung senden wir dir einen 6-stelligen Code an deine E-Mail-Adresse. Dein Konto wird erst nach Eingabe des Codes aktiv. Der Code ist 15 Minuten gültig.</span>
+              </div>
+            <% } %>
+
             <% if (featherpanelConfigured) { %>
               <div class="form-alert form-alert--info" role="note">
-                <span><strong>FeatherPanel-Zugang inklusive:</strong> Nach der Registrierung wird automatisch ein FeatherPanel-Konto mit einem zufälligen Passwort für dich angelegt. Das Passwort wird dir <strong>nur einmal</strong> angezeigt – bitte sofort kopieren oder speichern. Wenn du es vergisst, kann es nicht wiederhergestellt werden; melde dich dann beim Entwickler Vxlancity.</span>
+                <% if (emailVerificationEnabled) { %>
+                  <span><strong>FeatherPanel-Zugang inklusive:</strong> Nach der Bestätigung deiner E-Mail-Adresse wird automatisch ein FeatherPanel-Konto mit einem zufälligen Passwort für dich angelegt. Das Passwort wird dir <strong>nur einmal</strong> angezeigt – bitte sofort kopieren oder speichern. Wenn du es vergisst, kann es nicht wiederhergestellt werden; melde dich dann beim Entwickler Vxlancity.</span>
+                <% } else { %>
+                  <span><strong>FeatherPanel-Zugang inklusive:</strong> Nach der Registrierung wird automatisch ein FeatherPanel-Konto mit einem zufälligen Passwort für dich angelegt. Das Passwort wird dir <strong>nur einmal</strong> angezeigt – bitte sofort kopieren oder speichern. Wenn du es vergisst, kann es nicht wiederhergestellt werden; melde dich dann beim Entwickler Vxlancity.</span>
+                <% } %>
               </div>
             <% } %>
 
@@ -71,6 +81,11 @@
             <% if (!registrationOpen) { %>
               <div class="auth-closed">
                 <p>Die Registrierung neuer Konten ist derzeit geschlossen. Bestehende Konten kannst du weiterhin nutzen.</p>
+                <a class="btn btn-secondary btn-block" href="/login">Zur Anmeldung <%- include('partials/arrow') %></a>
+              </div>
+            <% } else if (emailVerificationEnabled && !mailConfigured) { %>
+              <div class="auth-closed">
+                <p>Die E-Mail-Bestätigung ist eingeschaltet, aber der Mailversand ist derzeit nicht eingerichtet. Neue Registrierungen sind deshalb gerade nicht möglich. Es wurde kein Konto angelegt. Bitte wende dich an den Support.</p>
                 <a class="btn btn-secondary btn-block" href="/login">Zur Anmeldung <%- include('partials/arrow') %></a>
               </div>
             <% } else { %>

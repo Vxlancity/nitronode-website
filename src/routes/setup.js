@@ -445,10 +445,10 @@ module.exports = function setupRoutes({ db, config, limiters }) {
       }
       const result = db
         .prepare(
-          `INSERT INTO users (name, email, password_hash, role, is_blocked, created_at, updated_at)
-           VALUES (?, ?, ?, 'admin', 0, ?, ?)`
+          `INSERT INTO users (name, email, password_hash, role, is_blocked, email_verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, 'admin', 0, ?, ?, ?)`
         )
-        .run(name, email, passwordHash, now, now);
+        .run(name, email, passwordHash, now, now, now);
       data.writeAudit(
         db,
         null,

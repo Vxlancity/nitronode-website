@@ -2,6 +2,30 @@
 
 Alle wichtigen Änderungen an NitroNode. Die Version steht zentral in `package.json`.
 
+## [1.5.0] – 2026-12-29
+
+### Neu
+
+- **SMTP-Mailversand im Adminbereich:** Unter **Admin → Einstellungen → E-Mail & Bestätigung** stellen Administratoren SMTP-Host, Port, Verschlüsselung (STARTTLS oder SSL/TLS), Benutzername, Passwort, Absenderadresse und Absendername ein. Der Mailversand nutzt ausschließlich Node-Bordmittel (`net`, `tls`) mit eigener schlanker SMTP-Implementierung (EHLO, STARTTLS, implizites TLS, AUTH PLAIN/LOGIN, MAIL/RCPT/DATA/QUIT, 15-Sekunden-Zeitlimit, Zertifikatsprüfung aktiv) – keine neue Abhängigkeit.
+- **SMTP-Passwort wie der FeatherPanel-Key:** Das Passwort wird nur in der lokalen SQLite-Datenbank gespeichert, im Adminformular nie angezeigt (leer lassen behält es, Checkbox entfernt es zusammen mit dem Benutzernamen) und erscheint nie in Gäste-Seiten, Protokollen, Fehlermeldungen, Sitzungen, `site-content.json`, `dist/` oder `nitronode-static.zip`. Auch die übrigen SMTP- und Absenderdaten bleiben aus Snapshot und statischem Export heraus.
+- **Testmail-Funktion:** „Testmail senden“ an eine eingegebene Adresse nutzt die gespeicherten SMTP-Daten und meldet verständlich Erfolg oder Fehler (z. B. Anmeldung fehlgeschlagen, Empfänger abgelehnt, Server nicht erreichbar). Nur Administratoren; Moderatoren und Gäste erhalten `403`.
+- **Optionale E-Mail-Bestätigung bei Registrierung:** Der Schalter ist standardmäßig aus; Registrierungen laufen dann wie bisher ohne Mail. Eingeschaltet sendet NitroNode nach der Registrierung einen 6-stelligen Code per E-Mail an die angegebene Adresse. Das Konto bleibt bis zur Code-Eingabe unter `/register/bestaetigen` unbestätigt; der Code ist 15 Minuten gültig, an die E-Mail-Adresse gebunden, höchstens 5-mal falsch eingebbar und wird nur als HMAC-SHA256-Hash gespeichert. „Neuen Code anfordern“ (`/register/bestaetigen/neu`) erzeugt einen neuen Code und antwortet generisch; unbestätigte Konten werden bei der Anmeldung abgewiesen und auf die Bestätigungsseite verwiesen.
+- **FeatherPanel sauber integriert:** Bei eingeschalteter E-Mail-Bestätigung entsteht das lokale Konto zunächst unbestätigt; ein FeatherPanel-Konto wird erst nach erfolgreicher Code-Bestätigung angelegt. Schlägt die Panel-Anlage bei der Bestätigung fehl, wird das lokale unbestätigte Konto entfernt und die verständliche Panel-Fehlermeldung mit Vxlancity-Hinweis angezeigt; das Einmal-Passwort bleibt auf `/konto` genau einmal sichtbar. Ohne Bestätigung bleibt der bisherige Ablauf mit Panel-Anlage direkt bei der Registrierung erhalten.
+- **Schutz vor hängenden Konten und Aussperren:** Lässt sich der Schalter ohne vollständige SMTP-Daten nicht einschalten (Admin-Speichern antwortet `422`); ist die Bestätigung in der Datenbank eingeschaltet, aber SMTP fehlt, zeigt das Admin-Dashboard und das Registrierungsformular eine klare Warnung, und `POST /register` legt mit `503` kein Konto an. Scheitert der Mailversand, wird das eben angelegte lokale Konto sofort gelöscht (`502`, kein FeatherPanel-Aufruf, keine Sitzung, kein Protokolleintrag). Beim Ausschalten der Bestätigung werden alle unbestätigten Konten freigeschaltet und offene Codes entfernt.
+- **Datenbankschema 4:** `users` erhält `email_verified_at`; bestehende Konten bekommen bei der Migration automatisch `created_at` als Bestätigungszeitpunkt, offene unbestätigte Konten bleiben `NULL`. Neue Tabelle `email_verifications` (per Fremdschlüssel mit `ON DELETE CASCADE` an `users` gebunden, Index auf `user_id`).
+- **Release-Assets:** `nitronode-1.5.0.tar.gz` (vollständige Server-App), `nitronode-static-1.5.0.zip` (echte öffentliche Website) und `checksums.txt`.
+
+### Sicherheit
+
+- SMTP-Passwort und Zugangsdaten liegen ausschließlich in der lokalen SQLite-Datenbank; das Passwort wird nie im Klartext an Gäste oder ins Protokoll gegeben und in keiner Ansicht, Fehlermeldung oder Exportdatei ausgegeben. Der SMTP-Client bricht bei STARTTLS-Zwang ab, bevor Zugangsdaten gesendet werden, wenn der Server kein STARTTLS anbietet, und prüft TLS-Zertifikate (`rejectUnauthorized: true`).
+- Bestätigungscodes werden nur als HMAC-SHA256 (`SESSION_SECRET` + E-Mail + Code) gespeichert; Fehlermeldungen und Weiterleitungen enthalten niemals den Code oder das Passwort. Zusätzliche Rate-Limits für Code-Prüfung/Neuanforderung (20 pro 15 Minuten) und Testmail (10 pro 15 Minuten). Unbestätigte Konten erhalten keine Sitzung und keinen FeatherPanel-Zugang.
+
+### Tests und Dokumentation
+
+- Neue Testdatei `tests/email.test.js` (10 Tests): E-Mail-Validierung und Passwort-Handling, SMTP-Client gegen lokale Mock-Server (AUTH PLAIN/LOGIN, echtes TLS mit Testzertifikat, STARTTLS-Zwang ohne Zugangsdaten-Leak, Auth-/Empfänger-/Verbindungsfehler), Admin-Einstellungen inklusive Testmail, Passwort nie im HTML/Protokoll/Snapshot/Export, Moderator-Sperre; Bestätigung aus/an; kompletter Bestätigungsablauf mit Fehlern, Ablauf, 5-Versuche-Limit, neuem Code und E-Mail-Bindung; SMTP fehlt; Versandfehler mit Aufräumen und Freischalten beim Ausschalten; FeatherPanel-Fehler bei der Bestätigung; Datenbankmigration.
+- Setup-, Updater-, Static-Export- und Upload-Tests angepasst (Schema-Version 4, keine SMTP-/Mail-Einstellungen im Snapshot oder statischen Export, `src/mailer.js` und `src/email-verification.js` im Upload-Ordner). Insgesamt 71 Tests in acht Dateien.
+- README, Changelog, ANLEITUNG im Upload-Ordner und Version auf 1.5.0 aktualisiert.
+
 ## [1.4.0] – 2026-12-29
 
 ### Neu

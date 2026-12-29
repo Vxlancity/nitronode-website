@@ -97,11 +97,11 @@ function seedDefaults(db) {
   // Schema-Version festhalten, damit Migrationen und Updater den Stand erkennen.
   db.prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(
     'schema_version',
-    '3',
+    '4',
     now
   );
   db.prepare(
-    "UPDATE settings SET value = '3', updated_at = ? WHERE key = 'schema_version' AND value <> '3'"
+    "UPDATE settings SET value = '4', updated_at = ? WHERE key = 'schema_version' AND value <> '4'"
   ).run(now);
 }
 
@@ -149,9 +149,9 @@ function ensureAdmin(db, config, { resetPassword = false, actorName = 'System' }
     db.prepare(
       `UPDATE users
        SET password_hash = ?, role = 'admin', is_blocked = 0, failed_login_attempts = 0,
-           locked_until = NULL, updated_at = ?
+           locked_until = NULL, email_verified_at = COALESCE(email_verified_at, ?), updated_at = ?
        WHERE id = ?`
-    ).run(passwordHash, now, existing.id);
+    ).run(passwordHash, now, now, existing.id);
     // Nach einem Passwort-Reset dürfen alte Sitzungen nicht weiter gültig bleiben.
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(existing.id);
     db.prepare(
@@ -167,10 +167,10 @@ function ensureAdmin(db, config, { resetPassword = false, actorName = 'System' }
 
   const result = db
     .prepare(
-      `INSERT INTO users (name, email, password_hash, role, is_blocked, created_at, updated_at)
-       VALUES (?, ?, ?, 'admin', 0, ?, ?)`
+      `INSERT INTO users (name, email, password_hash, role, is_blocked, email_verified_at, created_at, updated_at)
+       VALUES (?, ?, ?, 'admin', 0, ?, ?, ?)`
     )
-    .run('Vxlancity', email, passwordHash, now, now);
+    .run('Vxlancity', email, passwordHash, now, now, now);
 
   db.prepare(
     `INSERT INTO audit_log (actor_id, actor_name, action, target_type, target_id, details, created_at)
