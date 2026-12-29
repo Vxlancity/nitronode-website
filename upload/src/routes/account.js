@@ -18,7 +18,8 @@ module.exports = function accountRoutes({ db, config, limiters }) {
       .get(userId, Date.now()).count;
   }
 
-  function renderAccount(req, res, { passwordErrors = {}, formError = '', status = 200 } = {}) {
+  function renderAccount(req, res, { passwordErrors = {}, formError = '', status = 200, panelSecret = null } = {}) {
+    const settings = data.readSettings(db);
     return res.status(status).render('konto', {
       pageTitle: 'Mein Konto | NitroNode',
       metaDescription: 'Dein NitroNode-Konto.',
@@ -27,10 +28,21 @@ module.exports = function accountRoutes({ db, config, limiters }) {
       passwordErrors,
       formError,
       activeSessions: activeSessionCount(req.user.id),
+      panelSecret,
+      featherpanelConfigured: res.locals.featherpanelConfigured,
+      supportEmail: settings.site_contact_email || settings.support_email || '',
     });
   }
 
-  router.get('/konto', requireAuth, (req, res) => renderAccount(req, res));
+  router.get('/konto', requireAuth, (req, res) => {
+    // Einmal-Passwort genau einmal ausliefern und danach aus der Sitzung löschen.
+    let panelSecret = null;
+    if (req.session && req.session.featherpanelSecret) {
+      panelSecret = req.session.featherpanelSecret;
+      delete req.session.featherpanelSecret;
+    }
+    return renderAccount(req, res, { panelSecret });
+  });
 
   router.post('/konto/password', passwordLimiter, requireAuth, async (req, res) => {
     const { currentPassword, newPassword, errors } = validatePasswordChange(req.body);

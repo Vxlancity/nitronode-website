@@ -119,6 +119,52 @@
       </fieldset>
 
       <fieldset class="setup-fieldset">
+        <legend>FeatherPanel-Anbindung</legend>
+        <p class="field-hint">Mit Adresse und API-Key legt NitroNode bei jeder Registrierung automatisch ein FeatherPanel-Konto mit einem zufälligen Passwort an. Das Passwort wird dem Nutzer genau einmal angezeigt und nirgends gespeichert.</p>
+
+        <% if (featherpanelConfigured) { %>
+          <div class="admin-hint admin-hint--ok">
+            <strong>FeatherPanel ist eingerichtet.</strong>
+            <span>Neue Registrierungen erhalten automatisch einen FeatherPanel-Zugang mit einmaligem Passwort.</span>
+          </div>
+        <% } else { %>
+          <div class="admin-hint admin-hint--warn">
+            <strong>FeatherPanel-Anbindung fehlt.</strong>
+            <span>Registrierungen legen derzeit nur ein NitroNode-Konto an. Bitte FeatherPanel-Adresse und API-Key eintragen und speichern, damit automatisch Panel-Konten erstellt werden.</span>
+          </div>
+        <% } %>
+
+        <div class="field<%= errors.featherpanel_url ? ' has-error' : '' %>">
+          <label for="settings-featherpanel-url">FeatherPanel-Adresse <span class="field-optional">optional</span></label>
+          <input id="settings-featherpanel-url" name="featherpanel_url" type="url" value="<%= values.featherpanel_url || '' %>" maxlength="300" placeholder="https://panel.nitronode.de" autocomplete="off">
+          <% if (errors.featherpanel_url) { %><p class="field-error"><%= errors.featherpanel_url %></p><% } %>
+          <p class="field-hint">Vollständige Adresse des FeatherPanel, z. B. <code>https://panel.nitronode.de</code> (ohne <code>/api</code> am Ende).</p>
+        </div>
+
+        <div class="field<%= errors.featherpanel_api_key ? ' has-error' : '' %>">
+          <label for="settings-featherpanel-key">FeatherPanel-API-Key<% if (values.featherpanel_key_set) { %> <span class="field-optional">gespeichert</span><% } %></label>
+          <input id="settings-featherpanel-key" name="featherpanel_api_key" type="password" value="" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="<%= values.featherpanel_key_set ? 'API-Key gespeichert – leer lassen zum Behalten' : 'API-Key eingeben' %>">
+          <% if (errors.featherpanel_api_key) { %><p class="field-error"><%= errors.featherpanel_api_key %></p><% } %>
+          <p class="field-hint">
+            <% if (values.featherpanel_key_set) { %>
+              Ein API-Key ist gespeichert und wird hier nie angezeigt. Leer lassen, um ihn zu behalten; zum Ersetzen einen neuen Key eingeben.
+            <% } else { %>
+              API-Key aus dem FeatherPanel (Account → API keys). Der Key braucht die Berechtigung <code>admin.users.create</code>.
+            <% } %>
+            Er wird nur im Adminbereich verwendet und nie an Gäste oder in den statischen Export ausgeliefert.
+          </p>
+          <% if (values.featherpanel_key_set) { %>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" name="featherpanel_remove_key" value="1">
+                <span>Gespeicherten API-Key entfernen (FeatherPanel-Anbindung ausschalten)</span>
+              </label>
+            </div>
+          <% } %>
+        </div>
+      </fieldset>
+
+      <fieldset class="setup-fieldset">
         <legend>Hinweisbalken &amp; Registrierung</legend>
         <div class="field">
           <label class="check">
@@ -277,6 +323,8 @@
       <p>Dienste, Namen, Links und Reihenfolge pflegst du unter <a href="/admin/status">Statusdienste</a>. Der Gesamtstatus wird automatisch berechnet: Störung vor Beeinträchtigung vor Wartung vor Betriebsbereit.</p>
       <h3>Kontaktpostfach</h3>
       <p>Das Formular speichert Nachrichten in der Datenbank. Es wird keine E-Mail-Benachrichtigung versendet – neue Nachrichten erscheinen unter „Nachrichten“ und als Zähler in der Navigation.</p>
+      <h3>FeatherPanel</h3>
+      <p>Mit FeatherPanel-Adresse und API-Key erhalten neue Nutzer bei der Registrierung automatisch einen Panel-Zugang. Das zufällige Passwort wird nur einmal auf der Kontoseite angezeigt; wer es vergisst, wendet sich an den Entwickler Vxlancity. Ohne Key funktioniert die Registrierung wie bisher nur mit NitroNode-Konto.</p>
       <h3>Adminzugang</h3>
       <p>Der Adminbereich ist nur für angemeldete Konten mit der Rolle Moderator oder Administrator erreichbar. Zusätzlich kann in der <code>.env</code> mit <code>ADMIN_ALLOWED_IPS</code> eine IP-Freigabe erzwungen werden.</p>
     </div>

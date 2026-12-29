@@ -2,6 +2,27 @@
 
 Alle wichtigen Änderungen an NitroNode. Die Version steht zentral in `package.json`.
 
+## [1.4.0] – 2026-12-29
+
+### Neu
+
+- **FeatherPanel-Anbindung im Adminbereich und Setup:** Unter **Admin → Einstellungen → FeatherPanel-Anbindung** (optional auch im Setup-Schritt „Website“) werden die FeatherPanel-Adresse und ein FeatherPanel-API-Key gespeichert. Der Key wird im Formular nie angezeigt: leer lassen behält ihn, eine Checkbox entfernt ihn. Eine Statusanzeige meldet „FeatherPanel ist eingerichtet“ oder deutlich „FeatherPanel-Anbindung fehlt“; dasselbe Warndashboard erscheint auf der Admin-Übersicht, solange die Anbindung fehlt. Die Einstellungen werden nur im Adminbereich (Rolle Administrator) bearbeitet.
+- **Automatische FeatherPanel-Konten bei der Registrierung:** Ist die Anbindung eingerichtet, legt jede Registrierung zusätzlich einen Benutzer im FeatherPanel über die Admin-API an (`PUT /api/admin/users`, `Authorization: Bearer <API-Key>`, 10-Sekunden-Zeitlimit). Der Benutzername wird aus Name/E-Mail erzeugt (`name_xxxx`), das Passwort ist ein zufälliges, 20 Zeichen langes Passwort mit Groß-/Kleinbuchstaben, Ziffern und Sonderzeichen. Das lokale NitroNode-Konto behält das selbst gewählte Passwort.
+- **Einmal-Passwort und Hinweis auf Vxlancity:** Nach der Registrierung zeigt `/konto` das FeatherPanel-Passwort genau einmal an („nur einmal sichtbar“) mit der Bitte, es sofort zu kopieren oder zu speichern. Beim ersten Anzeigen wird es aus der Sitzung gelöscht, nicht in der Datenbank gespeichert und erscheint weder im Protokoll noch in Admin-Ansichten. Wer es vergisst, kann es nicht wiederherstellen lassen und wird überall auf den Entwickler **Vxlancity** (GitHub: https://github.com/Vxlancity) und die Support-Adresse verwiesen; der Hinweis bleibt dauerhaft im Konto sichtbar.
+- **Fehlerfälle ohne halben Account:** Falscher Key (401), fehlende Berechtigung (403), nicht erreichbares Panel/Zeitüberschreitung, vergebener Benutzername oder bereits vorhandene E-Mail im Panel (409) sowie Panel-Fehler (5xx) werden abgefangen. Der Nutzer sieht eine verständliche Meldung, dass kein Konto angelegt wurde, und den Hinweis auf Vxlancity; das lokale Konto wird sofort wieder gelöscht, es entsteht keine Sitzung. Ohne API-Key funktioniert die Registrierung unverändert.
+- **Datenbankschema 3:** `users` erhält `panel_username`, `panel_user_id`, `panel_user_uuid` und `panel_created_at` (Verknüpfung zum FeatherPanel-Konto, ohne Passwort). Bestehende Datenbanken bekommen die Spalten automatisch per Migration.
+- **Release-Assets:** `nitronode-1.4.0.tar.gz` (vollständige Server-App), `nitronode-static-1.4.0.zip` (echte öffentliche Website) und `checksums.txt`.
+
+### Sicherheit
+
+- FeatherPanel-Adresse und API-Key liegen ausschließlich in der lokalen SQLite-Datenbank (`settings`). Sie werden nie an Gäste oder öffentliche Seiten ausgeliefert, nie im Protokoll gespeichert und nicht in `site-content.json`, `dist/` oder `nitronode-static.zip` exportiert; der Inhaltssnapshot enthält keine FeatherPanel-Einstellungen. Der Key wird im Adminformular nicht zurückgegeben und kann nur von Administratoren gesetzt, ersetzt oder entfernt werden. Das Einmalpasswort wird nur bis zur ersten Anzeige in der serverseitigen Sitzung gehalten.
+
+### Tests und Dokumentation
+
+- Neue Testdatei `tests/featherpanel.test.js` (5 Tests): Validierung von Adresse/Key, Zufallspasswort und Benutzername; Admin-Einstellungen (Key speichern, nie im HTML/Protokoll/Snapshot/Export, behalten/entfernen); Registrierung gegen ein gemocktes FeatherPanel (Bearer-Key, Anfrageformat, Kontoverknüpfung, Einmal-Passwort genau einmal und danach aus Sitzung/Datenbank verschwunden, auch für Admins nicht sichtbar, dauerhafter Vxlancity-Hinweis); Registrierung ohne Key; Fehlerfälle (401, 403, 409 Benutzername/E-Mail, 500, Panel nicht erreichbar) ohne halbes Konto und ohne Sitzung.
+- Setup-, Statischer-Export-, Updater- und Upload-Tests angepasst (Setup-Felder für die optionale Anbindung inklusive Key-Prüfung in Zusammenfassung/Abschluss, kein FeatherPanel-Key im statischen Export oder Snapshot, Schema-Version 3, `src/featherpanel.js` im Upload-Ordner). Insgesamt 61 Tests in sieben Dateien.
+- README, Changelog und Version auf 1.4.0 aktualisiert.
+
 ## [1.3.0] – 2026-12-28
 
 ### Neu

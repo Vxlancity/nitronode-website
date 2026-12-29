@@ -557,6 +557,8 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     setSetting.run('support_email', 'export@example.test', now);
     setSetting.run('announcement', 'Hinweis aus dem lokalen Setup', now);
     setSetting.run('announcement_on', '1', now);
+    setSetting.run('featherpanel_url', 'https://panel.example.test', now);
+    setSetting.run('featherpanel_api_key', 'fp_export_secret_123456', now);
 
     const member = db.prepare('SELECT id FROM team_members ORDER BY sort_order ASC, id ASC LIMIT 1').get();
     db.prepare('UPDATE team_members SET name = ?, role = ?, area = ?, avatar = ? WHERE id = ?').run(
@@ -624,6 +626,13 @@ test('Statischer Export übernimmt Einstellungen, Team, Status und Bilder aus de
     }
     assert.equal(distFiles.some((file) => file.includes('nitronode.db')), false);
 
+    // FeatherPanel-API-Key und -Adresse dürfen nie im statischen Export landen.
+    for (const file of distFiles) {
+      const content = fs.readFileSync(path.join(outDir, file), 'utf8');
+      assert.equal(content.includes('fp_export_secret_123456'), false, `${file} darf den FeatherPanel-API-Key nicht enthalten`);
+      assert.equal(content.includes('panel.example.test'), false, `${file} darf die FeatherPanel-Adresse nicht enthalten`);
+    }
+
     assertZipMatchesDist(zipPath, outDir);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
@@ -648,8 +657,10 @@ test('Inhaltssnapshot site-content.json enthält echte öffentliche Inhalte und 
   }
   assert.doesNotMatch(raw, /password_hash|nitronode\.sid|admin@nitronode\.de/i, 'Keine Zugangsdaten im Snapshot');
   assert.equal('update_last_check' in snapshot.settings, false, 'Interne Einstellungen gehören nicht in den Snapshot');
+  assert.equal('featherpanel_api_key' in snapshot.settings, false, 'FeatherPanel-API-Key gehört nicht in den Snapshot');
+  assert.equal('featherpanel_url' in snapshot.settings, false, 'FeatherPanel-Adresse gehört nicht in den Snapshot');
   for (const key of Object.keys(snapshot.settings)) {
-    assert.doesNotMatch(key, /^(update_|schema_version$|.*_seeded$)/, `Interne Einstellung im Snapshot: ${key}`);
+    assert.doesNotMatch(key, /^(update_|featherpanel_|schema_version$|.*_seeded$)/, `Interne Einstellung im Snapshot: ${key}`);
   }
 });
 

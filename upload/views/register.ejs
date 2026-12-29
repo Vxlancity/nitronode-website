@@ -55,6 +55,12 @@
               Du hast schon ein Konto? <a href="/login">Jetzt anmelden</a>
             </p>
 
+            <% if (featherpanelConfigured) { %>
+              <div class="form-alert form-alert--info" role="note">
+                <span><strong>FeatherPanel-Zugang inklusive:</strong> Nach der Registrierung wird automatisch ein FeatherPanel-Konto mit einem zufälligen Passwort für dich angelegt. Das Passwort wird dir <strong>nur einmal</strong> angezeigt – bitte sofort kopieren oder speichern. Wenn du es vergisst, kann es nicht wiederhergestellt werden; melde dich dann beim Entwickler Vxlancity.</span>
+              </div>
+            <% } %>
+
             <% if (formError) { %>
               <div class="form-alert" role="alert">
                 <span class="flash-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9M10 15.5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>

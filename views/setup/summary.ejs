@@ -14,6 +14,7 @@
         <div><dt>Kontaktadresse</dt><dd><%= website.site_contact_email %></dd></div>
         <div><dt>Social-/GitHub-Link</dt><dd><%= website.site_github || '–' %></dd></div>
         <div><dt>Logo / Favicon</dt><dd><%= website.logo_data ? 'Logo hinterlegt' : 'Kein Logo' %> · <%= website.favicon_data ? 'Favicon hinterlegt' : 'Kein Favicon' %></dd></div>
+        <div><dt>FeatherPanel</dt><dd><%= featherpanelConfigured ? 'Eingerichtet: ' + website.featherpanel_url : 'Nicht eingerichtet (optional)' %></dd></div>
         <div>
           <dt>Farben</dt>
           <dd>

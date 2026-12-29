@@ -24,6 +24,20 @@
   </div>
 </div>
 
+<% if (!featherpanelConfigured) { %>
+  <div class="admin-hint admin-hint--warn" role="status">
+    <strong>FeatherPanel-Anbindung fehlt.</strong>
+    <span>
+      Bei neuen Registrierungen wird derzeit kein FeatherPanel-Konto angelegt.
+      <% if (dashboard.isAdmin) { %>
+        Adresse und API-Key hinterlegst du unter <a href="/admin/einstellungen">Einstellungen</a>.
+      <% } else { %>
+        Ein Administrator kann die Anbindung unter „Einstellungen“ hinterlegen.
+      <% } %>
+    </span>
+  </div>
+<% } %>
+
 <div class="stat-grid">
   <% if (dashboard.isAdmin) { %>
     <a class="stat-card" href="/admin/nutzer">

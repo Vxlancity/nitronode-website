@@ -97,11 +97,11 @@ function seedDefaults(db) {
   // Schema-Version festhalten, damit Migrationen und Updater den Stand erkennen.
   db.prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(
     'schema_version',
-    '2',
+    '3',
     now
   );
   db.prepare(
-    "UPDATE settings SET value = '2', updated_at = ? WHERE key = 'schema_version' AND value = '1'"
+    "UPDATE settings SET value = '3', updated_at = ? WHERE key = 'schema_version' AND value <> '3'"
   ).run(now);
 }
 

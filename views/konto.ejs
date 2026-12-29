@@ -17,6 +17,35 @@
 
   <%- include('partials/flash') %>
 
+  <% if (panelSecret) { %>
+    <section class="section account-secret-section">
+      <div class="container">
+        <article class="account-panel-secret" role="status">
+          <p class="mono-label">FeatherPanel-Zugang</p>
+          <h2>Dein FeatherPanel-Passwort – nur einmal sichtbar</h2>
+          <p class="account-password-lead">Für dein Konto wurde automatisch ein FeatherPanel-Zugang angelegt. Dieses Passwort wird <strong>nur jetzt einmal</strong> angezeigt und nicht gespeichert. Kopiere oder speichere es jetzt – danach kann es weder du noch ein Administrator erneut sehen.</p>
+          <dl class="account-secret-grid">
+            <div>
+              <dt>FeatherPanel-Adresse</dt>
+              <dd><a href="<%= panelSecret.url %>" target="_blank" rel="noopener noreferrer"><%= panelSecret.url %></a></dd>
+            </div>
+            <div>
+              <dt>Benutzername</dt>
+              <dd><code><%= panelSecret.username %></code></dd>
+            </div>
+            <div>
+              <dt>Passwort</dt>
+              <dd><code class="account-secret-value"><%= panelSecret.password %></code></dd>
+            </div>
+          </dl>
+          <div class="account-notice" role="alert">
+            <strong>Passwort vergessen?</strong> Das FeatherPanel-Passwort kann nicht wiederhergestellt werden und wird nie wieder angezeigt. Melde dich dann beim Entwickler <strong>Vxlancity</strong> (GitHub: <a href="<%= site.github %>" target="_blank" rel="noopener noreferrer">github.com/Vxlancity</a>) oder an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+          </div>
+        </article>
+      </div>
+    </section>
+  <% } %>
+
   <section class="section account-section">
     <div class="container account-grid">
       <article class="account-card" data-reveal>
@@ -111,6 +140,26 @@
           </form>
         </div>
       </article>
+
+      <% if (currentUser.panel_username || featherpanelConfigured) { %>
+        <article class="account-featherpanel" data-reveal>
+          <div class="account-card-head">
+            <p class="mono-label">FeatherPanel</p>
+            <span class="mono-label"><%= currentUser.panel_username ? 'Konto verknüpft' : 'Kein Zugang verknüpft' %></span>
+          </div>
+          <h2>FeatherPanel-Zugang</h2>
+          <% if (currentUser.panel_username) { %>
+            <p class="account-featherpanel-name">Benutzername: <code><%= currentUser.panel_username %></code></p>
+            <p class="account-password-lead">Das FeatherPanel-Passwort wird aus Sicherheitsgründen nicht gespeichert und kann hier nicht erneut angezeigt werden.</p>
+          <% } else { %>
+            <p class="account-password-lead">Für dieses Konto wurde kein FeatherPanel-Zugang angelegt. Das kann zum Beispiel daran liegen, dass die Anbindung erst später eingerichtet wurde.</p>
+          <% } %>
+          <div class="account-panel-help">
+            <strong>FeatherPanel-Passwort vergessen?</strong>
+            <p>Das Passwort kann nicht wiederhergestellt werden. Melde dich dann beim Entwickler Vxlancity (GitHub: <a href="<%= site.github %>" target="_blank" rel="noopener noreferrer">github.com/Vxlancity</a>) oder an <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.</p>
+          </div>
+        </article>
+      <% } %>
     </div>
   </section>
 </main>

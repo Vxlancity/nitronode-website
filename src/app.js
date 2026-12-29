@@ -23,6 +23,7 @@ const accountRoutes = require('./routes/account');
 const adminRoutes = require('./routes/admin');
 const setupRoutes = require('./routes/setup');
 const siteSettings = require('./site-settings');
+const featherpanel = require('./featherpanel');
 
 function createApp({ db, config }) {
   const app = express();
@@ -136,6 +137,7 @@ function createApp({ db, config }) {
     res.locals.isDemo = settings.setup_complete !== '1';
     res.locals.extraScript = '';
     res.locals.registrationOpen = settings.registration_open === '1';
+    res.locals.featherpanelConfigured = featherpanel.isConfigured(settings);
     res.locals.staticExport = Boolean(config.staticExport);
     res.locals.currentYear = new Date().getFullYear();
     res.locals.metaDescription = res.locals.site.description;
@@ -270,6 +272,7 @@ function createApp({ db, config }) {
     res.locals.currentPath = res.locals.currentPath || req.path;
     res.locals.siteSettings = res.locals.siteSettings || data.readSettings(db);
     res.locals.registrationOpen = res.locals.siteSettings.registration_open === '1';
+    res.locals.featherpanelConfigured = res.locals.featherpanelConfigured || false;
     res.locals.currentYear = res.locals.currentYear || new Date().getFullYear();
     res.locals.flash = null;
     res.locals.csrfToken = res.locals.csrfToken || '';

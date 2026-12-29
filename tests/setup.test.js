@@ -114,7 +114,7 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       assert.equal(theme.status, 200);
       assert.match(theme.text, /--bg:#060914/);
       assert.equal(data.getSetting(db, 'setup_complete'), '0');
-      assert.equal(data.getSetting(db, 'schema_version'), '2');
+      assert.equal(data.getSetting(db, 'schema_version'), '3');
       assert.equal(data.listTeam(db).length, 5);
       assert.equal(data.listServices(db).length, 3);
     });
@@ -256,6 +256,8 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       color_muted: '#aaaaaa',
       logo_data: '',
       favicon_data: '',
+      featherpanel_url: 'https://panel.example.test/api/',
+      featherpanel_api_key: 'fp_setup_key_1234567890',
     };
 
     await t.test('Website-Schritt: ungültige Eingaben und Bildprüfung', async () => {
@@ -269,6 +271,9 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
         { ...websitePayload, _csrf: token, logo_data: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' },
         { ...websitePayload, _csrf: token, favicon_data: 'data:text/html;base64,PHNjcmlwdD4=' },
         { ...websitePayload, _csrf: token, logo_data: 'data:image/png;base64,' + Buffer.alloc(420 * 1024, 1).toString('base64') },
+        { ...websitePayload, _csrf: token, featherpanel_url: 'kein-link' },
+        { ...websitePayload, _csrf: token, featherpanel_url: '', featherpanel_api_key: 'fp_setup_key_1234567890' },
+        { ...websitePayload, _csrf: token, featherpanel_api_key: 'kurz' },
       ];
       for (const payload of bad) {
         const response = await agent.post('/setup/website').type('form').send(payload);
@@ -334,7 +339,10 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       assert.match(summary.text, /Musterfirma GmbH/);
       assert.match(summary.text, /Webhosting/);
       assert.match(summary.text, /Backups/);
+      assert.match(summary.text, /FeatherPanel/);
+      assert.match(summary.text, /Eingerichtet: https:\/\/panel\.example\.test/);
       assert.doesNotMatch(summary.text, /Starkes-Setup-Passwort/);
+      assert.doesNotMatch(summary.text, /fp_setup_key_1234567890/, 'Der API-Key darf nicht in der Zusammenfassung stehen');
 
       // Noch ist das Setup nicht abgeschlossen.
       assert.equal(data.getSetting(db, 'setup_complete'), '0');
@@ -359,6 +367,9 @@ test('Setup-Assistent, Demo-Vorschau und Sperre nach Abschluss', async (t) => {
       assert.equal(data.getSetting(db, 'color_bg'), '#101010');
       assert.equal(data.getSetting(db, 'legal_hosting'), 'Musterhosting GmbH');
       assert.equal(data.getSetting(db, 'announcement_on'), '1');
+      assert.equal(data.getSetting(db, 'featherpanel_url'), 'https://panel.example.test');
+      assert.equal(data.getSetting(db, 'featherpanel_api_key'), 'fp_setup_key_1234567890');
+      assert.doesNotMatch(finish.text, /fp_setup_key_1234567890/, 'Der API-Key darf nicht auf der Abschlussseite stehen');
       assert.equal(data.listTeam(db).length, 2);
       assert.equal(data.listTeam(db)[1].name, 'Sam Muster');
       assert.ok(data.listTeam(db)[1].avatar.startsWith('data:image/png;base64,'));

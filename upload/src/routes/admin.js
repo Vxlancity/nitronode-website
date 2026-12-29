@@ -24,6 +24,7 @@ const {
   isValidRole,
 } = require('../validation');
 const siteSettings = require('../site-settings');
+const featherpanel = require('../featherpanel');
 
 function parseId(value) {
   if (!/^\d{1,10}$/.test(String(value))) return null;
@@ -840,6 +841,8 @@ module.exports = function adminRoutes({ db, config }) {
     return {
       ...base.website,
       ...base.content,
+      featherpanel_url: base.settings.featherpanel_url || '',
+      featherpanel_key_set: Boolean(base.settings.featherpanel_api_key),
       support_email: base.settings.support_email,
       registration_open: base.settings.registration_open,
       announcement: base.settings.announcement,
@@ -874,15 +877,22 @@ module.exports = function adminRoutes({ db, config }) {
   settingsRouter.post('/', (req, res) => {
     const currentBase = siteSettings.readSiteValues(db, data);
 
-    // Neues Gesamtformular mit Website-, Team- und Recht-Feldern.
+    // Neues Gesamtformular mit Website-, Team-, Recht- und FeatherPanel-Feldern.
     if (typeof req.body.site_name === 'string') {
       const websiteResult = siteSettings.validateWebsite(req.body, currentBase.website);
       const contentResult = siteSettings.validateContent(req.body, { includeServices: false });
-      const errors = { ...websiteResult.errors, ...contentResult.errors };
+      const currentPanel = {
+        url: currentBase.settings.featherpanel_url || '',
+        apiKey: currentBase.settings.featherpanel_api_key || '',
+      };
+      const panelResult = featherpanel.validateSettings(req.body, currentPanel);
+      const errors = { ...websiteResult.errors, ...contentResult.errors, ...panelResult.errors };
       const registrationOpen = req.body.registration_open === '1' ? '1' : '0';
       const mergedValues = {
         ...websiteResult.values,
         ...contentResult.values,
+        featherpanel_url: panelResult.values.url,
+        featherpanel_key_set: Boolean(currentPanel.apiKey),
         support_email: websiteResult.values.site_contact_email,
         registration_open: registrationOpen,
       };
@@ -897,9 +907,13 @@ module.exports = function adminRoutes({ db, config }) {
         });
         return renderSettings(req, res, { status: 422, values: mergedValues, errors });
       }
+      const keyChanged = panelResult.values.apiKey !== currentPanel.apiKey;
+      const panelConfigured = Boolean(panelResult.values.url && panelResult.values.apiKey);
       const applyAll = db.transaction(() => {
         siteSettings.applyWebsiteSettings(db, websiteResult.values);
         siteSettings.applyContentSettings(db, contentResult.values);
+        data.setSetting(db, 'featherpanel_url', panelResult.values.url || '');
+        data.setSetting(db, 'featherpanel_api_key', panelResult.values.apiKey || '');
         data.setSetting(db, 'registration_open', registrationOpen);
         data.writeAudit(
           db,
@@ -907,7 +921,7 @@ module.exports = function adminRoutes({ db, config }) {
           'admin.settings.update',
           'settings',
           null,
-          `Website: ${websiteResult.values.site_name}; Kontakt: ${websiteResult.values.site_contact_email}; Team: ${(contentResult.values.team || []).length} Mitglieder; Registrierung: ${registrationOpen === '1' ? 'offen' : 'geschlossen'}; Hinweis: ${contentResult.values.announcement_on === '1' ? 'aktiv' : 'aus'}`
+          `Website: ${websiteResult.values.site_name}; Kontakt: ${websiteResult.values.site_contact_email}; Team: ${(contentResult.values.team || []).length} Mitglieder; Registrierung: ${registrationOpen === '1' ? 'offen' : 'geschlossen'}; Hinweis: ${contentResult.values.announcement_on === '1' ? 'aktiv' : 'aus'}; FeatherPanel: ${panelConfigured ? 'eingerichtet' : 'nicht eingerichtet'}${keyChanged ? ' (API-Key geändert)' : ''}`
         );
       });
       applyAll();

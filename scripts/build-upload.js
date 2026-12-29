@@ -92,6 +92,13 @@ Nicht enthalten: \`node_modules/\`, \`data/\` (Datenbank und Backups), \`.env\`,
    danach mit \`npm run content:export\` den Snapshot \`site-content.json\`
    aktualisieren, wenn die öffentlichen Seiten ohne Datenbank gebaut werden
    sollen (z. B. auf GitHub Pages).
+6. Optional: **FeatherPanel-Anbindung** unter **Adminbereich → Einstellungen →
+   FeatherPanel-Anbindung** (oder im Setup-Schritt „Website“) mit FeatherPanel-
+   Adresse und API-Key einrichten. Dann legt jede Registrierung automatisch ein
+   FeatherPanel-Konto mit einem zufälligen Passwort an, das der Nutzer genau
+   einmal auf \`/konto\` sieht. Ohne API-Key bleibt die Registrierung wie bisher.
+   Der Key wird nie öffentlich angezeigt und nicht in den statischen Export
+   übernommen.
 
 ## Updater
 

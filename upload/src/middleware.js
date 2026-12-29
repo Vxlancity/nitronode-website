@@ -57,7 +57,7 @@ function loadUser(db, config) {
 
     const user = db
       .prepare(
-        'SELECT id, name, email, role, is_blocked, created_at, last_login_at FROM users WHERE id = ?'
+        'SELECT id, name, email, role, is_blocked, created_at, last_login_at, panel_username, panel_created_at FROM users WHERE id = ?'
       )
       .get(req.session.userId);
 

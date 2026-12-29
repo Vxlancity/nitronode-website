@@ -15,6 +15,10 @@ CREATE TABLE IF NOT EXISTS users (
   failed_login_attempts INTEGER NOT NULL DEFAULT 0,
   locked_until TEXT,
   last_login_at TEXT,
+  panel_username TEXT NOT NULL DEFAULT '',
+  panel_user_id TEXT NOT NULL DEFAULT '',
+  panel_user_uuid TEXT NOT NULL DEFAULT '',
+  panel_created_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -117,9 +121,20 @@ function migrate(db) {
   if (!serviceColumns.some((column) => column.name === 'url')) {
     db.exec("ALTER TABLE services ADD COLUMN url TEXT NOT NULL DEFAULT ''");
   }
+  // Version 1.4.0: Verknüpfung zum FeatherPanel-Konto (ohne Passwort).
+  const userColumns = db.prepare('PRAGMA table_info(users)').all();
+  const panelColumns = [
+    ['panel_username', "ALTER TABLE users ADD COLUMN panel_username TEXT NOT NULL DEFAULT ''"],
+    ['panel_user_id', "ALTER TABLE users ADD COLUMN panel_user_id TEXT NOT NULL DEFAULT ''"],
+    ['panel_user_uuid', "ALTER TABLE users ADD COLUMN panel_user_uuid TEXT NOT NULL DEFAULT ''"],
+    ['panel_created_at', 'ALTER TABLE users ADD COLUMN panel_created_at TEXT'],
+  ];
+  for (const [name, sql] of panelColumns) {
+    if (!userColumns.some((column) => column.name === name)) db.exec(sql);
+  }
   db.prepare(
-    `INSERT INTO settings (key, value, updated_at) VALUES ('schema_version', '2', ?)
-     ON CONFLICT(key) DO UPDATE SET value = '2', updated_at = excluded.updated_at`
+    `INSERT INTO settings (key, value, updated_at) VALUES ('schema_version', '3', ?)
+     ON CONFLICT(key) DO UPDATE SET value = '3', updated_at = excluded.updated_at`
   ).run(new Date().toISOString());
 }
 

@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const { site } = require('../content');
 const { nowIso, safeLocalPath } = require('../helpers');
 const data = require('../data');
+const featherpanel = require('../featherpanel');
 const {
   validateLogin,
   validateRegistration,
@@ -185,6 +186,7 @@ module.exports = function authRoutes({ db, config, limiters }) {
       return renderRegister(req, res, { values, errors, status: 409 });
     }
 
+    const panel = featherpanel.configFromSettings(data.readSettings(db));
     const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
     const now = nowIso();
     let userId;
@@ -205,10 +207,61 @@ module.exports = function authRoutes({ db, config, limiters }) {
       throw error;
     }
 
+    // FeatherPanel-Anbindung: Konto im Panel mit zufälligem Passwort anlegen.
+    // Schlägt das fehl, wird das eben angelegte lokale Konto wieder entfernt,
+    // damit kein halber Account zurückbleibt.
+    let panelAccount = null;
+    if (panel.configured) {
+      const panelPassword = featherpanel.generateRandomPassword();
+      const panelUsername = featherpanel.generateUsername(values.name, values.email);
+      const { firstName, lastName } = featherpanel.splitName(values.name);
+      const panelResult = await featherpanel.createPanelUser(panel, {
+        username: panelUsername,
+        email: values.email,
+        firstName,
+        lastName,
+        password: panelPassword,
+      });
+
+      if (!panelResult.ok) {
+        db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+        return renderRegister(req, res, {
+          values,
+          formError: featherpanel.userMessage(panelResult),
+          status: 502,
+        });
+      }
+
+      try {
+        db.prepare(
+          `UPDATE users
+           SET panel_username = ?, panel_user_id = ?, panel_user_uuid = ?, panel_created_at = ?, updated_at = ?
+           WHERE id = ?`
+        ).run(panelUsername, panelResult.userId || '', panelResult.uuid || '', now, now, userId);
+      } catch (error) {
+        db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+        await featherpanel.deletePanelUser(panel, panelResult.uuid);
+        return renderRegister(req, res, {
+          values,
+          formError: featherpanel.userMessage({ code: 'panel_error' }),
+          status: 502,
+        });
+      }
+
+      panelAccount = { username: panelUsername, password: panelPassword, url: panel.url };
+    }
+
     await regenerateSession(req);
     req.session.userId = userId;
     req.session.csrfToken = newCsrfToken();
-    setFlash(req, 'success', 'Dein Konto wurde erstellt. Willkommen bei NitroNode.');
+    if (panelAccount) req.session.featherpanelSecret = panelAccount;
+    setFlash(
+      req,
+      'success',
+      panelAccount
+        ? 'Dein Konto wurde erstellt. Bitte speichere jetzt dein FeatherPanel-Passwort – es wird nur einmal angezeigt.'
+        : 'Dein Konto wurde erstellt. Willkommen bei NitroNode.'
+    );
     await saveSession(req);
 
     data.writeAudit(
@@ -217,7 +270,9 @@ module.exports = function authRoutes({ db, config, limiters }) {
       'auth.register',
       'user',
       userId,
-      `Konto für ${values.email} erstellt`
+      panelAccount
+        ? `Konto für ${values.email} erstellt; FeatherPanel-Konto ${panelAccount.username} angelegt`
+        : `Konto für ${values.email} erstellt`
     );
     return res.redirect('/konto');
   });

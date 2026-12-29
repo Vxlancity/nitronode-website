@@ -18,6 +18,7 @@ const { nowIso } = require('../helpers');
 const { openDatabase, migrate } = require('../db');
 const { setFlash } = require('../middleware');
 const siteSettings = require('../site-settings');
+const featherpanel = require('../featherpanel');
 
 const STEPS = [
   { key: 'willkommen', no: '01', title: 'Willkommen' },
@@ -474,7 +475,12 @@ module.exports = function setupRoutes({ db, config, limiters }) {
   // 05 Website
   // ---------------------------------------------------------------------------
   function defaultWebsiteValues(db) {
-    return siteSettings.readSiteValues(db, data).website;
+    const settings = data.readSettings(db);
+    return {
+      ...siteSettings.readSiteValues(db, data).website,
+      featherpanel_url: settings.featherpanel_url || '',
+      featherpanel_api_key: settings.featherpanel_api_key || '',
+    };
   }
 
   function websiteLocals(req, extra = {}) {
@@ -508,7 +514,17 @@ module.exports = function setupRoutes({ db, config, limiters }) {
   router.post('/website', (req, res) => {
     if (!requireAdminStep(req, res)) return undefined;
     const current = getDraft(req).website || defaultWebsiteValues(db);
-    const { values, errors } = siteSettings.validateWebsite(req.body, current);
+    const websiteResult = siteSettings.validateWebsite(req.body, current);
+    const panelResult = featherpanel.validateSettings(req.body, {
+      url: current.featherpanel_url || '',
+      apiKey: current.featherpanel_api_key || '',
+    });
+    const values = {
+      ...websiteResult.values,
+      featherpanel_url: panelResult.values.url,
+      featherpanel_api_key: panelResult.values.apiKey,
+    };
+    const errors = { ...websiteResult.errors, ...panelResult.errors };
     if (Object.keys(errors).length) {
       return renderSetup(req, res, 'website', 'website', websiteLocals(req, { values, errors }), 422);
     }
@@ -593,6 +609,7 @@ module.exports = function setupRoutes({ db, config, limiters }) {
       inhalte,
       adminEmail: draft.adminEmail,
       adminName: draft.adminName,
+      featherpanelConfigured: featherpanel.isConfigured(website),
       teamCount: (inhalte.team || []).length,
       serviceCount: (inhalte.services || []).length,
       colors: siteSettings.COLOR_KEYS.map((key) => ({
@@ -630,6 +647,8 @@ module.exports = function setupRoutes({ db, config, limiters }) {
       migrate(db);
       siteSettings.applyWebsiteSettings(db, website);
       siteSettings.applyContentSettings(db, inhalte);
+      data.setSetting(db, 'featherpanel_url', website.featherpanel_url || '');
+      data.setSetting(db, 'featherpanel_api_key', website.featherpanel_api_key || '');
       data.setSetting(db, 'support_email', website.site_contact_email);
       data.setSetting(db, 'setup_complete', '1');
       data.writeAudit(

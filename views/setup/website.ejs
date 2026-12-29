@@ -99,6 +99,29 @@
       <p class="field-hint">Die Farben wirken sofort auf alle öffentlichen Seiten. Standardwerte entsprechen dem NitroNode-Design.</p>
     </fieldset>
 
+    <fieldset class="setup-fieldset">
+      <legend>FeatherPanel-Anbindung <span class="field-optional">optional</span></legend>
+      <p class="field-hint">Mit Adresse und API-Key wird bei jeder Registrierung automatisch ein FeatherPanel-Konto mit zufälligem Passwort angelegt. Das Passwort wird nur einmal angezeigt; ohne Key funktioniert die Registrierung wie gewohnt nur mit NitroNode-Konto. Du kannst beides auch später im Adminbereich unter „Einstellungen“ setzen.</p>
+      <div class="field<%= errors.featherpanel_url ? ' has-error' : '' %>">
+        <label for="setup-featherpanel-url">FeatherPanel-Adresse</label>
+        <input id="setup-featherpanel-url" name="featherpanel_url" type="url" value="<%= values.featherpanel_url || '' %>" maxlength="300" placeholder="https://panel.nitronode.de" autocomplete="off"<%= errors.featherpanel_url ? ' aria-invalid="true" aria-describedby="setup-featherpanel-url-error"' : '' %>>
+        <% if (errors.featherpanel_url) { %><p class="field-error" id="setup-featherpanel-url-error"><%= errors.featherpanel_url %></p><% } %>
+        <p class="field-hint">Vollständige Adresse ohne <code>/api</code> am Ende.</p>
+      </div>
+      <div class="field<%= errors.featherpanel_api_key ? ' has-error' : '' %>">
+        <label for="setup-featherpanel-key">FeatherPanel-API-Key<% if (values.featherpanel_api_key) { %> <span class="field-optional">gespeichert</span><% } %></label>
+        <input id="setup-featherpanel-key" name="featherpanel_api_key" type="password" value="" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="<%= values.featherpanel_api_key ? 'API-Key gespeichert – leer lassen zum Behalten' : 'API-Key eingeben' %>"<%= errors.featherpanel_api_key ? ' aria-invalid="true" aria-describedby="setup-featherpanel-key-error"' : '' %>>
+        <% if (errors.featherpanel_api_key) { %><p class="field-error" id="setup-featherpanel-key-error"><%= errors.featherpanel_api_key %></p><% } %>
+        <p class="field-hint">API-Key aus dem FeatherPanel (Account → API keys) mit der Berechtigung <code>admin.users.create</code>. Der Key wird nie öffentlich angezeigt.</p>
+        <% if (values.featherpanel_api_key) { %>
+          <label class="check">
+            <input type="checkbox" name="featherpanel_remove_key" value="1">
+            <span>Gespeicherten API-Key entfernen</span>
+          </label>
+        <% } %>
+      </div>
+    </fieldset>
+
     <div class="setup-actions">
       <button class="btn btn-primary" type="submit">Weiter zu den Inhalten <%- include('../partials/arrow') %></button>
       <a class="btn btn-secondary" href="/setup/admin">Zurück</a>
