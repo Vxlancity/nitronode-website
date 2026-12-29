@@ -1,0 +1,33 @@
+name: Release v1.4.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v140.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release anlegen und Assets hochladen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/nitronode-1.4.0.tar.gz https://envs.sh/Rv2fKTZu.gz
+          curl -fsSL -o /tmp/nitronode-static-1.4.0.zip https://envs.sh/ewHUXqJz.zip
+          curl -fsSL -o /tmp/checksums.txt https://envs.sh/70vd1Qqe.txt
+          curl -fsSL -o /tmp/notes.b64 https://envs.sh/KEz8BxUh.b64
+          base64 -d /tmp/notes.b64 > /tmp/notes.md
+          cd /tmp
+          sha256sum -c checksums.txt
+          gh release create v1.4.0 --target 0bcd374d2cdf0b7d4a921a6e5f41a9503db15b68 --title "v1.4.0 – FeatherPanel-Anbindung mit Einmal-Passwort" --notes-file /tmp/notes.md /tmp/nitronode-1.4.0.tar.gz /tmp/nitronode-static-1.4.0.zip /tmp/checksums.txt
+      - name: Pages neu bauen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main
