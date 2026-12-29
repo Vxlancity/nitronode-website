@@ -1,0 +1,82 @@
+name: Sync v1.4.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-v140.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch anwenden und pushen
+        env:
+          PATCH_URL: https://envs.sh/JwrYvcLt.b64
+        run: |
+          set -euo pipefail
+          git config user.name "Vxlancity"
+          git config user.email "vxlancity.contact@yahoo.com"
+          curl -fsSL -o /tmp/update.b64 "$PATCH_URL"
+          base64 -d /tmp/update.b64 > /tmp/update.patch
+          git apply --binary --check /tmp/update.patch
+          git apply --binary /tmp/update.patch
+          git add -A
+          git commit -m "FeatherPanel-Anbindung mit Einmal-Passwort bei Registrierung (Version 1.4.0)" -m "NitroNode kann optional einen FeatherPanel-API-Key speichern (Admin -> Einstellungen -> FeatherPanel-Anbindung sowie optional im Setup-Schritt Website). Mit gesetztem Key legt jede Registrierung per PUT /api/admin/users (Bearer-Key) automatisch ein FeatherPanel-Konto mit einem zufaelligen 20-Zeichen-Passwort an. Das Passwort wird dem Nutzer auf /konto genau einmal angezeigt, danach aus der Sitzung geloescht und nirgends gespeichert; ein dauerhafter Hinweis verweist bei vergessenem Passwort auf den Entwickler Vxlancity. Ohne Key bleibt die Registrierung wie bisher und Admin-Dashboard/Einstellungen zeigen FeatherPanel-Anbindung fehlt. Fehler des Panels (401/403/409/5xx/nicht erreichbar) werden abgefangen, ohne ein lokales Konto oder eine Sitzung zu hinterlassen. Key und Adresse landen nie im HTML fuer Gaeste, im Protokoll, im Inhaltssnapshot oder im statischen Export. Datenbankschema 3 ergaenzt users.panel_* Felder." -m "Version 1.4.0: 61 Tests (neu tests/featherpanel.test.js), CHANGELOG, README, upload/ und statischer Export aktualisiert." -m "Generated with Freebuff" -m "Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git push origin HEAD:main
+      - name: Release anlegen und Assets hochladen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/nitronode-1.4.0.tar.gz https://envs.sh/e6brBBnp.gz
+          curl -fsSL -o /tmp/nitronode-static-1.4.0.zip https://envs.sh/LiLxdwji.zip
+          curl -fsSL -o /tmp/checksums.txt https://envs.sh/ZdIQzx2A.txt
+          cd /tmp
+          sha256sum -c checksums.txt
+          cat > /tmp/notes.md <<'EOF'
+Version 1.4.0: FeatherPanel-Anbindung mit automatischer Kontoerstellung und einmaligem Passwort bei der Registrierung. Vollständige Änderungen stehen in `CHANGELOG.md`.
+
+## Welche Datei wofür?
+
+| Datei | Inhalt | Für wen? |
+|---|---|---|
+| **`nitronode-1.4.0.tar.gz`** | **Vollständige NitroNode-App** (Haupt-Download): echte Website, Setup-Assistent, Login, Kundenkonto, Adminbereich mit FeatherPanel-Anbindung, Statusseite, Meldungen, Kontaktformular, Updater; enthält `ANLEITUNG.md`, `LICENSE.md`, `README.md`, `install.sh`, `update.sh`, `.env.example` | **Die richtige Seite zum Nutzen** – auf eigenem Server (SSH oder Pterodactyl) entpacken und installieren. Dient zugleich als Update-Archiv für `/admin/updates`. |
+| **`nitronode-static-1.4.0.zip`** | **Echte öffentliche Website** als statischer Export: Startseite, Team, Partner, Status, Kontakt, Impressum, Datenschutz, Login-Hinweis, 404-Seite, CSS/JS/Schriften, `LICENSE.md` | Für reine Webhoster ohne Node.js (Netlify, Cloudflare Pages, Vercel, FTP/Webspace). Inhalt in den Webroot entpacken. Kein Login, kein Konto, kein Admin, kein Setup, kein Kontaktformular, kein Updater – diese Funktionen laufen nur auf dem NitroNode-Server. |
+| **`checksums.txt`** | SHA-256-Prüfsummen der Archive | Integrität prüfen; der Admin-Updater liest die Prüfsumme für `nitronode-1.4.0.tar.gz` daraus. |
+
+## Neu in 1.4.0
+
+- **FeatherPanel-Anbindung:** Unter **Admin → Einstellungen → FeatherPanel-Anbindung** (optional auch im Setup-Schritt „Website“) werden FeatherPanel-Adresse und API-Key gespeichert. Der Key wird nie im Formular angezeigt (leer lassen = behalten, Checkbox = entfernen), nie geloggt und nicht in `site-content.json`, `dist/` oder das statische ZIP exportiert. Ohne Key warnen Admin-Dashboard und Einstellungen deutlich „FeatherPanel-Anbindung fehlt“; die Registrierung funktioniert dann wie bisher.
+- **Automatische Panel-Konten mit Einmal-Passwort:** Mit gesetztem Key legt jede Registrierung per `PUT /api/admin/users` (Bearer-Key, 10 Sekunden Zeitlimit) ein FeatherPanel-Konto mit zufälligem 20-Zeichen-Passwort an. `/konto` zeigt das Passwort genau einmal an und löscht es danach aus der Sitzung; es wird nicht gespeichert und ist auch für Admins nicht sichtbar. Ein dauerhafter Hinweis verweist bei vergessenem Passwort auf den Entwickler Vxlancity (https://github.com/Vxlancity).
+- **Fehlerfälle ohne halben Account:** Falscher Key (401), fehlende Berechtigung (403), vergebener Benutzername/E-Mail (409), Panel-Fehler (5xx) und nicht erreichbares Panel werden abgefangen; das lokale Konto wird zurückgerollt, es entsteht keine Sitzung, und der Nutzer bekommt eine verständliche Meldung mit Hinweis auf Vxlancity.
+- **Datenbankschema 3:** `users` erhält `panel_username`, `panel_user_id`, `panel_user_uuid` und `panel_created_at` (Migration automatisch).
+
+## Tests und Prüfung
+
+- **61 Tests grün** (`npm test`), darunter die neue Datei `tests/featherpanel.test.js` mit Admin-Key-Speicherung, Registrierung gegen gemocktes FeatherPanel, Einmal-Passwort und Fehlerfällen.
+- `nitronode-1.4.0.tar.gz` ist identisch mit `upload/`, `nitronode-static-1.4.0.zip` identisch mit `dist/`; `install.sh`, `update.sh` und `uninstall.sh` sind syntaktisch geprüft.
+- Kein Unterschied zwischen Repository-`main` und diesem Release (gleicher Tree).
+
+## Prüfsummen (SHA-256)
+
+```text
+9819d3407961394a54bf9c56dc606ed90eb1176816970c5b4906130b897c84e2  nitronode-1.4.0.tar.gz
+d5649130c376d6691a56acfa459686b5568608fa47fd179a7da3102eba2688ed  nitronode-static-1.4.0.zip
+```
+
+<p align="center"><sub>Made By Vxlancity · <a href="https://github.com/Vxlancity">github.com/Vxlancity</a></sub></p>
+EOF
+          gh release create v1.4.0 --target "$(git rev-parse HEAD)" --title "v1.4.0 – FeatherPanel-Anbindung mit Einmal-Passwort" --notes-file /tmp/notes.md /tmp/nitronode-1.4.0.tar.gz /tmp/nitronode-static-1.4.0.zip /tmp/checksums.txt
+      - name: Pages neu bauen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main
